@@ -2,12 +2,10 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Download, LoaderCircle, Trash2 } from 'lucide-vue-next'
 import type { ImageTask } from '@/types'
-import { compressionRatio, formatBytes, formatToExt, formatToLabel } from '@/utils/format'
-import type { ProcessSettings } from '@/types'
+import { blobToExt, blobToLabel, compressionRatio, formatBytes } from '@/utils/format'
 
 const props = defineProps<{
   task: ImageTask
-  settings: ProcessSettings
   disabled?: boolean
 }>()
 
@@ -90,23 +88,25 @@ const ratio = computed(() => {
   return compressionRatio(props.task.file.size, props.task.resultBlob.size)
 })
 
-const downloadName = computed(() => {
-  const ext = formatToExt(props.settings.format)
-  return `${props.task.baseName}.${ext}`
-})
+const downloadName = computed(() => `${props.task.baseName}.${blobToExt(props.task.resultBlob)}`)
 
-const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
+const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
 </script>
 
 <template>
   <div
     class="flex gap-4 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
   >
-    <!-- 缩略图（点击预览） -->
+    <!-- 缩略图（点击或回车预览） -->
     <div
-      class="relative h-20 w-20 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800"
+      role="button"
+      tabindex="0"
+      class="relative h-20 w-20 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-gray-800"
       :title="task.status === 'done' ? '预览处理后图片' : '预览原图'"
+      :aria-label="`预览 ${task.file.name}`"
       @click="emit('preview', task)"
+      @keydown.enter.prevent="emit('preview', task)"
+      @keydown.space.prevent="emit('preview', task)"
     >
       <img
         :src="task.resultUrl ?? task.sourceUrl"
@@ -182,7 +182,7 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
               :style="{ width: `${task.progress}%` }"
             ></div>
           </div>
-          <span class="ml-2 shrink-0 text-[10px] tabular-nums text-gray-400 dark:text-gray-500">
+          <span class="ml-2 shrink-0 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
             {{ task.stage }} {{ task.progress }}%
           </span>
         </div>
@@ -212,7 +212,7 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
         <div class="ml-auto flex min-w-0 items-center gap-2">
           <span
             v-if="task.status === 'done'"
-            class="min-w-0 truncate text-xs text-gray-400 dark:text-gray-500"
+            class="min-w-0 truncate text-xs text-gray-500 dark:text-gray-400"
           >
             {{ downloadName }}
           </span>

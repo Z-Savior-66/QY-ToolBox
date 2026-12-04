@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import { X, ChevronsLeftRight } from 'lucide-vue-next'
 import type { ImageTask } from '@/types'
 
@@ -60,6 +60,18 @@ function onKeydown(e: KeyboardEvent) {
 
 onMounted(() => document.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
+/** 关闭按钮引用：打开时聚焦，Tab 焦点保持在弹层内 */
+const closeBtnRef = ref<HTMLButtonElement | null>(null)
+watch(
+  () => props.task,
+  async (task) => {
+    if (task) {
+      await nextTick()
+      closeBtnRef.value?.focus()
+    }
+  },
+)
 </script>
 
 <template>
@@ -74,10 +86,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
     >
       <div
         v-if="task"
+        role="dialog"
+        aria-modal="true"
+        aria-label="图片预览"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
         @click.self="emit('close')"
+        @keydown.tab.prevent="closeBtnRef?.focus()"
       >
         <button
+          ref="closeBtnRef"
           type="button"
           class="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
           aria-label="关闭预览"

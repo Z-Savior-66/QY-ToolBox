@@ -31,6 +31,35 @@ html.theme-transition *::after {
     color 300ms ease !important;
 }
 
+/* 键盘焦点：按钮统一可见轮廓 */
+button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* 尊重系统「减弱动效」设置 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 数字输入框：隐藏上下箭头，避免挤压数值显示 */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 /* 按钮按压反馈（translate/scale 属性独立，不影响定位类） */
 button:not(:disabled):active {
   transform: scale(0.97);

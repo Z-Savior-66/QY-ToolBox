@@ -23,7 +23,8 @@ import TaskList from '@/components/TaskList.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import { useTheme } from '@/composables/useTheme'
-import { formatToExt } from '@/utils/format'
+import { blobToExt } from '@/utils/format'
+import { splitIcoBySize } from '@/utils/image'
 import type { ImageTask, ProcessSettings } from '@/types'
 
 const { theme, toggleTheme } = useTheme()
@@ -103,6 +104,20 @@ const {
 
 /** 当前预览的任务（null 表示未打开预览） */
 const previewTask = ref<ImageTask | null>(null)
+/** 打开预览的元素（关闭后归还焦点） */
+let previewOpener: HTMLElement | null = null
+
+function openPreview(task: ImageTask) {
+  previewOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  previewTask.value = task
+}
+
+function closePreview() {
+  previewTask.value = null
+  const opener = previewOpener
+  previewOpener = null
+  opener?.focus()
+}
 /** 是否正在生成 ZIP */
 const isZipping = ref(false)
 /** 是否显示返回顶部按钮（滚动超过一屏后出现） */
@@ -113,7 +128,8 @@ function onScroll() {
 }
 
 function backToTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
 }
 
 const toast = ref<{ text: string; type: 'info' | 'error' } | null>(null)
@@ -181,7 +197,38 @@ function onUpdateSettings(patch: Partial<ProcessSettings>) {
 
 async function onDownload(task: ImageTask) {
   if (!task.resultBlob) return
-  const ext = formatToExt(settings.format)
+  const ext = blobToExt(task.resultBlob)
+
+  // ICO 下载：
+  // - 全尺寸开 + 勾选了具体尺寸 → ZIP（完整 ICO + 所选单尺寸 ICO）
+  // - 全尺寸开且无具体尺寸 → 直接下载完整 .ico
+  // - 全尺寸关 → 所选尺寸各一个独立 ICO（多个打包 ZIP）
+  if (ext === 'ico') {
+    const parts = await splitIcoBySize(task.resultBlob)
+    const needZip = settings.icoFull ? settings.icoSizes.length > 0 : parts.length > 1
+    if (needZip) {
+      isZipping.value = true
+      try {
+        const zip = new JSZip()
+        if (settings.icoFull) {
+          zip.file(`${task.baseName}.ico`, task.resultBlob)
+        }
+        for (const part of parts) {
+          if (!settings.icoFull || settings.icoSizes.includes(part.size)) {
+            zip.file(`${task.baseName}-${part.size}.ico`, part.blob)
+          }
+        }
+        const blob = await zip.generateAsync({ type: 'blob' })
+        saveAs(blob, `${task.baseName}.zip`)
+      } catch (err) {
+        showToast(`打包失败：${err instanceof Error ? err.message : '未知错误'}`, 'error')
+      } finally {
+        isZipping.value = false
+      }
+      return
+    }
+  }
+
   saveAs(task.resultBlob, `${task.baseName}.${ext}`)
 }
 
@@ -190,25 +237,51 @@ async function onDownloadAll() {
   if (doneTasks.length === 0) return
 
   if (doneTasks.length === 1) {
-    // 只有一张时直接下载，不打 ZIP
+    // 只有一张时直接下载（多尺寸 ICO 会自行打包）
     await onDownload(doneTasks[0])
     return
   }
 
   const zip = new JSZip()
-  const ext = formatToExt(settings.format)
   const usedNames = new Set<string>()
 
-  for (const task of doneTasks) {
-    let name = `${task.baseName}.${ext}`
-    // 重名处理：追加序号
+  /** 加入文件并处理重名 */
+  const addFile = (name: string, blob: Blob) => {
+    let finalName = name
+    const dot = name.lastIndexOf('.')
+    const base = dot === -1 ? name : name.slice(0, dot)
+    const ext = dot === -1 ? '' : name.slice(dot)
     let i = 1
-    while (usedNames.has(name)) {
-      name = `${task.baseName}-${i}.${ext}`
+    while (usedNames.has(finalName)) {
+      finalName = `${base}-${i}${ext}`
       i++
     }
-    usedNames.add(name)
-    zip.file(name, task.resultBlob!)
+    usedNames.add(finalName)
+    zip.file(finalName, blob)
+  }
+
+  for (const task of doneTasks) {
+    const ext = blobToExt(task.resultBlob)
+    // ICO：全尺寸加入完整 .ico，所选具体尺寸各加入独立 ICO
+    if (ext === 'ico') {
+      const parts = await splitIcoBySize(task.resultBlob!)
+      if (settings.icoFull) {
+        addFile(`${task.baseName}.ico`, task.resultBlob!)
+        for (const part of parts) {
+          if (settings.icoSizes.includes(part.size)) {
+            addFile(`${task.baseName}-${part.size}.ico`, part.blob)
+          }
+        }
+      } else if (parts.length > 1) {
+        for (const part of parts) {
+          addFile(`${task.baseName}-${part.size}.ico`, part.blob)
+        }
+      } else {
+        addFile(`${task.baseName}.ico`, task.resultBlob!)
+      }
+      continue
+    }
+    addFile(`${task.baseName}.${ext}`, task.resultBlob!)
   }
 
   isZipping.value = true
@@ -297,12 +370,12 @@ onBeforeUnmount(() => {
         >
           <div class="flex flex-col p-3">
             <div class="relative flex items-center justify-center">
-              <p class="text-sm font-medium tracking-wider text-gray-400 dark:text-gray-500">
+              <p class="text-sm font-medium tracking-wider text-gray-500 dark:text-gray-400">
                 导航栏
               </p>
               <button
                 type="button"
-                class="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 transition hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+                class="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-500 transition hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
                 title="收起侧边栏"
                 aria-label="收起侧边栏"
                 @click="collapseSidebar"
@@ -338,7 +411,7 @@ onBeforeUnmount(() => {
                 <span class="flex-1 truncate">{{ tool.label }}</span>
                 <span
                   v-if="!tool.available"
-                  class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-400 dark:bg-gray-800 dark:text-gray-500"
+                  class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600 dark:bg-gray-800 dark:text-gray-400"
                 >
                   即将上线
                 </span>
@@ -380,12 +453,11 @@ onBeforeUnmount(() => {
               />
               <TaskList
                 :tasks="tasks"
-                :settings="settings"
                 :disabled="isRunning"
                 @remove="removeTask"
                 @retry="processTask"
                 @download="onDownload"
-                @preview="previewTask = $event"
+                @preview="openPreview"
               />
             </div>
 
@@ -470,6 +542,9 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="toast"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
         class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2.5 text-sm font-medium shadow-lg"
         :class="
           toast.type === 'error'
@@ -482,6 +557,6 @@ onBeforeUnmount(() => {
     </Transition>
 
     <!-- 图片预览 -->
-    <ImagePreview :task="previewTask" @close="previewTask = null" />
+    <ImagePreview :task="previewTask" @close="closePreview" />
   </div>
 </template>

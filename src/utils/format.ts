@@ -1,4 +1,4 @@
-import type { OutputFormat } from '@/types'
+import type { ConcreteFormat, OutputFormat } from '@/types'
 
 /** 格式化字节数为人类可读字符串 */
 export function formatBytes(bytes: number): string {
@@ -17,27 +17,55 @@ export function compressionRatio(sourceBytes: number, resultBytes: number): numb
   return ((sourceBytes - resultBytes) / sourceBytes) * 100
 }
 
-/** 输出格式 → 扩展名 */
-export function formatToExt(format: OutputFormat): string {
-  switch (format) {
-    case 'image/jpeg':
-      return 'jpg'
+/** 解析实际输出格式：保持原格式时按源图类型（不支持的源格式回退 JPEG） */
+export function resolveOutputFormat(format: OutputFormat, sourceType: string): ConcreteFormat {
+  if (format !== 'original') return format
+  if (/png/i.test(sourceType)) return 'image/png'
+  if (/webp/i.test(sourceType)) return 'image/webp'
+  return 'image/jpeg'
+}
+
+/** 根据 Blob 的实际 MIME 推断扩展名 */
+export function blobToExt(blob: Blob | null): string {
+  switch (blob?.type) {
     case 'image/png':
       return 'png'
     case 'image/webp':
       return 'webp'
+    case 'image/avif':
+      return 'avif'
+    case 'image/bmp':
+      return 'bmp'
+    case 'image/gif':
+      return 'gif'
+    case 'image/tiff':
+      return 'tif'
+    case 'image/x-icon':
+      return 'ico'
+    default:
+      return 'jpg'
   }
 }
 
-/** 输出格式 → 展示名 */
-export function formatToLabel(format: OutputFormat): string {
-  switch (format) {
-    case 'image/jpeg':
-      return 'JPG'
+/** 根据 Blob 的实际 MIME 推断展示名 */
+export function blobToLabel(blob: Blob | null): string {
+  switch (blob?.type) {
     case 'image/png':
       return 'PNG'
     case 'image/webp':
       return 'WebP'
+    case 'image/avif':
+      return 'AVIF'
+    case 'image/bmp':
+      return 'BMP'
+    case 'image/gif':
+      return 'GIF'
+    case 'image/tiff':
+      return 'TIFF'
+    case 'image/x-icon':
+      return 'ICO'
+    default:
+      return 'JPG'
   }
 }
 

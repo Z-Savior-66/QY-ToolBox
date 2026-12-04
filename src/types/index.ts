@@ -1,14 +1,26 @@
 /** 任务状态 */
 export type TaskStatus = 'pending' | 'processing' | 'done' | 'error'
 
-/** 输出图片格式 */
-export type OutputFormat = 'image/jpeg' | 'image/png' | 'image/webp'
+/** 输出图片格式（original 表示保持源图格式） */
+export type OutputFormat =
+  | 'original'
+  | 'image/jpeg'
+  | 'image/png'
+  | 'image/webp'
+  | 'image/avif'
+  | 'image/bmp'
+  | 'image/gif'
+  | 'image/tiff'
+  | 'image/x-icon'
 
-/** 旋转角度（顺时针） */
-export type RotateDeg = 0 | 90 | 180 | 270
+/** 实际可导出的具体格式（不含 original） */
+export type ConcreteFormat = Exclude<OutputFormat, 'original'>
 
-/** 缩放模式 */
-export type ResizeMode = 'original' | 'percent' | 'width' | 'height' | 'maxSide'
+/** 旋转角度（顺时针，-180 ~ 180） */
+export type RotateDeg = number
+
+/** 缩放模式（dimensions 表示宽高一起指定） */
+export type ResizeMode = 'original' | 'percent' | 'width' | 'height' | 'dimensions' | 'maxSide'
 
 /** 处理参数 */
 export interface ProcessSettings {
@@ -30,6 +42,10 @@ export interface ProcessSettings {
   maxSide: number
   /** 是否锁定宽高比（缩放时保持原比例） */
   lockAspect: boolean
+  /** 是否生成完整多尺寸 ICO（独立开关） */
+  icoFull: boolean
+  /** 需要单独生成的 ICO 尺寸（多选，与 icoFull 相互独立） */
+  icoSizes: number[]
 }
 
 /** 单个图片任务 */

@@ -1,12 +1,13 @@
 import { ref, computed, reactive, watch } from 'vue'
 import type { ImageTask, ProcessSettings, QueueStats } from '@/types'
+import { convertHeicToJpeg, decodeImage, processImage, ProcessCancelledError } from '@/utils/image'
 import {
-  convertHeicToJpeg,
-  decodeImage,
-  processImage,
-  ProcessCancelledError,
-} from '@/utils/image'
-import { genId, getBaseName, getFileExt, isSupportedImage } from '@/utils/format'
+  genId,
+  getBaseName,
+  getFileExt,
+  isSupportedImage,
+  resolveOutputFormat,
+} from '@/utils/format'
 
 const SETTINGS_KEY = 'qingyan-toolbox:settings'
 
@@ -22,6 +23,8 @@ export function createDefaultSettings(): ProcessSettings {
     height: 1080,
     maxSide: 1920,
     lockAspect: true,
+    icoFull: true,
+    icoSizes: [],
   }
 }
 
@@ -33,18 +36,36 @@ function loadSavedSettings(): ProcessSettings {
     if (!raw) return defaults
     const saved = JSON.parse(raw) as Partial<ProcessSettings>
     const merged = { ...defaults }
-    if (saved.format && ['image/jpeg', 'image/png', 'image/webp'].includes(saved.format)) {
+    if (
+      saved.format &&
+      [
+        'original',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/avif',
+        'image/bmp',
+        'image/gif',
+        'image/tiff',
+        'image/x-icon',
+      ].includes(saved.format)
+    ) {
       merged.format = saved.format
     }
     if (typeof saved.quality === 'number') {
       merged.quality = Math.min(1, Math.max(0.01, saved.quality))
     }
-    if ([0, 90, 180, 270].includes(saved.rotate as number)) {
-      merged.rotate = saved.rotate as ProcessSettings['rotate']
+    if (
+      typeof saved.rotate === 'number' &&
+      Number.isFinite(saved.rotate) &&
+      saved.rotate >= -180 &&
+      saved.rotate <= 180
+    ) {
+      merged.rotate = Math.round(saved.rotate)
     }
     if (
       saved.resizeMode &&
-      ['original', 'percent', 'width', 'height', 'maxSide'].includes(saved.resizeMode)
+      ['original', 'percent', 'width', 'height', 'dimensions', 'maxSide'].includes(saved.resizeMode)
     ) {
       merged.resizeMode = saved.resizeMode
     }
@@ -55,6 +76,15 @@ function loadSavedSettings(): ProcessSettings {
     if (typeof saved.height === 'number') merged.height = Math.max(1, saved.height)
     if (typeof saved.maxSide === 'number') merged.maxSide = Math.max(1, saved.maxSide)
     if (typeof saved.lockAspect === 'boolean') merged.lockAspect = saved.lockAspect
+    if (typeof saved.icoFull === 'boolean') merged.icoFull = saved.icoFull
+    if (Array.isArray(saved.icoSizes)) {
+      const valid = saved.icoSizes.filter(
+        (s): s is number => typeof s === 'number' && [16, 32, 48, 64, 128, 256].includes(s),
+      )
+      merged.icoSizes = [...new Set(valid)].sort((a, b) => a - b)
+    }
+    // 全尺寸与单尺寸都未选时回退为全尺寸
+    if (!merged.icoFull && merged.icoSizes.length === 0) merged.icoFull = true
     return merged
   } catch {
     return defaults
@@ -226,13 +256,22 @@ export function useTaskQueue() {
         task.sourceWidth = img.naturalWidth
         task.sourceHeight = img.naturalHeight
       }
-      const { blob, width, height } = await processImage(img, settings, {
-        onProgress: (percent, stage) => {
-          task.progress = percent
-          task.stage = stage
+      // 保持原格式时按源图类型解析（HEIC 已转为 JPEG）
+      const outFormat = resolveOutputFormat(
+        settings.format,
+        task.isHeic ? 'image/jpeg' : task.file.type || `image/${task.ext}`,
+      )
+      const { blob, width, height } = await processImage(
+        img,
+        { ...settings, format: outFormat },
+        {
+          onProgress: (percent, stage) => {
+            task.progress = percent
+            task.stage = stage
+          },
+          shouldCancel: () => cancelRequested.value,
         },
-        shouldCancel: () => cancelRequested.value,
-      })
+      )
       // 取消请求可能落在最后的长阶段（如缩放）期间，完成前再检查一次
       if (cancelRequested.value) throw new ProcessCancelledError()
       task.resultBlob = blob

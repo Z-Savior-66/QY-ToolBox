@@ -1,5 +1,8 @@
 import Pica from 'pica'
-import type { ProcessSettings } from '@/types'
+import type { ConcreteFormat, ProcessSettings } from '@/types'
+
+/** 已解析具体输出格式的处理参数（original 已在入队处理时解析） */
+type ResolvedSettings = Omit<ProcessSettings, 'format'> & { format: ConcreteFormat }
 
 /** 画布尺寸上限：超出后自动等比缩小，避免超大图导致内存溢出或 Canvas 尺寸超限 */
 const MAX_SIDE = 12000
@@ -43,11 +46,15 @@ export async function convertHeicToJpeg(file: Blob): Promise<Blob> {
   return blob
 }
 
-/** 计算旋转后的画布尺寸 */
-function getRotatedSize(width: number, height: number, rotate: 0 | 90 | 180 | 270) {
-  return rotate === 90 || rotate === 270
-    ? { width: height, height: width }
-    : { width, height }
+/** 计算旋转任意角度后的外接矩形尺寸 */
+function getRotatedSize(width: number, height: number, rotate: number) {
+  const rad = (rotate * Math.PI) / 180
+  const cos = Math.abs(Math.cos(rad))
+  const sin = Math.abs(Math.sin(rad))
+  return {
+    width: Math.max(1, Math.round(width * cos + height * sin)),
+    height: Math.max(1, Math.round(width * sin + height * cos)),
+  }
 }
 
 /** 计算缩放后的尺寸 */
@@ -76,6 +83,14 @@ function getScaledSize(
     case 'height': {
       const h = Math.max(1, Math.round(targetH))
       return lockAspect ? { width: Math.round(h * aspect), height: h } : { width, height: h }
+    }
+    case 'dimensions': {
+      const w = Math.max(1, Math.round(targetW))
+      const h = Math.max(1, Math.round(targetH))
+      // 锁定宽高比时以宽度为准，高度按原比例计算
+      return lockAspect
+        ? { width: w, height: Math.max(1, Math.round(w / aspect)) }
+        : { width: w, height: h }
     }
     case 'maxSide': {
       const max = Math.max(1, Math.round(maxSide))
@@ -116,18 +131,35 @@ function drawRotated(
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('无法创建 Canvas 上下文')
 
-  // 平移到画布中心，旋转后再按未旋转坐标系下的尺寸绘制
-  ctx.save()
-  ctx.translate(size.width / 2, size.height / 2)
-  ctx.rotate((rotate * Math.PI) / 180)
+  if (rotate % 90 === 0) {
+    // 直角旋转：按目标尺寸精确绘制（允许宽高独立指定时拉伸）
+    ctx.save()
+    ctx.translate(size.width / 2, size.height / 2)
+    ctx.rotate((rotate * Math.PI) / 180)
 
-  const drawSize =
-    rotate === 90 || rotate === 270
-      ? { width: size.height, height: size.width }
-      : { width: size.width, height: size.height }
+    const drawSize =
+      rotate === 90 || rotate === 270
+        ? { width: size.height, height: size.width }
+        : { width: size.width, height: size.height }
 
-  ctx.drawImage(img, -drawSize.width / 2, -drawSize.height / 2, drawSize.width, drawSize.height)
-  ctx.restore()
+    ctx.drawImage(img, -drawSize.width / 2, -drawSize.height / 2, drawSize.width, drawSize.height)
+    ctx.restore()
+  } else {
+    // 任意角度：按外接矩形等比缩放绘制，空白角填充白色（避免 JPEG 透明区变黑）
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, size.width, size.height)
+
+    const rotated = getRotatedSize(img.naturalWidth, img.naturalHeight, rotate)
+    const scale = rotated.width > 0 ? size.width / rotated.width : 1
+    const drawW = img.naturalWidth * scale
+    const drawH = img.naturalHeight * scale
+
+    ctx.save()
+    ctx.translate(size.width / 2, size.height / 2)
+    ctx.rotate((rotate * Math.PI) / 180)
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH)
+    ctx.restore()
+  }
 
   return canvas
 }
@@ -205,6 +237,204 @@ function canvasToBlob(canvas: HTMLCanvasElement, format: string, quality: number
   })
 }
 
+/** Canvas → BMP Blob（24 位无压缩，自写编码器） */
+function canvasToBmp(canvas: HTMLCanvasElement): Blob {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('无法创建 Canvas 上下文')
+  const { width, height } = canvas
+  const data = ctx.getImageData(0, 0, width, height).data
+
+  const rowSize = Math.floor((24 * width + 31) / 32) * 4
+  const pixelSize = rowSize * height
+  const fileSize = 54 + pixelSize
+  const buffer = new ArrayBuffer(fileSize)
+  const view = new DataView(buffer)
+  const bytes = new Uint8Array(buffer)
+
+  // BMP 文件头
+  bytes[0] = 0x42 // 'B'
+  bytes[1] = 0x4d // 'M'
+  view.setUint32(2, fileSize, true)
+  view.setUint32(10, 54, true) // 像素数据偏移
+  // BITMAPINFOHEADER
+  view.setUint32(14, 40, true)
+  view.setInt32(18, width, true)
+  view.setInt32(22, height, true) // 正数 = 自下而上
+  view.setUint16(26, 1, true) // planes
+  view.setUint16(28, 24, true) // 每像素位数
+  view.setUint32(34, pixelSize, true)
+
+  // 像素数据：BGR 顺序，自下而上，行末 4 字节对齐
+  let offset = 54
+  for (let y = height - 1; y >= 0; y--) {
+    const rowStart = y * width * 4
+    for (let x = 0; x < width; x++) {
+      const i = rowStart + x * 4
+      bytes[offset++] = data[i + 2]
+      bytes[offset++] = data[i + 1]
+      bytes[offset++] = data[i]
+    }
+    offset += rowSize - width * 3
+  }
+
+  return new Blob([buffer], { type: 'image/bmp' })
+}
+
+/** Canvas → AVIF Blob（WASM 编码器，按需懒加载） */
+async function canvasToAvif(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('无法创建 Canvas 上下文')
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const { encode } = await import('@jsquash/avif')
+  const buffer = await encode(imageData, {
+    quality: Math.round(Math.min(1, Math.max(0.01, quality)) * 100),
+    speed: 6,
+  })
+  return new Blob([buffer], { type: 'image/avif' })
+}
+
+/** ICO 内嵌尺寸 */
+export const ICO_SIZES = [16, 32, 48, 64, 128, 256]
+
+/** Canvas → ICO Blob（PNG 压缩图标，等比居中不拉伸；支持多尺寸） */
+async function canvasToIco(canvas: HTMLCanvasElement, icoSizes: number[]): Promise<Blob> {
+  const valid = icoSizes.filter((s) => ICO_SIZES.includes(s))
+  const sizes = (valid.length ? valid : ICO_SIZES).slice().sort((a, b) => a - b)
+  const entries: { size: number; data: Uint8Array }[] = []
+  for (const size of sizes) {
+    const c = document.createElement('canvas')
+    c.width = size
+    c.height = size
+    const ctx = c.getContext('2d')
+    if (!ctx) throw new Error('无法创建 Canvas 上下文')
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    const scale = Math.min(size / canvas.width, size / canvas.height)
+    const w = Math.max(1, Math.round(canvas.width * scale))
+    const h = Math.max(1, Math.round(canvas.height * scale))
+    ctx.drawImage(canvas, Math.floor((size - w) / 2), Math.floor((size - h) / 2), w, h)
+    const blob = await canvasToBlob(c, 'image/png', 1)
+    entries.push({ size, data: new Uint8Array(await blob.arrayBuffer()) })
+  }
+
+  const headerSize = 6 + entries.length * 16
+  const total = entries.reduce((sum, e) => sum + e.data.length, headerSize)
+  const buffer = new ArrayBuffer(total)
+  const view = new DataView(buffer)
+  const bytes = new Uint8Array(buffer)
+
+  // ICONDIR
+  view.setUint16(0, 0, true) // reserved
+  view.setUint16(2, 1, true) // type: icon
+  view.setUint16(4, entries.length, true)
+
+  // ICONDIRENTRY + 图像数据
+  let offset = headerSize
+  let dir = 6
+  for (const entry of entries) {
+    bytes[dir] = entry.size >= 256 ? 0 : entry.size // 宽（0 表示 256）
+    bytes[dir + 1] = entry.size >= 256 ? 0 : entry.size // 高
+    view.setUint16(dir + 4, 1, true) // planes
+    view.setUint16(dir + 6, 32, true) // 每像素位数
+    view.setUint32(dir + 8, entry.data.length, true)
+    view.setUint32(dir + 12, offset, true)
+    bytes.set(entry.data, offset)
+    offset += entry.data.length
+    dir += 16
+  }
+
+  return new Blob([buffer], { type: 'image/x-icon' })
+}
+
+/** Canvas → GIF Blob（静态单帧，256 色调色板，按需懒加载 gifenc） */
+async function canvasToGif(canvas: HTMLCanvasElement): Promise<Blob> {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('无法创建 Canvas 上下文')
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const { GIFEncoder, quantize, applyPalette } = await import('gifenc')
+  const palette = quantize(imageData.data, 256)
+  const index = applyPalette(imageData.data, palette)
+  const gif = GIFEncoder()
+  gif.writeFrame(index, canvas.width, canvas.height, { palette })
+  gif.finish()
+  return new Blob([gif.bytes()], { type: 'image/gif' })
+}
+
+/** Canvas → TIFF Blob（无损，按需懒加载 UTIF） */
+async function canvasToTiff(canvas: HTMLCanvasElement): Promise<Blob> {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('无法创建 Canvas 上下文')
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const { default: UTIF } = await import('utif')
+  const buffer = UTIF.encodeImage(imageData.data, canvas.width, canvas.height)
+  return new Blob([buffer], { type: 'image/tiff' })
+}
+
+/** 将单个尺寸的 PNG 数据封装为单条目 ICO */
+function pngToSingleIco(png: Uint8Array, size: number): Blob {
+  const headerSize = 6 + 16
+  const buffer = new ArrayBuffer(headerSize + png.length)
+  const view = new DataView(buffer)
+  const bytes = new Uint8Array(buffer)
+
+  view.setUint16(0, 0, true) // reserved
+  view.setUint16(2, 1, true) // type: icon
+  view.setUint16(4, 1, true) // 条目数
+  bytes[6] = size >= 256 ? 0 : size // 宽
+  bytes[7] = size >= 256 ? 0 : size // 高
+  view.setUint16(10, 1, true) // planes
+  view.setUint16(12, 32, true) // 每像素位数
+  view.setUint32(14, png.length, true)
+  view.setUint32(18, headerSize, true)
+  bytes.set(png, headerSize)
+
+  return new Blob([buffer], { type: 'image/x-icon' })
+}
+
+/** 从多尺寸 ICO Blob 中拆出各尺寸的独立单条目 ICO */
+export async function splitIcoBySize(blob: Blob): Promise<{ size: number; blob: Blob }[]> {
+  const buf = new Uint8Array(await blob.arrayBuffer())
+  if (buf.length < 6) return []
+  const view = new DataView(buf.buffer)
+  const count = view.getUint16(4, true)
+  const parts: { size: number; blob: Blob }[] = []
+  for (let i = 0; i < count; i++) {
+    const dir = 6 + i * 16
+    const size = buf[dir] || 256 // 0 表示 256
+    const dataSize = view.getUint32(dir + 8, true)
+    const offset = view.getUint32(dir + 12, true)
+    const data = buf.slice(offset, offset + dataSize)
+    // 仅处理 PNG 压缩条目（本项目编码器产物）
+    if (data[0] === 0x89 && data[1] === 0x50) {
+      parts.push({ size, blob: pngToSingleIco(data, size) })
+    }
+  }
+  return parts
+}
+
+/** 按目标格式导出 Blob */
+async function exportCanvas(
+  canvas: HTMLCanvasElement,
+  format: ConcreteFormat,
+  quality: number,
+  icoSizes: number[],
+): Promise<Blob> {
+  switch (format) {
+    case 'image/bmp':
+      return canvasToBmp(canvas)
+    case 'image/avif':
+      return canvasToAvif(canvas, quality)
+    case 'image/gif':
+      return canvasToGif(canvas)
+    case 'image/tiff':
+      return canvasToTiff(canvas)
+    case 'image/x-icon':
+      return canvasToIco(canvas, icoSizes)
+    default:
+      return canvasToBlob(canvas, format, quality)
+  }
+}
+
 export interface ProcessResult {
   blob: Blob
   width: number
@@ -214,7 +444,7 @@ export interface ProcessResult {
 /** 处理一张图片：旋转 + 缩放（Pica）→ 导出 Blob，支持进度回调与取消 */
 export async function processImage(
   img: HTMLImageElement,
-  settings: ProcessSettings,
+  settings: ResolvedSettings,
   options?: ProcessOptions,
 ): Promise<ProcessResult> {
   const report = (percent: number, stage: string) => options?.onProgress?.(percent, stage)
@@ -248,7 +478,13 @@ export async function processImage(
 
   checkCancelled(options)
   report(90, '导出中')
-  const blob = await canvasToBlob(finalCanvas, settings.format, settings.quality)
+  // ICO 编码尺寸：全尺寸开关优先，否则用勾选的具体尺寸
+  const icoSizes = settings.icoFull
+    ? ICO_SIZES
+    : settings.icoSizes.length
+      ? settings.icoSizes
+      : ICO_SIZES
+  const blob = await exportCanvas(finalCanvas, settings.format, settings.quality, icoSizes)
   report(100, '完成')
 
   return { blob, width: finalCanvas.width, height: finalCanvas.height }

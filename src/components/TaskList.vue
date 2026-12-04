@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { ImageTask, ProcessSettings } from '@/types'
+import type { ImageTask } from '@/types'
 import TaskItem from './TaskItem.vue'
 
 defineProps<{
   tasks: ImageTask[]
-  settings: ProcessSettings
   disabled?: boolean
 }>()
 
@@ -37,7 +36,6 @@ const emit = defineEmits<{
       v-for="task in tasks"
       :key="task.id"
       :task="task"
-      :settings="settings"
       :disabled="disabled"
       @remove="emit('remove', $event)"
       @retry="emit('retry', $event)"

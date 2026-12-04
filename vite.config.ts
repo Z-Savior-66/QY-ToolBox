@@ -34,6 +34,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm}'],
+        // AVIF 编码 WASM 体积大（约 8MB），不进预缓存，首次使用时按需加载
+        globIgnores: ['**/avif_*.wasm'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
       },
     }),
@@ -44,7 +46,7 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    exclude: ['wasm-vips'],
+    exclude: ['wasm-vips', '@jsquash/avif'],
   },
   worker: {
     format: 'es',
