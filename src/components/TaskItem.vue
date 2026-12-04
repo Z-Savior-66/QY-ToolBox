@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Download, LoaderCircle } from 'lucide-vue-next'
+import { Download, LoaderCircle, Trash2 } from 'lucide-vue-next'
 import type { ImageTask } from '@/types'
 import { compressionRatio, formatBytes, formatToExt, formatToLabel } from '@/utils/format'
 import type { ProcessSettings } from '@/types'
@@ -61,7 +61,7 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
     class="flex gap-4 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
   >
     <!-- 缩略图 -->
-    <div class="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">
+    <div class="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">
       <img
         :src="task.resultUrl ?? task.sourceUrl"
         :alt="task.file.name"
@@ -76,19 +76,20 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
     </div>
 
     <!-- 信息 -->
-    <div class="flex min-w-0 flex-1 flex-col justify-between">
+    <div class="relative flex min-w-0 flex-1 flex-col">
+      <!-- 状态徽记：右上角 -->
+      <span
+        class="absolute right-0 top-0 inline-flex w-16 items-center justify-center rounded-full px-2 py-0.5 text-xs font-medium"
+        :class="statusColor"
+      >
+        {{ statusText }}
+      </span>
+
+      <!-- 名称+大小 -->
       <div>
-        <div class="flex items-center gap-2">
-          <p class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" :title="task.file.name">
-            {{ task.file.name }}
-          </p>
-          <span
-            class="inline-flex flex-shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium"
-            :class="statusColor"
-          >
-            {{ statusText }}
-          </span>
-        </div>
+        <p class="truncate pr-20 text-sm font-medium text-gray-900 dark:text-gray-100" :title="task.file.name">
+          {{ task.file.name }}
+        </p>
         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
           <span v-if="task.sourceWidth">
             {{ task.sourceWidth }}×{{ task.sourceHeight }} ·
@@ -115,7 +116,7 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
       </div>
 
       <!-- 操作 -->
-      <div class="mt-2 flex flex-wrap items-center gap-2">
+      <div class="mt-auto flex flex-wrap items-center gap-2">
         <button
           v-if="task.status === 'done'"
           type="button"
@@ -135,17 +136,20 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
         >
           {{ task.status === 'error' ? '重试' : '重新处理' }}
         </button>
-        <button
-          type="button"
-          class="rounded-md border border-transparent px-2.5 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-          :disabled="disabled || task.status === 'processing'"
-          @click="emit('remove', task.id)"
-        >
-          删除
-        </button>
-        <span v-if="task.status === 'done'" class="ml-auto text-xs text-gray-400 dark:text-gray-500">
-          {{ downloadName }}
-        </span>
+        <div class="ml-auto flex items-center gap-2">
+          <span v-if="task.status === 'done'" class="text-xs text-gray-400 dark:text-gray-500">
+            {{ downloadName }}
+          </span>
+          <button
+            type="button"
+            class="inline-flex w-16 items-center justify-center gap-1 rounded-md border border-transparent py-1 text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            :disabled="disabled || task.status === 'processing'"
+            @click="emit('remove', task.id)"
+          >
+            <Trash2 :size="14" />
+            删除
+          </button>
+        </div>
       </div>
     </div>
   </div>

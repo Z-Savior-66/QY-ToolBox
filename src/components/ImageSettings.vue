@@ -32,7 +32,10 @@ const resizeOpen = resizeSelect.isOpen
 
 <template>
   <section class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-    <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">处理参数</h2>
+    <div class="mb-4 flex flex-wrap items-baseline gap-2">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">处理参数</h2>
+      <p class="text-xs text-gray-500 dark:text-gray-400">导出图片自动清除 EXIF 隐私信息</p>
+    </div>
 
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       <!-- 输出格式 -->
@@ -66,14 +69,16 @@ const resizeOpen = resizeSelect.isOpen
           <span>压缩质量</span>
           <span class="text-xs text-gray-500 dark:text-gray-400">{{ qualityPercent }}%</span>
         </label>
-        <input
-          v-model.number="qualityPercent"
-          type="range"
-          min="1"
-          max="100"
-          :disabled="disabled || !isQualityEnabled"
-          class="w-full accent-blue-600 disabled:opacity-50"
-        />
+        <div class="flex h-[38px] items-center">
+          <input
+            v-model.number="qualityPercent"
+            type="range"
+            min="1"
+            max="100"
+            :disabled="disabled || !isQualityEnabled"
+            class="w-full accent-blue-600 disabled:opacity-50"
+          />
+        </div>
         <p v-if="!isQualityEnabled" class="mt-1 text-xs text-gray-400">PNG 为无损格式</p>
       </div>
 
@@ -82,13 +87,13 @@ const resizeOpen = resizeSelect.isOpen
         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
           旋转
         </label>
-        <div class="flex gap-1">
+        <div class="flex h-[38px] gap-1">
           <button
             v-for="deg in ([0, 90, 180, 270] as RotateDeg[])"
             :key="deg"
             type="button"
             :disabled="disabled"
-            class="flex-1 rounded-md border px-2 py-1.5 text-xs font-medium transition disabled:opacity-50"
+            class="flex-1 rounded-md border px-2 text-xs font-medium transition disabled:opacity-50"
             :class="
               settings.rotate === deg
                 ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
@@ -204,19 +209,6 @@ const resizeOpen = resizeSelect.isOpen
         </label>
       </div>
 
-      <!-- 清除 EXIF -->
-      <div class="flex items-end">
-        <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-          <input
-            :checked="settings.stripExif"
-            type="checkbox"
-            :disabled="disabled"
-            class="h-4 w-4 rounded border-gray-300 accent-blue-600 disabled:opacity-50"
-            @change="update('stripExif', ($event.target as HTMLInputElement).checked)"
-          />
-          清除 EXIF 隐私信息
-        </label>
-      </div>
     </div>
   </section>
 </template>

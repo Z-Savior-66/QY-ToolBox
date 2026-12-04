@@ -15,7 +15,6 @@ export function createDefaultSettings(): ProcessSettings {
     height: 1080,
     maxSide: 1920,
     lockAspect: true,
-    stripExif: true,
   }
 }
 

@@ -144,12 +144,16 @@ onBeforeUnmount(() => {
         v-else
         class="rounded-lg border border-gray-200 bg-white p-12 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
       >
-        还没有图片。把图片拖到上方区域，或点击选择文件开始。
+        把图片拖到上方区域，或点击选择文件开始。
       </div>
 
       <!-- 页脚说明 -->
-      <footer class="pt-4 text-center text-xs text-gray-400 dark:text-gray-500">
-        清砚工具箱 · 本地处理 · 不上传 · 无水印
+      <footer class="pt-4 text-center">
+        <span
+          class="font-brand bg-gradient-to-r from-indigo-600 to-slate-700 bg-clip-text text-base text-transparent dark:from-indigo-400 dark:to-slate-300"
+        >
+          清砚工具箱 · 本地处理 · 不上传 · 无水印
+        </span>
       </footer>
     </main>
 

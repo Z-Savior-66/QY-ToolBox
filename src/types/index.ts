@@ -30,8 +30,6 @@ export interface ProcessSettings {
   maxSide: number
   /** 是否锁定宽高比（缩放时保持原比例） */
   lockAspect: boolean
-  /** 是否清除 EXIF（Canvas 重绘默认剥离；此项保留供 UI 展示） */
-  stripExif: boolean
 }
 
 /** 单个图片任务 */
