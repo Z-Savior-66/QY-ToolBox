@@ -1,8 +1,21 @@
 <script setup lang="ts">
-import { ref, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
-import { Moon, Sun, Images } from 'lucide-vue-next'
+import {
+  Moon,
+  Sun,
+  Images,
+  Stamp,
+  Palette,
+  Ratio,
+  Grid3x3,
+  Wand2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ArrowUp,
+  ImagePlus,
+} from 'lucide-vue-next'
 import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
@@ -14,6 +27,65 @@ import { formatToExt } from '@/utils/format'
 import type { ImageTask, ProcessSettings } from '@/types'
 
 const { theme, toggleTheme } = useTheme()
+
+/** 侧边栏是否收起 */
+const sidebarCollapsed = ref(false)
+/** 展开按钮是否可见（等抽屉收起动画结束后再出现） */
+const expandVisible = ref(false)
+let expandTimer: ReturnType<typeof setTimeout> | null = null
+
+function collapseSidebar() {
+  sidebarCollapsed.value = true
+  if (expandTimer) clearTimeout(expandTimer)
+  expandTimer = setTimeout(() => {
+    expandVisible.value = true
+  }, 300)
+}
+
+function expandSidebar() {
+  if (expandTimer) clearTimeout(expandTimer)
+  expandVisible.value = false
+  sidebarCollapsed.value = false
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('dragenter', onWindowDragEnter)
+  window.addEventListener('dragleave', onWindowDragLeave)
+  window.addEventListener('dragover', onWindowDragOver)
+  window.addEventListener('drop', onWindowDrop)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('dragenter', onWindowDragEnter)
+  window.removeEventListener('dragleave', onWindowDragLeave)
+  window.removeEventListener('dragover', onWindowDragOver)
+  window.removeEventListener('drop', onWindowDrop)
+  if (expandTimer) clearTimeout(expandTimer)
+})
+
+/** 侧边栏导航项（第一项为当前可用工具，其余为后续规划） */
+const navItems = [
+  { key: 'image', label: '图片处理', icon: Images, available: true },
+  { key: 'watermark', label: '文字/图片水印', icon: Stamp, available: false },
+  { key: 'color', label: '图片调色', icon: Palette, available: false },
+  { key: 'preset', label: '社交尺寸预设', icon: Ratio, available: false },
+  { key: 'grid', label: '九宫格切图', icon: Grid3x3, available: false },
+  { key: 'cutout', label: 'AI 本地抠图', icon: Wand2, available: false },
+]
+
+/** 当前选中项与滑动高亮块位置 */
+const selectedTool = ref('image')
+const highlightTop = ref(0)
+const highlightHeight = ref(36)
+
+/** 点击切换选中项，高亮块滑到目标位置 */
+function selectTool(key: string, event: MouseEvent) {
+  selectedTool.value = key
+  const btn = event.currentTarget as HTMLElement
+  highlightTop.value = btn.offsetTop
+  highlightHeight.value = btn.offsetHeight
+}
 
 const {
   tasks,
@@ -33,6 +105,16 @@ const {
 const previewTask = ref<ImageTask | null>(null)
 /** 是否正在生成 ZIP */
 const isZipping = ref(false)
+/** 是否显示返回顶部按钮（滚动超过一屏后出现） */
+const showBackToTop = ref(false)
+
+function onScroll() {
+  showBackToTop.value = window.scrollY > 300
+}
+
+function backToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 
 const toast = ref<{ text: string; type: 'info' | 'error' } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
@@ -48,8 +130,49 @@ function showToast(text: string, type: 'info' | 'error' = 'info') {
 async function onFiles(files: FileList) {
   const skipped = await addFiles(files)
   if (skipped.length) {
-    showToast(`已跳过 ${skipped.length} 个不支持的文件：${skipped.slice(0, 3).join('、')}${skipped.length > 3 ? '…' : ''}`, 'error')
+    showToast(
+      `已跳过 ${skipped.length} 个不支持的文件：${skipped.slice(0, 3).join('、')}${skipped.length > 3 ? '…' : ''}`,
+      'error',
+    )
   }
+}
+
+/** 是否正在拖拽文件到页面（显示提示遮罩） */
+const isDragOver = ref(false)
+let dragDepth = 0
+
+/** 拖拽内容是否包含文件 */
+function hasFiles(e: DragEvent) {
+  return Array.from(e.dataTransfer?.types ?? []).includes('Files')
+}
+
+/** 全页面拖拽导入：阻止浏览器默认打开文件的行为 */
+function onWindowDragEnter(e: DragEvent) {
+  if (!hasFiles(e)) return
+  e.preventDefault()
+  dragDepth++
+  isDragOver.value = true
+}
+
+function onWindowDragLeave(e: DragEvent) {
+  if (!hasFiles(e)) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) isDragOver.value = false
+}
+
+function onWindowDragOver(e: DragEvent) {
+  if (!hasFiles(e)) return
+  e.preventDefault()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+}
+
+function onWindowDrop(e: DragEvent) {
+  dragDepth = 0
+  isDragOver.value = false
+  if (!hasFiles(e)) return
+  e.preventDefault()
+  const files = e.dataTransfer?.files
+  if (files?.length) onFiles(files)
 }
 
 function onUpdateSettings(patch: Partial<ProcessSettings>) {
@@ -107,12 +230,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-    <!-- 顶部标题栏 -->
-    <header class="relative border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+  <div
+    class="flex min-h-screen flex-col bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100"
+  >
+    <!-- 顶部标题栏（全宽，吸顶） -->
+    <header class="sticky top-0 z-30 bg-gray-50 select-none dark:bg-gray-950">
       <button
         type="button"
-        class="absolute right-4 top-4 rounded-full border border-gray-200 bg-white p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+        class="absolute right-4 top-4 rounded-full border border-gray-200 bg-white p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
         :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
         :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
         @click="toggleTheme"
@@ -127,68 +252,212 @@ onBeforeUnmount(() => {
           清砚工具箱
         </h1>
         <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
-          本地离线 · 隐私安全 — 所有图片处理均在浏览器完成，不上传服务器
+          本地离线 · 隐私安全 — 所有图片处理均在本地处理，不上传服务器
         </p>
       </div>
     </header>
 
-    <main class="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-      <!-- 上传区 -->
-      <DropZone @files="onFiles" />
-
-      <!-- 参数面板 -->
-      <ImageSettings
-        :settings="settings"
-        :disabled="isRunning"
-        @update="onUpdateSettings"
-      />
-
-      <!-- 工具栏 + 任务列表 -->
-      <template v-if="tasks.length">
-        <Toolbar
-          :stats="stats"
-          :is-running="isRunning"
-          :is-zipping="isZipping"
-          @process-all="processAll"
-          @reprocess-all="reprocessAll"
-          @clear="clearAll"
-          @download-all="onDownloadAll"
-          @cancel="cancelProcessing"
-        />
-        <TaskList
-          :tasks="tasks"
-          :settings="settings"
-          :disabled="isRunning"
-          @remove="removeTask"
-          @retry="processTask"
-          @download="onDownload"
-          @preview="previewTask = $event"
-        />
-      </template>
-
-      <!-- 空状态 -->
-      <div
-        v-else
-        class="flex flex-col items-center rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-800 dark:bg-gray-900"
+    <div class="relative flex flex-1 pb-3">
+      <!-- 展开侧边栏按钮（内容区左上角，抽屉收起后出现） -->
+      <Transition
+        enter-active-class="transition duration-300 ease-out"
+        enter-from-class="-translate-x-1 opacity-0"
+        enter-to-class="translate-x-0 opacity-100"
+        leave-active-class="transition duration-100 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
       >
-        <Images :size="40" class="mb-3 text-gray-300 dark:text-gray-600" />
-        <p class="text-sm text-gray-500 dark:text-gray-400">
-          把图片拖到上方区域，或点击选择文件开始。
-        </p>
-        <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
-          图片全程在本地处理，不会上传服务器
-        </p>
+        <button
+          v-if="expandVisible"
+          type="button"
+          class="fixed left-3 top-3 z-40 hidden rounded-full border border-gray-200 bg-white p-2 text-gray-500 shadow-sm transition hover:bg-gray-200 hover:text-gray-700 lg:inline-flex dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          title="展开侧边栏"
+          aria-label="展开侧边栏"
+          @click="expandSidebar"
+        >
+          <PanelLeftOpen :size="18" />
+        </button>
+      </Transition>
+
+      <!-- 左侧占位：始终保留宽度，收起/展开不影响主内容位置 -->
+      <div class="ml-3 hidden w-56 shrink-0 lg:block" aria-hidden="true"></div>
+
+      <!-- 侧边栏：固定悬浮卡片（页面顶部到底部，覆盖顶栏左侧空白区） -->
+      <Transition
+        enter-active-class="transition-transform duration-300 ease-out"
+        enter-from-class="-translate-x-full"
+        enter-to-class="translate-x-0"
+        leave-active-class="transition-transform duration-200 ease-in"
+        leave-from-class="translate-x-0"
+        leave-to-class="-translate-x-full"
+      >
+        <div
+          v-if="!sidebarCollapsed"
+          class="fixed bottom-3 left-3 top-3 z-40 hidden w-56 flex-col rounded-2xl border border-gray-200 bg-white shadow-lg shadow-gray-200/60 select-none lg:flex dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/30"
+        >
+          <div class="flex flex-col p-3">
+            <div class="relative flex items-center justify-center">
+              <p class="text-sm font-medium tracking-wider text-gray-400 dark:text-gray-500">
+                导航栏
+              </p>
+              <button
+                type="button"
+                class="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 transition hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+                title="收起侧边栏"
+                aria-label="收起侧边栏"
+                @click="collapseSidebar"
+              >
+                <PanelLeftClose :size="16" />
+              </button>
+            </div>
+            <nav class="relative mt-2 space-y-1">
+              <!-- 选中高亮块（切换时基础滑行） -->
+              <div
+                class="pointer-events-none absolute inset-x-0 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                :style="{
+                  height: `${highlightHeight}px`,
+                  transform: `translateY(${highlightTop}px)`,
+                }"
+              ></div>
+
+              <button
+                v-for="tool in navItems"
+                :key="tool.key"
+                type="button"
+                :data-selected="tool.key === selectedTool"
+                class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                :class="
+                  tool.key === selectedTool
+                    ? 'text-indigo-700 dark:text-indigo-300'
+                    : 'text-gray-500 dark:text-gray-400'
+                "
+                :title="tool.available ? undefined : `${tool.label}（即将上线）`"
+                @click="selectTool(tool.key, $event)"
+              >
+                <component :is="tool.icon" :size="18" />
+                <span class="flex-1 truncate">{{ tool.label }}</span>
+                <span
+                  v-if="!tool.available"
+                  class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-400 dark:bg-gray-800 dark:text-gray-500"
+                >
+                  即将上线
+                </span>
+              </button>
+            </nav>
+          </div>
+        </div>
+      </Transition>
+
+      <!-- 主区域 -->
+      <div class="flex min-w-0 flex-1 flex-col">
+        <main class="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+          <!-- 上传区 -->
+          <DropZone @files="onFiles" />
+
+          <!-- 参数面板 -->
+          <ImageSettings :settings="settings" :disabled="isRunning" @update="onUpdateSettings" />
+
+          <!-- 工具栏 + 任务列表 / 空状态（交叉淡化切换） -->
+          <Transition
+            mode="out-in"
+            enter-active-class="transition duration-200 ease-out"
+            enter-from-class="opacity-0"
+            enter-to-class="opacity-100"
+            leave-active-class="transition duration-150 ease-in"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
+          >
+            <div v-if="tasks.length" key="tasks" class="space-y-5">
+              <Toolbar
+                :stats="stats"
+                :is-running="isRunning"
+                :is-zipping="isZipping"
+                @process-all="processAll"
+                @reprocess-all="reprocessAll"
+                @clear="clearAll"
+                @download-all="onDownloadAll"
+                @cancel="cancelProcessing"
+              />
+              <TaskList
+                :tasks="tasks"
+                :settings="settings"
+                :disabled="isRunning"
+                @remove="removeTask"
+                @retry="processTask"
+                @download="onDownload"
+                @preview="previewTask = $event"
+              />
+            </div>
+
+            <div
+              v-else
+              key="empty"
+              class="flex flex-col items-center rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-800 dark:bg-gray-900"
+            >
+              <Images :size="40" class="mb-3 text-gray-300 dark:text-gray-600" />
+              <p class="text-sm text-gray-500 dark:text-gray-400">
+                把图片拖到上方区域，或点击选择文件开始。
+              </p>
+            </div>
+          </Transition>
+        </main>
+
+        <!-- 页脚说明（与侧边栏底部对齐） -->
+        <footer class="pt-4 text-center">
+          <span
+            class="font-brand bg-gradient-to-r from-indigo-600 to-slate-700 bg-clip-text text-base text-transparent dark:from-indigo-400 dark:to-slate-300"
+          >
+            清砚工具箱 · 本地处理 · 不上传 · 无水印
+          </span>
+        </footer>
       </div>
 
-      <!-- 页脚说明 -->
-      <footer class="pt-4 text-center">
-        <span
-          class="font-brand bg-gradient-to-r from-indigo-600 to-slate-700 bg-clip-text text-base text-transparent dark:from-indigo-400 dark:to-slate-300"
+      <!-- 右侧对称占位：让主内容在整页居中，且不受侧边栏展开/收起影响 -->
+      <div class="mr-3 hidden w-56 shrink-0 lg:block" aria-hidden="true"></div>
+    </div>
+
+    <!-- 拖拽导入提示遮罩 -->
+    <Transition
+      enter-active-class="transition duration-150 ease-out"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition duration-100 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="isDragOver"
+        class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-indigo-600/10"
+      >
+        <div
+          class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-indigo-400 bg-white/90 px-12 py-8 shadow-xl dark:border-indigo-500 dark:bg-gray-900/90"
         >
-          清砚工具箱 · 本地处理 · 不上传 · 无水印
-        </span>
-      </footer>
-    </main>
+          <ImagePlus :size="40" class="text-indigo-500 dark:text-indigo-400" />
+          <p class="text-sm font-medium text-indigo-600 dark:text-indigo-300">松开鼠标，导入图片</p>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- 返回顶部（右下角） -->
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="translate-y-2 opacity-0"
+      enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <button
+        v-if="showBackToTop"
+        type="button"
+        class="fixed bottom-6 right-6 z-40 rounded-full border border-gray-200 bg-white p-2.5 text-gray-500 shadow-lg transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+        title="返回顶部"
+        aria-label="返回顶部"
+        @click="backToTop"
+      >
+        <ArrowUp :size="18" />
+      </button>
+    </Transition>
 
     <!-- Toast 提示 -->
     <Transition
@@ -213,10 +482,6 @@ onBeforeUnmount(() => {
     </Transition>
 
     <!-- 图片预览 -->
-    <ImagePreview
-      v-if="previewTask"
-      :task="previewTask"
-      @close="previewTask = null"
-    />
+    <ImagePreview :task="previewTask" @close="previewTask = null" />
   </div>
 </template>

@@ -13,6 +13,38 @@ body,
   height: 100%;
 }
 
+/* 主题切换：圆形扩散（View Transitions），禁用默认交叉淡化 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* 不支持 View Transitions 时的降级：一次性全局颜色过渡 */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    color 300ms ease !important;
+}
+
+/* 按钮按压反馈（translate/scale 属性独立，不影响定位类） */
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* 隐藏页面滚动条，保留滚动功能 */
+html {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE / 旧版 Edge */
+}
+html::-webkit-scrollbar {
+  display: none; /* Chrome / Safari / 新版 Edge */
+}
+
 /* 自定义 select：隐藏浏览器原生箭头，由组件内的 ChevronDown 接管 */
 @utility select-no-arrow {
   appearance: none;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Download, LoaderCircle, Trash2 } from 'lucide-vue-next'
 import type { ImageTask } from '@/types'
 import { compressionRatio, formatBytes, formatToExt, formatToLabel } from '@/utils/format'
@@ -10,6 +10,43 @@ const props = defineProps<{
   settings: ProcessSettings
   disabled?: boolean
 }>()
+
+const infoRef = ref<HTMLElement | null>(null)
+const nameRef = ref<HTMLElement | null>(null)
+/** 缩略图是否已加载完成（加载后淡入） */
+const thumbLoaded = ref(false)
+/** 进度条容器的左偏移：文件名过长时右移避让 */
+const barLeft = ref(0)
+
+/** 测量文件名实际宽度，超过信息区 40% 时将进度条区域右移 */
+function measureBarLeft() {
+  const info = infoRef.value
+  const name = nameRef.value
+  if (!info || !name) return
+  const infoWidth = info.clientWidth
+  if (infoWidth === 0) return
+  const style = getComputedStyle(name)
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  let textWidth = 0
+  if (ctx) {
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    textWidth = ctx.measureText(props.task.file.name).width
+  }
+  barLeft.value =
+    textWidth > infoWidth * 0.4 ? Math.min(textWidth + 16, Math.max(0, infoWidth - 200)) : 0
+}
+
+let resizeObserver: ResizeObserver | null = null
+onMounted(() => {
+  measureBarLeft()
+  if (infoRef.value) {
+    resizeObserver = new ResizeObserver(measureBarLeft)
+    resizeObserver.observe(infoRef.value)
+  }
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
+watch(() => props.task.file.name, measureBarLeft)
 
 const emit = defineEmits<{
   (e: 'remove', id: string): void
@@ -74,8 +111,9 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
       <img
         :src="task.resultUrl ?? task.sourceUrl"
         :alt="task.file.name"
-        class="h-full w-full object-cover transition hover:scale-105"
-        :class="{ 'opacity-0': task.converting }"
+        class="h-full w-full object-cover transition duration-300 hover:scale-105"
+        :class="{ 'opacity-0': !thumbLoaded || task.converting }"
+        @load="thumbLoaded = true"
       />
       <div
         v-if="task.status === 'processing' || task.converting"
@@ -86,10 +124,10 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
     </div>
 
     <!-- 信息 -->
-    <div class="relative flex min-w-0 flex-1 flex-col">
+    <div ref="infoRef" class="relative flex min-w-0 flex-1 flex-col">
       <!-- 状态徽记：右上角 -->
       <span
-        class="absolute right-0 top-0 inline-flex w-16 items-center justify-center rounded-full px-2 py-0.5 text-xs font-medium"
+        class="absolute right-0 top-0 inline-flex w-16 items-center justify-center rounded-full px-2 py-0.5 text-xs font-medium transition-colors duration-300"
         :class="statusColor"
       >
         {{ statusText }}
@@ -97,13 +135,15 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
 
       <!-- 名称+大小 -->
       <div>
-        <p class="truncate pr-20 text-sm font-medium text-gray-900 dark:text-gray-100" :title="task.file.name">
+        <p
+          ref="nameRef"
+          class="truncate pr-20 text-sm font-medium text-gray-900 dark:text-gray-100"
+          :title="task.file.name"
+        >
           {{ task.file.name }}
         </p>
         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          <span v-if="task.sourceWidth">
-            {{ task.sourceWidth }}×{{ task.sourceHeight }} ·
-          </span>
+          <span v-if="task.sourceWidth"> {{ task.sourceWidth }}×{{ task.sourceHeight }} · </span>
           {{ formatBytes(task.file.size) }}
           <template v-if="task.status === 'done' && task.resultBlob">
             <span class="mx-1.5">→</span>
@@ -114,7 +154,11 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
             <span
               v-if="ratio !== null"
               class="ml-1.5 font-medium"
-              :class="ratio >= 0 ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'"
+              :class="
+                ratio >= 0
+                  ? 'text-green-600 dark:text-green-400'
+                  : 'text-amber-600 dark:text-amber-400'
+              "
             >
               {{ ratio >= 0 ? '-' : '+' }}{{ Math.abs(ratio).toFixed(1) }}%
             </span>
@@ -125,20 +169,23 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
         </p>
       </div>
 
-      <!-- 处理进度：悬浮在信息区中间的空白处，不占布局高度 -->
+      <!-- 处理进度：垂直居中悬浮；文件名过长时整体右移避让 -->
       <div
         v-if="task.status === 'processing'"
-        class="pointer-events-none absolute inset-y-0 left-1/4 flex w-[188px] max-w-[calc(75%-6rem)] items-center"
+        class="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-center"
+        :style="{ left: `${barLeft}px` }"
       >
-        <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-          <div
-            class="h-full rounded-full bg-blue-500 transition-all duration-200"
-            :style="{ width: `${task.progress}%` }"
-          ></div>
+        <div class="flex w-[188px] max-w-full items-center">
+          <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+            <div
+              class="h-full rounded-full bg-blue-500 transition-all duration-200"
+              :style="{ width: `${task.progress}%` }"
+            ></div>
+          </div>
+          <span class="ml-2 shrink-0 text-[10px] tabular-nums text-gray-400 dark:text-gray-500">
+            {{ task.stage }} {{ task.progress }}%
+          </span>
         </div>
-        <span class="ml-2 shrink-0 text-[10px] tabular-nums text-gray-400 dark:text-gray-500">
-          {{ task.stage }} {{ task.progress }}%
-        </span>
       </div>
 
       <!-- 操作 -->
@@ -156,19 +203,22 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
         <button
           v-if="task.status === 'error' || task.status === 'done'"
           type="button"
-          class="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+          class="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
           :disabled="disabled"
           @click="emit('retry', task.id)"
         >
           {{ task.status === 'error' ? '重试' : '重新处理' }}
         </button>
-        <div class="ml-auto flex items-center gap-2">
-          <span v-if="task.status === 'done'" class="text-xs text-gray-400 dark:text-gray-500">
+        <div class="ml-auto flex min-w-0 items-center gap-2">
+          <span
+            v-if="task.status === 'done'"
+            class="min-w-0 truncate text-xs text-gray-400 dark:text-gray-500"
+          >
             {{ downloadName }}
           </span>
           <button
             type="button"
-            class="inline-flex w-16 items-center justify-center gap-1 rounded-md border border-transparent py-1 text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            class="inline-flex w-16 shrink-0 items-center justify-center gap-1 rounded-md border border-transparent py-1 text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             :disabled="disabled || task.status === 'processing'"
             @click="emit('remove', task.id)"
           >

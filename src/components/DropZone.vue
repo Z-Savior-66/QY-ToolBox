@@ -50,11 +50,11 @@ function openPicker() {
     @click="openPicker"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
-    @drop="onDrop"
+    @drop.stop="onDrop"
   >
     <ImagePlus :size="48" class="mb-3 text-gray-400" />
     <p class="text-sm font-medium text-gray-700 dark:text-gray-200">
-      拖拽图片到此处，或<span class="text-blue-600 dark:text-blue-400">点击选择</span>
+      拖拽图片导入，或<span class="text-blue-600 dark:text-blue-400">点击选择</span>
     </p>
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
       支持 JPG / PNG / WebP / GIF / BMP / AVIF / HEIC，可多选
