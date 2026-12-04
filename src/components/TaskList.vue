@@ -12,6 +12,7 @@ const emit = defineEmits<{
   (e: 'remove', id: string): void
   (e: 'retry', id: string): void
   (e: 'download', task: ImageTask): void
+  (e: 'preview', task: ImageTask): void
 }>()
 </script>
 
@@ -26,6 +27,7 @@ const emit = defineEmits<{
       @remove="emit('remove', $event)"
       @retry="emit('retry', $event)"
       @download="emit('download', $event)"
+      @preview="emit('preview', $event)"
     />
   </div>
 </template>

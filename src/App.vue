@@ -6,6 +6,7 @@ import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
 import TaskList from '@/components/TaskList.vue'
+import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import { formatToExt } from '@/utils/format'
 import type { ImageTask, ProcessSettings } from '@/types'
@@ -22,6 +23,9 @@ const {
   reprocessAll,
   processTask,
 } = useTaskQueue()
+
+/** 当前预览的任务（null 表示未打开预览） */
+const previewTask = ref<ImageTask | null>(null)
 
 const toast = ref<{ text: string; type: 'info' | 'error' } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
@@ -136,6 +140,7 @@ onBeforeUnmount(() => {
           @remove="removeTask"
           @retry="processTask"
           @download="onDownload"
+          @preview="previewTask = $event"
         />
       </template>
 
@@ -178,5 +183,12 @@ onBeforeUnmount(() => {
         {{ toast.text }}
       </div>
     </Transition>
+
+    <!-- 图片预览 -->
+    <ImagePreview
+      v-if="previewTask"
+      :task="previewTask"
+      @close="previewTask = null"
+    />
   </div>
 </template>

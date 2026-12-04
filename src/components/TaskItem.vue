@@ -15,6 +15,7 @@ const emit = defineEmits<{
   (e: 'remove', id: string): void
   (e: 'retry', id: string): void
   (e: 'download', task: ImageTask): void
+  (e: 'preview', task: ImageTask): void
 }>()
 
 const statusText = computed(() => {
@@ -60,12 +61,16 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
   <div
     class="flex gap-4 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
   >
-    <!-- 缩略图 -->
-    <div class="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">
+    <!-- 缩略图（点击预览） -->
+    <div
+      class="relative h-24 w-24 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800"
+      :title="task.status === 'done' ? '预览处理后图片' : '预览原图'"
+      @click="emit('preview', task)"
+    >
       <img
         :src="task.resultUrl ?? task.sourceUrl"
         :alt="task.file.name"
-        class="h-full w-full object-cover"
+        class="h-full w-full object-cover transition hover:scale-105"
       />
       <div
         v-if="task.status === 'processing'"
