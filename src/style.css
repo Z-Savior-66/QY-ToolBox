@@ -2,8 +2,28 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  /* 品牌名行楷字体 */
+  --font-brand: 'Ma Shan Zheng', 'STXingkai', 'KaiTi', '楷体', cursive;
+}
+
 html,
 body,
 #app {
   height: 100%;
+}
+
+/* 自定义 select：隐藏浏览器原生箭头，由组件内的 ChevronDown 接管 */
+@utility select-no-arrow {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  /* 给右侧自定义箭头留位置 */
+  padding-right: 2rem;
+  background-image: none;
+}
+
+/* 隐藏 IE/Edge 旧版原生箭头 */
+select.select-no-arrow::-ms-expand {
+  display: none;
 }

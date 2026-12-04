@@ -1,0 +1,80 @@
+/** 任务状态 */
+export type TaskStatus = 'pending' | 'processing' | 'done' | 'error'
+
+/** 输出图片格式 */
+export type OutputFormat = 'image/jpeg' | 'image/png' | 'image/webp'
+
+/** 旋转角度（顺时针） */
+export type RotateDeg = 0 | 90 | 180 | 270
+
+/** 缩放模式 */
+export type ResizeMode = 'original' | 'percent' | 'width' | 'height' | 'maxSide'
+
+/** 处理参数 */
+export interface ProcessSettings {
+  /** 输出格式 */
+  format: OutputFormat
+  /** 压缩质量 0~1（仅对 jpeg/webp 生效） */
+  quality: number
+  /** 旋转角度 */
+  rotate: RotateDeg
+  /** 缩放模式 */
+  resizeMode: ResizeMode
+  /** 百分比缩放（resizeMode=percent 时生效，范围 1~100） */
+  percent: number
+  /** 目标宽度（resizeMode=width 时生效） */
+  width: number
+  /** 目标高度（resizeMode=height 时生效） */
+  height: number
+  /** 最长边（resizeMode=maxSide 时生效，等比缩放使最长边不超此值） */
+  maxSide: number
+  /** 是否锁定宽高比（缩放时保持原比例） */
+  lockAspect: boolean
+  /** 是否清除 EXIF（Canvas 重绘默认剥离；此项保留供 UI 展示） */
+  stripExif: boolean
+}
+
+/** 单个图片任务 */
+export interface ImageTask {
+  /** 唯一 ID */
+  id: string
+  /** 原始文件 */
+  file: File
+  /** 原始文件名（不含扩展名） */
+  baseName: string
+  /** 原始文件扩展名（小写，不含点） */
+  ext: string
+  /** 原始图片预览 URL（object URL） */
+  sourceUrl: string
+  /** 原始图片宽度 */
+  sourceWidth: number
+  /** 原始图片高度 */
+  sourceHeight: number
+  /** 任务状态 */
+  status: TaskStatus
+  /** 处理结果 Blob */
+  resultBlob: Blob | null
+  /** 处理结果预览 URL（object URL） */
+  resultUrl: string | null
+  /** 处理结果宽度 */
+  resultWidth: number
+  /** 处理结果高度 */
+  resultHeight: number
+  /** 错误信息（status=error 时） */
+  error: string | null
+  /** 加入队列时间戳 */
+  createdAt: number
+}
+
+/** 任务列表统计 */
+export interface QueueStats {
+  total: number
+  pending: number
+  processing: number
+  done: number
+  error: number
+  /** 原始总字节数（已完成的任务） */
+  sourceBytes: number
+  /** 处理后总字节数（已完成的任务） */
+  resultBytes: number
+}
