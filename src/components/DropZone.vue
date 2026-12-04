@@ -57,12 +57,12 @@ function openPicker() {
       拖拽图片到此处，或<span class="text-blue-600 dark:text-blue-400">点击选择</span>
     </p>
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-      支持 JPG / PNG / WebP / GIF / BMP / AVIF，可多选
+      支持 JPG / PNG / WebP / GIF / BMP / AVIF / HEIC，可多选
     </p>
     <input
       ref="inputRef"
       type="file"
-      accept="image/*"
+      accept="image/*,.heic,.heif"
       multiple
       class="hidden"
       @change="onPick"

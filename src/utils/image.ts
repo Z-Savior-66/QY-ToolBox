@@ -1,6 +1,29 @@
 import Pica from 'pica'
 import type { ProcessSettings } from '@/types'
 
+/** 画布尺寸上限：超出后自动等比缩小，避免超大图导致内存溢出或 Canvas 尺寸超限 */
+const MAX_SIDE = 12000
+const MAX_AREA = 50_000_000 // 5000 万像素
+
+/** 处理被用户取消 */
+export class ProcessCancelledError extends Error {
+  constructor() {
+    super('已取消')
+    this.name = 'ProcessCancelledError'
+  }
+}
+
+export interface ProcessOptions {
+  /** 进度回调：百分比 0-100 与当前阶段 */
+  onProgress?: (percent: number, stage: string) => void
+  /** 返回 true 时中止处理（在阶段边界检查） */
+  shouldCancel?: () => boolean
+}
+
+function checkCancelled(options?: ProcessOptions) {
+  if (options?.shouldCancel?.()) throw new ProcessCancelledError()
+}
+
 /** 解码图片文件为 HTMLImageElement */
 export function decodeImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -9,6 +32,15 @@ export function decodeImage(url: string): Promise<HTMLImageElement> {
     img.onerror = () => reject(new Error('图片解码失败'))
     img.src = url
   })
+}
+
+/** HEIC/HEIF 转换为 JPEG Blob（浏览器原生无法解码 HEIC） */
+export async function convertHeicToJpeg(file: Blob): Promise<Blob> {
+  const { default: heic2any } = await import('heic2any')
+  const result = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 })
+  const blob = Array.isArray(result) ? result[0] : result
+  if (!blob) throw new Error('HEIC 转换失败')
+  return blob
 }
 
 /** 计算旋转后的画布尺寸 */
@@ -58,51 +90,54 @@ function getScaledSize(
   }
 }
 
-/** 把图片按设置绘制到 Canvas（包含旋转变换） */
-function drawToCanvas(
-  img: HTMLImageElement,
-  settings: ProcessSettings,
-): { canvas: HTMLCanvasElement; width: number; height: number } {
-  // 旋转后的"逻辑"尺寸（基于原图）
-  const rotatedSize = getRotatedSize(img.naturalWidth, img.naturalHeight, settings.rotate)
-  // 缩放后的最终尺寸
-  const finalSize = getScaledSize(rotatedSize.width, rotatedSize.height, settings)
+/** 限制输出尺寸在安全范围内（超大图内存保护） */
+function clampSize(width: number, height: number): { width: number; height: number } {
+  let scale = Math.min(1, MAX_SIDE / Math.max(width, height))
+  if (width * height * scale * scale > MAX_AREA) {
+    scale = Math.sqrt(MAX_AREA / (width * height))
+  }
+  if (scale >= 1) return { width, height }
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  }
+}
 
+/** 把图片旋转并绘制到指定尺寸的 Canvas */
+function drawRotated(
+  img: HTMLImageElement,
+  rotate: ProcessSettings['rotate'],
+  size: { width: number; height: number },
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  canvas.width = finalSize.width
-  canvas.height = finalSize.height
+  canvas.width = size.width
+  canvas.height = size.height
 
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('无法创建 Canvas 上下文')
 
-  // 旋转：先平移到画布中心，旋转后再绘制
+  // 平移到画布中心，旋转后再按未旋转坐标系下的尺寸绘制
   ctx.save()
-  ctx.translate(finalSize.width / 2, finalSize.height / 2)
-  ctx.rotate((settings.rotate * Math.PI) / 180)
+  ctx.translate(size.width / 2, size.height / 2)
+  ctx.rotate((rotate * Math.PI) / 180)
 
-  // 在旋转后的坐标系中，图片应按"原图缩放后"的尺寸绘制
-  // 由于 ctx 已旋转，绘制尺寸需要按"未旋转坐标系"下的尺寸
   const drawSize =
-    settings.rotate === 90 || settings.rotate === 270
-      ? { width: finalSize.height, height: finalSize.width }
-      : { width: finalSize.width, height: finalSize.height }
+    rotate === 90 || rotate === 270
+      ? { width: size.height, height: size.width }
+      : { width: size.width, height: size.height }
 
   ctx.drawImage(img, -drawSize.width / 2, -drawSize.height / 2, drawSize.width, drawSize.height)
   ctx.restore()
 
-  return { canvas, width: finalSize.width, height: finalSize.height }
+  return canvas
 }
 
-/** 用 Pica 做高质量缩放（仅在确实需要缩放且尺寸变化较大时启用） */
+/** 用 Pica 做高质量缩放 */
 async function highQualityResize(
   source: HTMLCanvasElement,
   targetWidth: number,
   targetHeight: number,
 ): Promise<HTMLCanvasElement> {
-  // 尺寸一致或源为空时直接返回
-  if (source.width === targetWidth && source.height === targetHeight) return source
-  if (source.width === 0 || source.height === 0) return source
-
   const target = document.createElement('canvas')
   target.width = targetWidth
   target.height = targetHeight
@@ -117,13 +152,52 @@ async function highQualityResize(
   return target
 }
 
-/** Canvas → Blob（按目标格式与质量导出） */
+/** 缩放：优先 Pica，失败时降级为 Canvas 双线性缩放（容错） */
+async function resizeWithFallback(
+  source: HTMLCanvasElement,
+  targetWidth: number,
+  targetHeight: number,
+): Promise<HTMLCanvasElement> {
+  if (source.width === targetWidth && source.height === targetHeight) return source
+  if (source.width === 0 || source.height === 0) return source
+
+  try {
+    return await highQualityResize(source, targetWidth, targetHeight)
+  } catch {
+    const target = document.createElement('canvas')
+    target.width = targetWidth
+    target.height = targetHeight
+    const ctx = target.getContext('2d')
+    if (!ctx) throw new Error('缩放失败')
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(source, 0, 0, targetWidth, targetHeight)
+    return target
+  }
+}
+
+/** Canvas → Blob（按目标格式与质量导出；格式不支持时降级为 JPEG） */
 function canvasToBlob(canvas: HTMLCanvasElement, format: string, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (blob) resolve(blob)
-        else reject(new Error('图片导出失败'))
+        if (blob) {
+          resolve(blob)
+          return
+        }
+        // 目标格式不受支持（如部分浏览器的 WebP）时降级为 JPEG
+        if (format !== 'image/jpeg') {
+          canvas.toBlob(
+            (fallback) => {
+              if (fallback) resolve(fallback)
+              else reject(new Error('图片导出失败'))
+            },
+            'image/jpeg',
+            quality,
+          )
+        } else {
+          reject(new Error('图片导出失败'))
+        }
       },
       format,
       format === 'image/png' ? undefined : quality,
@@ -137,44 +211,45 @@ export interface ProcessResult {
   height: number
 }
 
-/** 处理一张图片：解码 → 旋转+缩放（Pica）→ 导出 Blob */
+/** 处理一张图片：旋转 + 缩放（Pica）→ 导出 Blob，支持进度回调与取消 */
 export async function processImage(
   img: HTMLImageElement,
   settings: ProcessSettings,
+  options?: ProcessOptions,
 ): Promise<ProcessResult> {
-  // 先用 Canvas 完成旋转和初步缩放（保持比例）
-  const { canvas: drawn, width: targetW, height: targetH } = drawToCanvas(img, settings)
+  const report = (percent: number, stage: string) => options?.onProgress?.(percent, stage)
 
-  // 判断是否需要 Pica 二次处理：当目标尺寸比 drawn 大或更小，且差距明显时用 Pica 重采样提升质量
-  // 这里 drawn 已经是最终尺寸，所以重新走一遍高质量路径：先按"旋转但未缩放"绘制，再用 Pica 缩放
-  let finalCanvas = drawn
-  if (settings.resizeMode !== 'original') {
-    // 重新绘制：只旋转，不缩放
-    const rotatedOnly = document.createElement('canvas')
-    const rotatedSize = getRotatedSize(img.naturalWidth, img.naturalHeight, settings.rotate)
-    rotatedOnly.width = rotatedSize.width
-    rotatedOnly.height = rotatedSize.height
-    const ctx = rotatedOnly.getContext('2d')
-    if (ctx) {
-      ctx.save()
-      ctx.translate(rotatedSize.width / 2, rotatedSize.height / 2)
-      ctx.rotate((settings.rotate * Math.PI) / 180)
-      const drawSize =
-        settings.rotate === 90 || settings.rotate === 270
-          ? { width: rotatedSize.height, height: rotatedSize.width }
-          : { width: rotatedSize.width, height: rotatedSize.height }
-      ctx.drawImage(
-        img,
-        -drawSize.width / 2,
-        -drawSize.height / 2,
-        drawSize.width,
-        drawSize.height,
-      )
-      ctx.restore()
-      finalCanvas = await highQualityResize(rotatedOnly, targetW, targetH)
-    }
+  checkCancelled(options)
+  report(5, '准备中')
+
+  const rotatedSize = getRotatedSize(img.naturalWidth, img.naturalHeight, settings.rotate)
+  const scaled = getScaledSize(rotatedSize.width, rotatedSize.height, settings)
+  const finalSize = clampSize(scaled.width, scaled.height)
+  const needsResize =
+    finalSize.width !== rotatedSize.width || finalSize.height !== rotatedSize.height
+
+  let finalCanvas: HTMLCanvasElement
+  if (needsResize) {
+    // 先按旋转后的原尺寸绘制，再用 Pica 高质量重采样到目标尺寸
+    report(15, '绘制中')
+    checkCancelled(options)
+    const rotatedOnly = drawRotated(img, settings.rotate, rotatedSize)
+
+    report(35, '缩放中')
+    checkCancelled(options)
+    finalCanvas = await resizeWithFallback(rotatedOnly, finalSize.width, finalSize.height)
+    report(85, '缩放完成')
+  } else {
+    report(30, '绘制中')
+    checkCancelled(options)
+    finalCanvas = drawRotated(img, settings.rotate, finalSize)
+    report(85, '绘制完成')
   }
 
+  checkCancelled(options)
+  report(90, '导出中')
   const blob = await canvasToBlob(finalCanvas, settings.format, settings.quality)
-  return { blob, width: targetW, height: targetH }
+  report(100, '完成')
+
+  return { blob, width: finalCanvas.width, height: finalCanvas.height }
 }

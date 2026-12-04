@@ -6,6 +6,7 @@ import type { QueueStats } from '@/types'
 const props = defineProps<{
   stats: QueueStats
   isRunning: boolean
+  isZipping?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -13,6 +14,7 @@ const emit = defineEmits<{
   (e: 'reprocessAll'): void
   (e: 'clear'): void
   (e: 'downloadAll'): void
+  (e: 'cancel'): void
 }>()
 
 const hasDoneTasks = computed(() => props.stats.done > 0)
@@ -56,11 +58,12 @@ const hasTasks = computed(() => props.stats.total > 0)
         v-if="hasDoneTasks"
         type="button"
         class="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
-        :disabled="isRunning"
+        :disabled="isRunning || isZipping"
         @click="emit('downloadAll')"
       >
-        <Download :size="16" :stroke-width="2" />
-        下载
+        <LoaderCircle v-if="isZipping" :size="16" class="animate-spin" />
+        <Download v-else :size="16" :stroke-width="2" />
+        {{ isZipping ? '打包中…' : '下载' }}
       </button>
 
       <button
@@ -72,6 +75,15 @@ const hasTasks = computed(() => props.stats.total > 0)
       >
         <LoaderCircle v-if="isRunning" :size="16" class="animate-spin" />
         {{ isRunning ? '处理中…' : '开始处理' }}
+      </button>
+
+      <button
+        v-if="isRunning"
+        type="button"
+        class="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-red-950/40"
+        @click="emit('cancel')"
+      >
+        取消
       </button>
 
       <button

@@ -60,6 +60,14 @@ export interface ImageTask {
   resultHeight: number
   /** 错误信息（status=error 时） */
   error: string | null
+  /** 处理进度 0-100 */
+  progress: number
+  /** 当前处理阶段描述（如「缩放中」） */
+  stage: string
+  /** 是否为 HEIC/HEIF 文件 */
+  isHeic: boolean
+  /** HEIC 是否正在转换为可解码格式 */
+  converting: boolean
   /** 加入队列时间戳 */
   createdAt: number
 }

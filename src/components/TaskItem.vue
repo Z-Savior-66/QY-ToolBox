@@ -19,6 +19,7 @@ const emit = defineEmits<{
 }>()
 
 const statusText = computed(() => {
+  if (props.task.converting) return '转换中'
   switch (props.task.status) {
     case 'pending':
       return '待处理'
@@ -32,6 +33,9 @@ const statusText = computed(() => {
 })
 
 const statusColor = computed(() => {
+  if (props.task.converting) {
+    return 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
+  }
   switch (props.task.status) {
     case 'pending':
       return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
@@ -63,7 +67,7 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
   >
     <!-- 缩略图（点击预览） -->
     <div
-      class="relative h-24 w-24 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800"
+      class="relative h-20 w-20 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800"
       :title="task.status === 'done' ? '预览处理后图片' : '预览原图'"
       @click="emit('preview', task)"
     >
@@ -71,9 +75,10 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
         :src="task.resultUrl ?? task.sourceUrl"
         :alt="task.file.name"
         class="h-full w-full object-cover transition hover:scale-105"
+        :class="{ 'opacity-0': task.converting }"
       />
       <div
-        v-if="task.status === 'processing'"
+        v-if="task.status === 'processing' || task.converting"
         class="absolute inset-0 flex items-center justify-center bg-black/40"
       >
         <LoaderCircle :size="24" class="animate-spin text-white" />
@@ -118,6 +123,22 @@ const resultFormatLabel = computed(() => formatToLabel(props.settings.format))
         <p v-if="task.status === 'error'" class="mt-1 text-xs text-red-600 dark:text-red-400">
           {{ task.error }}
         </p>
+      </div>
+
+      <!-- 处理进度：悬浮在信息区中间的空白处，不占布局高度 -->
+      <div
+        v-if="task.status === 'processing'"
+        class="pointer-events-none absolute inset-y-0 left-1/4 flex w-[188px] max-w-[calc(75%-6rem)] items-center"
+      >
+        <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+          <div
+            class="h-full rounded-full bg-blue-500 transition-all duration-200"
+            :style="{ width: `${task.progress}%` }"
+          ></div>
+        </div>
+        <span class="ml-2 shrink-0 text-[10px] tabular-nums text-gray-400 dark:text-gray-500">
+          {{ task.stage }} {{ task.progress }}%
+        </span>
       </div>
 
       <!-- 操作 -->

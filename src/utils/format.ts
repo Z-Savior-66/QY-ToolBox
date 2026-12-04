@@ -57,11 +57,11 @@ export function getBaseName(filename: string): string {
 
 /** 判断文件是否是支持的图片类型 */
 export function isSupportedImage(file: File): boolean {
-  const supportedMime = /^image\/(jpeg|jpg|png|webp|gif|bmp|avif)$/i
+  const supportedMime = /^image\/(jpeg|jpg|png|webp|gif|bmp|avif|heic|heif)$/i
   if (supportedMime.test(file.type)) return true
-  // 某些系统对 webp/avif 的 mime 支持不全，用扩展名兜底
+  // 某些系统对 webp/avif/heic 的 mime 支持不全，用扩展名兜底
   const ext = getFileExt(file.name)
-  return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif'].includes(ext)
+  return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif'].includes(ext)
 }
 
 /** 生成唯一 ID */

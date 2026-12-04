@@ -2,14 +2,18 @@
 import { ref, onBeforeUnmount } from 'vue'
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
+import { Moon, Sun, Images } from 'lucide-vue-next'
 import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
 import TaskList from '@/components/TaskList.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
+import { useTheme } from '@/composables/useTheme'
 import { formatToExt } from '@/utils/format'
 import type { ImageTask, ProcessSettings } from '@/types'
+
+const { theme, toggleTheme } = useTheme()
 
 const {
   tasks,
@@ -19,6 +23,7 @@ const {
   addFiles,
   removeTask,
   clearAll,
+  cancelProcessing,
   processAll,
   reprocessAll,
   processTask,
@@ -26,6 +31,8 @@ const {
 
 /** 当前预览的任务（null 表示未打开预览） */
 const previewTask = ref<ImageTask | null>(null)
+/** 是否正在生成 ZIP */
+const isZipping = ref(false)
 
 const toast = ref<{ text: string; type: 'info' | 'error' } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
@@ -81,6 +88,7 @@ async function onDownloadAll() {
     zip.file(name, task.resultBlob!)
   }
 
+  isZipping.value = true
   try {
     const blob = await zip.generateAsync({ type: 'blob' })
     const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
@@ -88,6 +96,8 @@ async function onDownloadAll() {
     showToast(`已打包 ${doneTasks.length} 张图片`)
   } catch (err) {
     showToast(`打包失败：${err instanceof Error ? err.message : '未知错误'}`, 'error')
+  } finally {
+    isZipping.value = false
   }
 }
 
@@ -99,7 +109,17 @@ onBeforeUnmount(() => {
 <template>
   <div class="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
     <!-- 顶部标题栏 -->
-    <header class="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+    <header class="relative border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <button
+        type="button"
+        class="absolute right-4 top-4 rounded-full border border-gray-200 bg-white p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+        :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
+        :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
+        @click="toggleTheme"
+      >
+        <Sun v-if="theme === 'dark'" :size="18" />
+        <Moon v-else :size="18" />
+      </button>
       <div class="mx-auto max-w-5xl px-4 py-4 text-center sm:px-6 lg:px-8">
         <h1
           class="font-brand bg-gradient-to-r from-indigo-600 to-slate-700 bg-clip-text text-5xl tracking-wide text-transparent sm:text-6xl dark:from-indigo-400 dark:to-slate-300"
@@ -128,10 +148,12 @@ onBeforeUnmount(() => {
         <Toolbar
           :stats="stats"
           :is-running="isRunning"
+          :is-zipping="isZipping"
           @process-all="processAll"
           @reprocess-all="reprocessAll"
           @clear="clearAll"
           @download-all="onDownloadAll"
+          @cancel="cancelProcessing"
         />
         <TaskList
           :tasks="tasks"
@@ -147,9 +169,15 @@ onBeforeUnmount(() => {
       <!-- 空状态 -->
       <div
         v-else
-        class="rounded-lg border border-gray-200 bg-white p-12 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+        class="flex flex-col items-center rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-800 dark:bg-gray-900"
       >
-        把图片拖到上方区域，或点击选择文件开始。
+        <Images :size="40" class="mb-3 text-gray-300 dark:text-gray-600" />
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          把图片拖到上方区域，或点击选择文件开始。
+        </p>
+        <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
+          图片全程在本地处理，不会上传服务器
+        </p>
       </div>
 
       <!-- 页脚说明 -->
