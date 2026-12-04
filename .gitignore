@@ -40,5 +40,8 @@ lerna-debug.log*
 .env.*
 !.env.example
 
+# PWA / Service Worker
+dev-dist/
+
 # 本地 issue 追踪（mattpocock-skills）
 .scratch/
