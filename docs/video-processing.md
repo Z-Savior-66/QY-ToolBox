@@ -13,6 +13,8 @@
 | 视频合并 | `CanvasSink` 逐帧解码，统一尺寸后通过 `VideoSampleSource` 重新编码；音频统一重采样为 48kHz 双声道并按时间轴补齐 |
 | 调整尺寸 | `Conversion` 的 `width` / `height` / `fit`，支持锁定比例 |
 | 添加水印 | 逐帧解码后绘制文字水印，再重新编码；支持固定位置和随播放进度平滑随机移动 |
+| 添加音频 | 视频轨直接复制，仅重编码音频；支持与原音频混合、分别调节音量、设置起始时间和循环填充 |
+| 视频去水印 | 逐帧对预览中框选的水印区域应用模糊、马赛克或颜色填充，再重新编码 |
 | 视频转 GIF | `CanvasSink` 按目标帧率抽帧，gifenc 量化并编码，最多 600 帧 |
 
 ## 格式与编码
@@ -31,7 +33,8 @@
 
 ## 相关文件
 
-- `src/utils/video.ts`：探测、转换、合并、逐帧处理、GIF
-- `src/components/VideoTool.vue`：8 个视频功能的统一界面
+- `src/utils/video.ts`：探测、转换、合并、逐帧处理、添加音频、GIF
+- `src/utils/videoEffects.ts`：视频区域模糊、马赛克与颜色填充
+- `src/components/VideoTool.vue`：10 个视频功能的统一界面
 - `src/components/VideoDropZone.vue`：视频上传区
 - `src/utils/videoFeatures.ts`：侧边栏视频工具列表

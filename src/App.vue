@@ -10,6 +10,9 @@ import {
   Palette,
   Ratio,
   Grid3x3,
+  Crop,
+  FileImage,
+  FileText,
   Wand2,
   Combine,
   Film,
@@ -24,18 +27,23 @@ import {
   ImagePlus,
   Globe,
 } from 'lucide-vue-next'
+import AudioCompressTool from '@/components/AudioCompressTool.vue'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
 import AudioDenoiseTool from '@/components/AudioDenoiseTool.vue'
 import AudioMergeTool from '@/components/AudioMergeTool.vue'
+import AudioReverseTool from '@/components/AudioReverseTool.vue'
 import AudioSpeedPitchTool from '@/components/AudioSpeedPitchTool.vue'
 import AudioTrimTool from '@/components/AudioTrimTool.vue'
 import AudioVolumeTool from '@/components/AudioVolumeTool.vue'
 import DropZone from '@/components/DropZone.vue'
+import ExcelTool from '@/components/ExcelTool.vue'
+import PdfTool from '@/components/PdfTool.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import ColorPreview from '@/components/ColorPreview.vue'
 import ColorSettings from '@/components/ColorSettings.vue'
 import CutoutPreview from '@/components/CutoutPreview.vue'
 import CutoutSettings from '@/components/CutoutSettings.vue'
+import GifCropTool from '@/components/GifCropTool.vue'
 import GifTool from '@/components/GifTool.vue'
 import GridSettings from '@/components/GridSettings.vue'
 import RestorePreview from '@/components/RestorePreview.vue'
@@ -43,6 +51,8 @@ import RestoreSettings from '@/components/RestoreSettings.vue'
 import PresetPreview from '@/components/PresetPreview.vue'
 import PresetSettings from '@/components/PresetSettings.vue'
 import StitchTool from '@/components/StitchTool.vue'
+import SvgToPngTool from '@/components/SvgToPngTool.vue'
+import SidebarPlaceholderGroup from '@/components/SidebarPlaceholderGroup.vue'
 import VideoTool from '@/components/VideoTool.vue'
 import WatermarkPreview from '@/components/WatermarkPreview.vue'
 import WatermarkSettings from '@/components/WatermarkSettings.vue'
@@ -52,6 +62,12 @@ import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import { AUDIO_FEATURES } from '@/utils/audioFeatures'
 import { VIDEO_FEATURES } from '@/utils/videoFeatures'
+import { DOC_FEATURES } from '@/utils/docFeatures'
+import {
+  PLACEHOLDER_GROUPS_AFTER_AUDIO,
+  PLACEHOLDER_GROUPS_BEFORE_VIDEO,
+  type PlaceholderFeature,
+} from '@/utils/placeholderGroups'
 import { useTheme } from '@/composables/useTheme'
 import { useI18n } from '@/composables/useI18n'
 import { blobToExt } from '@/utils/format'
@@ -107,6 +123,8 @@ const navItems = [
   { key: 'stitch', labelKey: 'nav.stitch', icon: Combine, available: true },
   { key: 'restore', labelKey: 'nav.restore', icon: Sparkles, available: true },
   { key: 'gif', labelKey: 'nav.gif', icon: Film, available: true },
+  { key: 'gifCrop', labelKey: 'nav.gifCrop', icon: Crop, available: true },
+  { key: 'svgToPng', labelKey: 'nav.svgToPng', icon: FileImage, available: true },
   { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3, available: true },
 ]
 
@@ -123,8 +141,11 @@ const activeTool = ref<
   | 'stitch'
   | 'gif'
   | 'restore'
+  | 'gifCrop'
+  | 'svgToPng'
   | 'audio'
   | 'video'
+  | 'doc'
 >('image')
 /** 侧边栏图片工具下拉菜单（仅点击触发器切换展开状态） */
 const toolMenuOpen = ref(false)
@@ -134,14 +155,30 @@ const selectedAudio = ref(AUDIO_FEATURES[0].key)
 /** 视频处理下拉菜单与当前视频项 */
 const videoMenuOpen = ref(false)
 const selectedVideo = ref(VIDEO_FEATURES[0].key)
+/** 文档处理下拉菜单与当前文档项 */
+const docMenuOpen = ref(false)
+const selectedDoc = ref(DOC_FEATURES[0].key)
+const selectedDocFeature = computed(() => DOC_FEATURES.find((item) => item.key === selectedDoc.value))
+const isPdfDoc = computed(() => selectedDocFeature.value?.kind === 'pdf')
+const isExcelDoc = computed(() => selectedDocFeature.value?.kind === 'excel')
+/** 占位工具分组：同一时间只展开一个 */
+const placeholderMenuOpen = ref<string | null>(null)
+/** 侧边栏是否已滚动，用于让吸顶标题底部贴合内容 */
+const sidebarScrolled = ref(false)
+
+function onSidebarScroll(e: Event) {
+  sidebarScrolled.value = (e.target as HTMLElement).scrollTop > 0
+}
 
 function toggleImageMenu() {
   toolMenuOpen.value = !toolMenuOpen.value
   if (toolMenuOpen.value) {
     audioMenuOpen.value = false
     videoMenuOpen.value = false
+    docMenuOpen.value = false
+    placeholderMenuOpen.value = null
     // 展开即切换到图片处理分组
-    if (activeTool.value === 'audio' || activeTool.value === 'video') {
+    if (activeTool.value === 'audio' || activeTool.value === 'video' || activeTool.value === 'doc') {
       previewTask.value = null
       activeTool.value = selectedTool.value as typeof activeTool.value
     }
@@ -153,6 +190,8 @@ function toggleAudioMenu() {
   if (audioMenuOpen.value) {
     toolMenuOpen.value = false
     videoMenuOpen.value = false
+    docMenuOpen.value = false
+    placeholderMenuOpen.value = null
     // 展开即切换到音频处理分组
     if (activeTool.value !== 'audio') {
       previewTask.value = null
@@ -166,12 +205,50 @@ function toggleVideoMenu() {
   if (videoMenuOpen.value) {
     toolMenuOpen.value = false
     audioMenuOpen.value = false
+    docMenuOpen.value = false
+    placeholderMenuOpen.value = null
     // 展开即切换到视频处理分组
     if (activeTool.value !== 'video') {
       previewTask.value = null
       activeTool.value = 'video'
     }
   }
+}
+
+/** 文档处理菜单展开与项切换 */
+function toggleDocMenu() {
+  docMenuOpen.value = !docMenuOpen.value
+  if (docMenuOpen.value) {
+    toolMenuOpen.value = false
+    audioMenuOpen.value = false
+    videoMenuOpen.value = false
+    placeholderMenuOpen.value = null
+    if (activeTool.value !== 'doc') {
+      previewTask.value = null
+      activeTool.value = 'doc'
+    }
+  }
+}
+
+function selectDoc(key: string) {
+  selectedDoc.value = key
+  if (activeTool.value !== 'doc') previewTask.value = null
+  activeTool.value = 'doc'
+}
+
+/** 占位分组展开时收起其它菜单，但不切换主内容 */
+function togglePlaceholderMenu(key: string) {
+  placeholderMenuOpen.value = placeholderMenuOpen.value === key ? null : key
+  if (placeholderMenuOpen.value) {
+    toolMenuOpen.value = false
+    audioMenuOpen.value = false
+    videoMenuOpen.value = false
+    docMenuOpen.value = false
+  }
+}
+
+function onPlaceholderFeature(feature: PlaceholderFeature) {
+  showToast(`${t(feature.labelKey)} · ${t('nav.soon')}`)
 }
 
 /** 分组菜单展开/收起时同时动画高度，避免切换分组时布局突然跳动 */
@@ -226,8 +303,12 @@ const menuTransition = {
 
 /** 切换工具（下拉菜单保持展开，便于连续切换） */
 function selectTool(key: string) {
-  const item = navItems.find((t) => t.key === key)
-  if (!item?.available) return
+  const item = navItems.find((tool) => tool.key === key)
+  if (!item) return
+  if (!item.available) {
+    showToast(`${t(item.labelKey)} · ${t('nav.soon')}`)
+    return
+  }
   selectedTool.value = key
   if (activeTool.value !== key) previewTask.value = null
   activeTool.value = key as typeof activeTool.value
@@ -235,6 +316,11 @@ function selectTool(key: string) {
 
 /** 切换音频处理项（下拉菜单保持展开） */
 function selectAudio(key: string) {
+  const feature = AUDIO_FEATURES.find((item) => item.key === key)
+  if (feature?.available === false) {
+    showToast(`${t(feature.labelKey)} · ${t('nav.soon')}`)
+    return
+  }
   selectedAudio.value = key
   if (activeTool.value !== 'audio') previewTask.value = null
   activeTool.value = 'audio'
@@ -242,6 +328,11 @@ function selectAudio(key: string) {
 
 /** 切换视频处理项（下拉菜单保持展开） */
 function selectVideo(key: string) {
+  const feature = VIDEO_FEATURES.find((item) => item.key === key)
+  if (feature?.available === false) {
+    showToast(`${t(feature.labelKey)} · ${t('nav.soon')}`)
+    return
+  }
   selectedVideo.value = key
   if (activeTool.value !== 'video') previewTask.value = null
   activeTool.value = 'video'
@@ -251,12 +342,15 @@ function selectVideo(key: string) {
 const imageMenuRef = ref<HTMLElement | null>(null)
 const audioMenuRef = ref<HTMLElement | null>(null)
 const videoMenuRef = ref<HTMLElement | null>(null)
+const docMenuRef = ref<HTMLElement | null>(null)
 const imageHighlightTop = ref(0)
 const imageHighlightHeight = ref(36)
 const audioHighlightTop = ref(0)
 const audioHighlightHeight = ref(36)
 const videoHighlightTop = ref(0)
 const videoHighlightHeight = ref(36)
+const docHighlightTop = ref(0)
+const docHighlightHeight = ref(36)
 
 function updateMenuHighlights() {
   nextTick(() => {
@@ -274,6 +368,7 @@ function updateMenuHighlights() {
     if (toolMenuOpen.value) measure(imageMenuRef.value, imageHighlightTop, imageHighlightHeight)
     if (audioMenuOpen.value) measure(audioMenuRef.value, audioHighlightTop, audioHighlightHeight)
     if (videoMenuOpen.value) measure(videoMenuRef.value, videoHighlightTop, videoHighlightHeight)
+    if (docMenuOpen.value) measure(docMenuRef.value, docHighlightTop, docHighlightHeight)
   })
 }
 
@@ -282,9 +377,11 @@ watch(
     toolMenuOpen,
     audioMenuOpen,
     videoMenuOpen,
+    docMenuOpen,
     selectedTool,
     selectedAudio,
     selectedVideo,
+    selectedDoc,
     activeTool,
   ],
   updateMenuHighlights,
@@ -425,6 +522,10 @@ function showToast(text: string, type: 'info' | 'error' = 'info') {
 const stitchRef = ref<InstanceType<typeof StitchTool> | null>(null)
 const gifRef = ref<InstanceType<typeof GifTool> | null>(null)
 const videoRef = ref<InstanceType<typeof VideoTool> | null>(null)
+const gifCropRef = ref<InstanceType<typeof GifCropTool> | null>(null)
+const svgToPngRef = ref<InstanceType<typeof SvgToPngTool> | null>(null)
+const pdfRef = ref<InstanceType<typeof PdfTool> | null>(null)
+const excelRef = ref<InstanceType<typeof ExcelTool> | null>(null)
 
 async function onFiles(files: FileList) {
   if (activeTool.value === 'stitch') {
@@ -437,6 +538,20 @@ async function onFiles(files: FileList) {
   }
   if (activeTool.value === 'video') {
     await videoRef.value?.addFiles(Array.from(files))
+    return
+  }
+  if (activeTool.value === 'gifCrop') {
+    await gifCropRef.value?.addFiles(files)
+    return
+  }
+  if (activeTool.value === 'svgToPng') {
+    await svgToPngRef.value?.addFiles(files)
+    return
+  }
+  if (activeTool.value === 'doc') {
+    const kind = DOC_FEATURES.find((item) => item.key === selectedDoc.value)?.kind
+    if (kind === 'excel') await excelRef.value?.addFiles(Array.from(files))
+    else await pdfRef.value?.addFiles(Array.from(files))
     return
   }
   const skipped = await activeQueue.value.addFiles(files)
@@ -484,6 +599,8 @@ function onWindowDrop(e: DragEvent) {
   dragDepth = 0
   isDragOver.value = false
   if (!hasFiles(e)) return
+  // 上传区已处理（AudioDropZone / VideoDropZone 使用 @drop.prevent）
+  if (e.defaultPrevented) return
   e.preventDefault()
   const files = e.dataTransfer?.files
   if (files?.length) onFiles(files)
@@ -735,17 +852,30 @@ onBeforeUnmount(() => {
                 <PanelLeftClose :size="16" />
               </button>
             </div>
-            <div class="scrollbar-none mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto">
+            <div
+              class="scrollbar-none mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto"
+              @scroll.passive="onSidebarScroll"
+            >
             <!-- 图片处理下拉选择 -->
             <div>
-              <button
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+<button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'audio' || activeTool === 'video' || videoMenuOpen
-                    ? 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
-                    : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
+                  activeTool === 'audio' ||
+                  activeTool === 'video' ||
+                  activeTool === 'doc' ||
+                  videoMenuOpen ||
+                  docMenuOpen ||
+                  placeholderMenuOpen
+                    ? 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                    : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
                 "
+                :style="{
+                  borderBottomLeftRadius: sidebarScrolled && toolMenuOpen ? '0' : undefined,
+                  borderBottomRightRadius: sidebarScrolled && toolMenuOpen ? '0' : undefined,
+                }"
                 aria-haspopup="listbox"
                 :aria-expanded="toolMenuOpen"
                 @click="toggleImageMenu"
@@ -758,6 +888,7 @@ onBeforeUnmount(() => {
                   :class="{ 'rotate-180': toolMenuOpen }"
                 />
               </button>
+</div>
 
               <Transition
                 :css="false"
@@ -770,7 +901,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="imageMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
                   >
                   <div
@@ -800,8 +931,14 @@ onBeforeUnmount(() => {
                   >
                     <component :is="tool.icon" :size="18" />
                     <span class="flex-1 truncate">{{ t(tool.labelKey) }}</span>
+                    <span
+                      v-if="!tool.available"
+                      class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                    >
+                      {{ t('nav.soon') }}
+                    </span>
                     <Check
-                      v-if="tool.key === selectedTool && activeTool !== 'audio'"
+                      v-else-if="tool.key === selectedTool && activeTool !== 'audio'"
                       :size="14"
                       class="shrink-0"
                     />
@@ -811,16 +948,114 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
-            <!-- 视频处理下拉选择 -->
+            <!-- 文档处理下拉选择 -->
             <div>
-              <button
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+<button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'video'
-                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
-                    : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                  activeTool === 'doc' && !placeholderMenuOpen
+                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                    : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
                 "
+                :style="{
+                  borderBottomLeftRadius: sidebarScrolled && docMenuOpen ? '0' : undefined,
+                  borderBottomRightRadius: sidebarScrolled && docMenuOpen ? '0' : undefined,
+                }"
+                aria-haspopup="listbox"
+                :aria-expanded="docMenuOpen"
+                @click="toggleDocMenu"
+              >
+                <FileText :size="18" />
+                <span class="flex-1 truncate">{{ t('nav.doc') }}</span>
+                <ChevronDown
+                  :size="16"
+                  class="shrink-0 transition-transform duration-200"
+                  :class="{ 'rotate-180': docMenuOpen }"
+                />
+              </button>
+</div>
+
+              <Transition
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
+              >
+                <div v-if="docMenuOpen" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="docMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    role="listbox"
+                  >
+                    <div
+                      v-if="activeTool === 'doc'"
+                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                      :style="{
+                        height: `${docHighlightHeight}px`,
+                        transform: `translateY(${docHighlightTop}px)`,
+                      }"
+                    ></div>
+                    <button
+                      v-for="featureItem in DOC_FEATURES"
+                      :key="featureItem.key"
+                      type="button"
+                      role="option"
+                      :aria-selected="featureItem.key === selectedDoc && activeTool === 'doc'"
+                      :data-selected="
+                        featureItem.key === selectedDoc && activeTool === 'doc' ? 'true' : undefined
+                      "
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      :class="
+                        featureItem.key === selectedDoc && activeTool === 'doc'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                      "
+                      @click="selectDoc(featureItem.key)"
+                    >
+                      <component :is="featureItem.icon" :size="18" />
+                      <span class="flex-1 truncate">{{ t(featureItem.labelKey) }}</span>
+                      <Check
+                        v-if="featureItem.key === selectedDoc && activeTool === 'doc'"
+                        :size="14"
+                        class="shrink-0"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
+
+            <!-- 常用工具占位分组（视频处理之前） -->
+            <SidebarPlaceholderGroup
+              v-for="group in PLACEHOLDER_GROUPS_BEFORE_VIDEO"
+              :key="group.key"
+              :group="group"
+              :open="placeholderMenuOpen === group.key"
+              :menu-transition="menuTransition"
+              :scrolled="sidebarScrolled"
+              @toggle="togglePlaceholderMenu"
+              @feature="onPlaceholderFeature"
+            />
+
+            <!-- 视频处理下拉选择 -->
+            <div>
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+<button
+                type="button"
+                class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                :class="
+                  activeTool === 'video' && !placeholderMenuOpen
+                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                    : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                "
+                :style="{
+                  borderBottomLeftRadius: sidebarScrolled && videoMenuOpen ? '0' : undefined,
+                  borderBottomRightRadius: sidebarScrolled && videoMenuOpen ? '0' : undefined,
+                }"
                 aria-haspopup="listbox"
                 :aria-expanded="videoMenuOpen"
                 @click="toggleVideoMenu"
@@ -833,6 +1068,7 @@ onBeforeUnmount(() => {
                   :class="{ 'rotate-180': videoMenuOpen }"
                 />
               </button>
+</div>
 
               <Transition
                 :css="false"
@@ -845,7 +1081,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="videoMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
                   >
                     <div
@@ -875,8 +1111,14 @@ onBeforeUnmount(() => {
                     >
                       <component :is="feature.icon" :size="18" />
                       <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <span
+                        v-if="feature.available === false"
+                        class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                      >
+                        {{ t('nav.soon') }}
+                      </span>
                       <Check
-                        v-if="feature.key === selectedVideo && activeTool === 'video'"
+                        v-else-if="feature.key === selectedVideo && activeTool === 'video'"
                         :size="14"
                         class="shrink-0"
                       />
@@ -888,14 +1130,19 @@ onBeforeUnmount(() => {
 
             <!-- 音频处理下拉选择 -->
             <div>
-              <button
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+<button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'audio' && !videoMenuOpen
-                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
-                    : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                  activeTool === 'audio' && !videoMenuOpen && !placeholderMenuOpen
+                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                    : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
                 "
+                :style="{
+                  borderBottomLeftRadius: sidebarScrolled && audioMenuOpen ? '0' : undefined,
+                  borderBottomRightRadius: sidebarScrolled && audioMenuOpen ? '0' : undefined,
+                }"
                 aria-haspopup="listbox"
                 :aria-expanded="audioMenuOpen"
                 @click="toggleAudioMenu"
@@ -908,6 +1155,7 @@ onBeforeUnmount(() => {
                   :class="{ 'rotate-180': audioMenuOpen }"
                 />
               </button>
+</div>
 
               <Transition
                 :css="false"
@@ -920,7 +1168,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="audioMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
                   >
                   <div
@@ -950,8 +1198,14 @@ onBeforeUnmount(() => {
                   >
                     <component :is="feature.icon" :size="18" />
                     <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                    <span
+                      v-if="feature.available === false"
+                      class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                    >
+                      {{ t('nav.soon') }}
+                    </span>
                     <Check
-                      v-if="feature.key === selectedAudio && activeTool === 'audio'"
+                      v-else-if="feature.key === selectedAudio && activeTool === 'audio'"
                       :size="14"
                       class="shrink-0"
                     />
@@ -960,6 +1214,18 @@ onBeforeUnmount(() => {
                 </div>
               </Transition>
             </div>
+
+            <!-- 常用工具占位分组（音频处理之后） -->
+            <SidebarPlaceholderGroup
+              v-for="group in PLACEHOLDER_GROUPS_AFTER_AUDIO"
+              :key="group.key"
+              :group="group"
+              :open="placeholderMenuOpen === group.key"
+              :menu-transition="menuTransition"
+              :scrolled="sidebarScrolled"
+              @toggle="togglePlaceholderMenu"
+              @feature="onPlaceholderFeature"
+            />
             </div>
           </div>
         </div>
@@ -970,10 +1236,14 @@ onBeforeUnmount(() => {
         <main class="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 pt-6 pb-5 sm:px-6 lg:px-8">
           <StitchTool v-show="activeTool === 'stitch'" ref="stitchRef" />
           <GifTool v-show="activeTool === 'gif'" ref="gifRef" />
+          <GifCropTool v-show="activeTool === 'gifCrop'" ref="gifCropRef" />
+          <SvgToPngTool v-show="activeTool === 'svgToPng'" ref="svgToPngRef" />
+          <PdfTool v-show="activeTool === 'doc' && isPdfDoc" ref="pdfRef" :feature="selectedDoc" />
+          <ExcelTool v-show="activeTool === 'doc' && isExcelDoc" ref="excelRef" :feature="selectedDoc" />
           <VideoTool
             v-show="activeTool === 'video'"
-            :feature="selectedVideo"
             ref="videoRef"
+            :feature="selectedVideo"
           />
           <AudioConvertTool v-show="activeTool === 'audio' && selectedAudio === 'format'" />
           <AudioTrimTool v-show="activeTool === 'audio' && selectedAudio === 'trim'" />
@@ -981,12 +1251,17 @@ onBeforeUnmount(() => {
           <AudioVolumeTool v-show="activeTool === 'audio' && selectedAudio === 'volume'" />
           <AudioSpeedPitchTool v-show="activeTool === 'audio' && selectedAudio === 'speed'" />
           <AudioDenoiseTool v-show="activeTool === 'audio' && selectedAudio === 'denoise'" />
+          <AudioReverseTool v-show="activeTool === 'audio' && selectedAudio === 'reverse'" />
+          <AudioCompressTool v-show="activeTool === 'audio' && selectedAudio === 'compress'" />
           <template
             v-if="
               activeTool !== 'stitch' &&
               activeTool !== 'gif' &&
               activeTool !== 'audio' &&
-              activeTool !== 'video'
+              activeTool !== 'video' &&
+              activeTool !== 'gifCrop' &&
+              activeTool !== 'svgToPng' &&
+              activeTool !== 'doc'
             "
           >
           <!-- 上传区 -->

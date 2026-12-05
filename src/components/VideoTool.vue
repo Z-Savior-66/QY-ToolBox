@@ -2,13 +2,15 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { saveAs } from 'file-saver'
 import { ChevronDown, ChevronUp, Download, LoaderCircle, Play, Trash2 } from 'lucide-vue-next'
+import AudioDropZone from '@/components/AudioDropZone.vue'
+import RegionSelector, { type Region } from '@/components/RegionSelector.vue'
 import VideoDropZone from '@/components/VideoDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import ColorPickerField from '@/components/ColorPickerField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { useI18n } from '@/composables/useI18n'
 import { drawWatermark } from '@/utils/image'
-import { formatAudioTime } from '@/utils/audio'
+import { decodeAudioFile, formatAudioTime } from '@/utils/audio'
 import {
   AUDIO_FORMAT_META,
   convertAudio,
@@ -17,7 +19,9 @@ import {
 } from '@/utils/audioConvert'
 import { formatBytes, getBaseName } from '@/utils/format'
 import {
+  addAudioToVideo,
   convertVideo,
+  inferVideoFormat,
   mergeVideos,
   probeVideo,
   processVideoFrames,
@@ -29,6 +33,7 @@ import {
   type VideoOutputFormat,
   type VideoQuality,
 } from '@/utils/video'
+import { createRegionEffect, type RegionEffectMode } from '@/utils/videoEffects'
 import type { WatermarkPosition } from '@/types'
 
 const props = defineProps<{
@@ -62,6 +67,12 @@ const videoEl = ref<HTMLVideoElement | null>(null)
 const previewWrap = ref<HTMLElement | null>(null)
 const previewWidth = ref(560)
 const previewTime = ref(0)
+const audioFile = ref<File | null>(null)
+const audioDuration = ref(0)
+const audioError = ref('')
+const region = ref<Region>({ x: 0.35, y: 0.42, width: 0.3, height: 0.16 })
+const effectMode = ref<RegionEffectMode>('blur')
+const effectStrength = ref(12)
 let resizeObserver: ResizeObserver | null = null
 let previewRaf = 0
 let mergeId = 1
@@ -91,6 +102,12 @@ const settings = reactive({
   fps: 10,
   gifWidth: 480,
   loop: true,
+  mixOriginal: false,
+  originalVolume: 100,
+  addedVolume: 50,
+  audioStart: 0,
+  loopAudio: false,
+  addedAudioBitrate: 192,
 })
 
 const FEATURE_TITLES: Record<string, string> = {
@@ -101,6 +118,8 @@ const FEATURE_TITLES: Record<string, string> = {
   merge: 'video.merge',
   resize: 'video.resize',
   watermark: 'video.watermark',
+  removeWatermark: 'video.removeWatermark',
+  addAudio: 'video.addAudio',
   toGif: 'video.toGif',
 }
 
@@ -112,6 +131,8 @@ const isResize = computed(() => props.feature === 'resize')
 const isWatermark = computed(() => props.feature === 'watermark')
 const isToGif = computed(() => props.feature === 'toGif')
 const isCompress = computed(() => props.feature === 'compress')
+const isAddAudio = computed(() => props.feature === 'addAudio')
+const isRemoveWatermark = computed(() => props.feature === 'removeWatermark')
 
 const formatOptions = [
   { value: 'mp4', label: 'MP4' },
@@ -198,6 +219,12 @@ const speedOptions = computed(() => [
   { value: 0.1, label: t('video.speedSlow') },
   { value: 0.2, label: t('video.speedNormal') },
   { value: 0.3, label: t('video.speedFast') },
+])
+
+const effectModeOptions = computed(() => [
+  { value: 'blur', label: t('video.removeWatermarkBlur') },
+  { value: 'mosaic', label: t('video.removeWatermarkMosaic') },
+  { value: 'fill', label: t('video.removeWatermarkFill') },
 ])
 
 /** 视频时间统一保留两位小数，避免探测时长带出多余精度 */
@@ -301,6 +328,16 @@ function resetForFeature() {
   clearResult()
   errorText.value = ''
   progress.value = 0
+  if (isAddAudio.value) {
+    clearAudioFile()
+    settings.audioStart = 0
+    settings.mixOriginal = false
+  }
+  if (isRemoveWatermark.value) {
+    region.value = { x: 0.35, y: 0.42, width: 0.3, height: 0.16 }
+    effectMode.value = 'blur'
+    effectStrength.value = 12
+  }
   if (!info.value) return
   if (isToGif.value) {
     settings.start = 0
@@ -309,6 +346,24 @@ function resetForFeature() {
     settings.start = 0
     settings.end = roundTime(info.value.duration)
   }
+}
+
+async function loadAudioFile(input: File) {
+  audioError.value = ''
+  try {
+    const buffer = await decodeAudioFile(input)
+    audioFile.value = input
+    audioDuration.value = buffer.duration
+    if (settings.audioStart > (info.value?.duration ?? 0)) settings.audioStart = 0
+  } catch {
+    audioError.value = t('video.addAudioDecodeError')
+  }
+}
+
+function clearAudioFile() {
+  audioFile.value = null
+  audioDuration.value = 0
+  audioError.value = ''
 }
 
 async function loadFile(input: File) {
@@ -438,6 +493,44 @@ function syncStartInput(e: Event) {
 
 function syncEndInput(e: Event) {
   ;(e.target as HTMLInputElement).value = String(settings.end)
+}
+
+function onAudioStartInput(e: Event) {
+  const value = Number((e.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) return
+  settings.audioStart = roundTime(
+    Math.max(0, Math.min(value, info.value?.duration ?? value)),
+  )
+}
+
+function syncAudioStartInput(e: Event) {
+  ;(e.target as HTMLInputElement).value = String(settings.audioStart)
+}
+
+function onOriginalVolumeInput(e: Event) {
+  const value = Number((e.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) return
+  settings.originalVolume = Math.max(0, Math.min(100, Math.round(value)))
+}
+
+function onAddedVolumeInput(e: Event) {
+  const value = Number((e.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) return
+  settings.addedVolume = Math.max(0, Math.min(100, Math.round(value)))
+}
+
+function onEffectModeChange(value: string | number) {
+  effectMode.value = value as RegionEffectMode
+}
+
+function onEffectStrengthInput(e: Event) {
+  const value = Number((e.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) return
+  effectStrength.value = Math.max(1, Math.min(40, Math.round(value)))
+}
+
+function resetRegion() {
+  region.value = { x: 0.35, y: 0.42, width: 0.3, height: 0.16 }
 }
 
 function onTextInput(e: Event) {
@@ -594,6 +687,10 @@ async function process() {
     errorText.value = t('video.noText')
     return
   }
+  if (isAddAudio.value && !audioFile.value) {
+    errorText.value = t('video.addAudioNoFile')
+    return
+  }
   if (isExtract.value && !info.value?.hasAudio) {
     errorText.value = t('video.noAudio')
     return
@@ -654,6 +751,39 @@ async function process() {
         (value) => (progress.value = value),
       )
       setResult(blob, `${baseName()}-水印.${VIDEO_FORMAT_META[settings.format].extension}`)
+    } else if (isAddAudio.value && currentFile && audioFile.value) {
+      const blob = await addAudioToVideo(
+        currentFile,
+        audioFile.value,
+        {
+          mixOriginal: settings.mixOriginal,
+          originalVolume: settings.originalVolume / 100,
+          audioVolume: settings.addedVolume / 100,
+          audioStart: settings.audioStart,
+          loopAudio: settings.loopAudio,
+          audioBitrate: settings.addedAudioBitrate,
+        },
+        (value) => (progress.value = value),
+      )
+      const ext = VIDEO_FORMAT_META[inferVideoFormat(currentFile)].extension
+      setResult(blob, `${baseName()}-添加音频.${ext}`)
+    } else if (isRemoveWatermark.value && currentFile && info.value) {
+      const size = targetSize(info.value)
+      const effect = createRegionEffect({
+        x: region.value.x,
+        y: region.value.y,
+        width: region.value.width,
+        height: region.value.height,
+        mode: effectMode.value,
+        strength: effectStrength.value,
+      })
+      const blob = await processVideoFrames(
+        currentFile,
+        outputOptions(size),
+        (ctx, width, height) => effect(ctx, width, height),
+        (value) => (progress.value = value),
+      )
+      setResult(blob, `${baseName()}-去水印.${VIDEO_FORMAT_META[settings.format].extension}`)
     } else if (currentFile && info.value) {
       const size = targetSize(info.value)
       const blob = await convertVideo(
@@ -767,6 +897,13 @@ onBeforeUnmount(() => {
         >
           {{ settings.text }}
         </span>
+        <RegionSelector
+          v-if="isRemoveWatermark"
+          v-model="region"
+          :aspect-ratio="info ? info.width / info.height : undefined"
+          :disabled="isProcessing"
+          :min-size="0.02"
+        />
       </div>
 
       <div v-if="isMerge" class="space-y-2">
@@ -823,7 +960,227 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <div v-if="isAddAudio" class="mt-5 space-y-3">
+        <AudioDropZone :disabled="isProcessing" @file="loadAudioFile" />
+        <div
+          v-if="audioFile"
+          class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-gray-200 px-3 py-2 text-xs dark:border-gray-800"
+        >
+          <span class="min-w-0 truncate text-gray-600 dark:text-gray-300">
+            {{ audioFile.name }} · {{ formatAudioTime(audioDuration) }}
+          </span>
+          <button
+            type="button"
+            class="shrink-0 text-gray-500 transition hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
+            @click="clearAudioFile"
+          >
+            {{ t('video.addAudioClear') }}
+          </button>
+        </div>
+        <p v-if="audioError" class="text-sm text-red-600 dark:text-red-400">{{ audioError }}</p>
+      </div>
+
       <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <template v-if="isAddAudio">
+          <div v-if="hasAudio">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              {{ t('video.mixOriginal') }}
+            </label>
+            <div class="flex h-[38px] min-w-0 items-center gap-2">
+              <ToggleSwitch
+                :model-value="settings.mixOriginal"
+                :disabled="isProcessing"
+                @update:model-value="settings.mixOriginal = $event"
+              />
+              <span class="truncate text-xs text-gray-500 dark:text-gray-400">
+                {{ t('video.mixOriginalHint') }}
+              </span>
+            </div>
+          </div>
+          <div v-if="hasAudio && settings.mixOriginal">
+            <label class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+              <span>{{ t('video.originalVolume') }}</span>
+              <span class="flex items-center">
+                <input
+                  :value="settings.originalVolume"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  :disabled="isProcessing"
+                  class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400"
+                  @focus="onNumberFocus"
+                  @input="onOriginalVolumeInput"
+                />
+                <span class="text-xs text-gray-500 dark:text-gray-400">%</span>
+              </span>
+            </label>
+            <div class="flex h-[38px] items-center">
+              <input
+                :value="settings.originalVolume"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                :disabled="isProcessing"
+                class="w-full accent-blue-600 disabled:opacity-50"
+                @input="onOriginalVolumeInput"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+              <span>{{ t('video.addedVolume') }}</span>
+              <span class="flex items-center">
+                <input
+                  :value="settings.addedVolume"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  :disabled="isProcessing"
+                  class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400"
+                  @focus="onNumberFocus"
+                  @input="onAddedVolumeInput"
+                />
+                <span class="text-xs text-gray-500 dark:text-gray-400">%</span>
+              </span>
+            </label>
+            <div class="flex h-[38px] items-center">
+              <input
+                :value="settings.addedVolume"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                :disabled="isProcessing"
+                class="w-full accent-blue-600 disabled:opacity-50"
+                @input="onAddedVolumeInput"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+              <span>{{ t('video.audioStart') }}</span>
+              <span class="flex items-center">
+                <input
+                  :value="settings.audioStart"
+                  type="number"
+                  min="0"
+                  :max="Math.max(0, info?.duration ?? 0)"
+                  step="0.01"
+                  :disabled="isProcessing"
+                  class="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400"
+                  @focus="onNumberFocus"
+                  @input="onAudioStartInput"
+                  @change="syncAudioStartInput"
+                />
+                <span class="text-xs text-gray-500 dark:text-gray-400">s</span>
+              </span>
+            </label>
+            <div class="flex h-[38px] items-center">
+              <input
+                :value="settings.audioStart"
+                type="range"
+                min="0"
+                :max="Math.max(0.1, info?.duration ?? 0)"
+                step="0.01"
+                :disabled="isProcessing"
+                class="w-full accent-blue-600 disabled:opacity-50"
+                @input="onAudioStartInput"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              {{ t('video.loopAudio') }}
+            </label>
+            <div class="flex h-[38px] items-center">
+              <ToggleSwitch
+                :model-value="settings.loopAudio"
+                :disabled="isProcessing"
+                @update:model-value="settings.loopAudio = $event"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              {{ t('video.audioBitrate') }}
+            </label>
+            <SelectField
+              :model-value="settings.addedAudioBitrate"
+              :options="bitrateOptions"
+              :disabled="isProcessing"
+              @update:model-value="settings.addedAudioBitrate = Number($event)"
+            />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4">
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              {{ t('video.addAudioFormatHint') }}
+            </p>
+          </div>
+        </template>
+
+        <template v-if="isRemoveWatermark">
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              {{ t('video.removeWatermarkMode') }}
+            </label>
+            <SelectField
+              :model-value="effectMode"
+              :options="effectModeOptions"
+              :disabled="isProcessing"
+              @update:model-value="onEffectModeChange"
+            />
+          </div>
+          <div v-if="effectMode !== 'fill'">
+            <label class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+              <span>{{ t('video.removeWatermarkStrength') }}</span>
+              <span class="flex items-center">
+                <input
+                  :value="effectStrength"
+                  type="number"
+                  min="1"
+                  max="40"
+                  step="1"
+                  :disabled="isProcessing"
+                  class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400"
+                  @focus="onNumberFocus"
+                  @input="onEffectStrengthInput"
+                />
+                <span class="text-xs text-gray-500 dark:text-gray-400">px</span>
+              </span>
+            </label>
+            <div class="flex h-[38px] items-center">
+              <input
+                :value="effectStrength"
+                type="range"
+                min="1"
+                max="40"
+                step="1"
+                :disabled="isProcessing"
+                class="w-full accent-blue-600 disabled:opacity-50"
+                @input="onEffectStrengthInput"
+              />
+            </div>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                {{ t('video.removeWatermarkHint') }}
+              </p>
+              <button
+                type="button"
+                :disabled="isProcessing"
+                class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-200 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                @click="resetRegion"
+              >
+                {{ t('video.removeWatermarkReset') }}
+              </button>
+            </div>
+          </div>
+        </template>
+
         <template v-if="isTrim || isToGif">
           <div>
             <label
@@ -1168,7 +1525,7 @@ onBeforeUnmount(() => {
           </div>
         </template>
 
-        <template v-if="!isExtract && !isToGif">
+        <template v-if="!isExtract && !isToGif && !isAddAudio">
           <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('video.outputFormat') }}
@@ -1215,7 +1572,7 @@ onBeforeUnmount(() => {
           </div>
         </template>
 
-        <div v-if="!isExtract && !isToGif && hasAudio && settings.keepAudio">
+        <div v-if="!isAddAudio && !isExtract && !isToGif && hasAudio && settings.keepAudio">
           <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('video.audioBitrate') }}
           </label>
@@ -1257,7 +1614,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
-        <div v-if="!isResize && !isExtract && !isToGif && hasAudio">
+        <div v-if="!isAddAudio && !isResize && !isExtract && !isToGif && hasAudio">
           <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('video.keepAudio') }}
           </label>

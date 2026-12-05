@@ -6,8 +6,8 @@ import DropZone from '@/components/DropZone.vue'
 import GifSettingsPanel from '@/components/GifSettings.vue'
 import GifPreview from '@/components/GifPreview.vue'
 import { useI18n } from '@/composables/useI18n'
-import { convertHeicToJpeg, decodeImage, encodeGifImages } from '@/utils/image'
-import { genId, getFileExt, isSupportedImage } from '@/utils/format'
+import { decodeImage, encodeGifImages } from '@/utils/image'
+import { genId, getFileExt } from '@/utils/format'
 import type { GifSettings } from '@/types'
 
 const { t } = useI18n()
@@ -76,6 +76,10 @@ const errorText = ref('')
 
 const previewImages = computed(() => items.value.map((item) => item.image))
 
+function isGifFile(file: File): boolean {
+  return /gif/i.test(file.type) || getFileExt(file.name) === 'gif'
+}
+
 function onUpdate(patch: Partial<GifSettings>) {
   Object.assign(settings, patch)
 }
@@ -84,12 +88,12 @@ function onUpdate(patch: Partial<GifSettings>) {
 async function addFiles(files: FileList | File[]) {
   errorText.value = ''
   for (const file of Array.from(files)) {
-    if (!isSupportedImage(file)) continue
+    if (!isGifFile(file)) {
+      errorText.value = t('gif.unsupported')
+      continue
+    }
     try {
-      const ext = getFileExt(file.name)
-      const isHeic = ext === 'heic' || ext === 'heif' || /heic|heif/i.test(file.type)
-      const blob = isHeic ? await convertHeicToJpeg(file) : file
-      const url = URL.createObjectURL(blob)
+      const url = URL.createObjectURL(file)
       const image = await decodeImage(url)
       items.value.push({ id: genId(), file, url, image: markRaw(image) })
     } catch {
@@ -143,7 +147,12 @@ defineExpose({ addFiles })
 
 <template>
   <div class="space-y-5">
-    <DropZone @files="addFiles" />
+    <DropZone
+      accept=".gif,image/gif"
+      drag-key="gif.drag"
+      hint-key="gif.uploadHint"
+      @files="addFiles"
+    />
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <GifSettingsPanel :settings="settings" :disabled="isExporting" @update="onUpdate" />

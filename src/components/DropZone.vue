@@ -5,6 +5,19 @@ import { useI18n } from '@/composables/useI18n'
 
 const { t } = useI18n()
 
+withDefaults(
+  defineProps<{
+    accept?: string
+    dragKey?: string
+    hintKey?: string
+  }>(),
+  {
+    accept: 'image/*,.heic,.heif',
+    dragKey: 'dropzone.drag',
+    hintKey: 'dropzone.hint',
+  },
+)
+
 const emit = defineEmits<{
   (e: 'files', files: FileList): void
 }>()
@@ -57,15 +70,15 @@ function openPicker() {
   >
     <ImagePlus :size="48" class="mb-3 text-gray-400" />
     <p class="text-sm font-medium text-gray-700 dark:text-gray-200">
-      {{ t('dropzone.drag') }}<span class="text-blue-600 dark:text-blue-400">{{ t('dropzone.click') }}</span>
+      {{ t(dragKey) }}<span class="text-blue-600 dark:text-blue-400">{{ t('dropzone.click') }}</span>
     </p>
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-      {{ t('dropzone.hint') }}
+      {{ t(hintKey) }}
     </p>
     <input
       ref="inputRef"
       type="file"
-      accept="image/*,.heic,.heif"
+      :accept="accept"
       multiple
       class="hidden"
       @change="onPick"

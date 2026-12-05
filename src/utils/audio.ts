@@ -16,6 +16,23 @@ export async function decodeAudioFile(file: File): Promise<AudioBuffer> {
   return await getAudioContext().decodeAudioData(arrayBuffer)
 }
 
+/** 将音频从尾到头倒序，返回新的 AudioBuffer */
+export function reverseAudioBuffer(buffer: AudioBuffer): AudioBuffer {
+  const output = getAudioContext().createBuffer(
+    buffer.numberOfChannels,
+    buffer.length,
+    buffer.sampleRate,
+  )
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const source = buffer.getChannelData(c)
+    const target = output.getChannelData(c)
+    for (let i = 0; i < source.length; i++) {
+      target[i] = source[source.length - 1 - i]
+    }
+  }
+  return output
+}
+
 /** 按线性增益调整音量 */
 export function applyGain(buffer: AudioBuffer, gain: number): void {
   for (let c = 0; c < buffer.numberOfChannels; c++) {

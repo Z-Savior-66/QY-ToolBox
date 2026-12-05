@@ -1,5 +1,5 @@
 /** 视频处理核心：基于 Mediabunny + WebCodecs，全部在浏览器本地完成 */
-import { getAudioContext } from './audio'
+import { decodeAudioFile, getAudioContext } from './audio'
 import type { InputAudioTrack } from 'mediabunny'
 
 export type VideoOutputFormat = 'mp4' | 'webm' | 'mov' | 'mkv'
@@ -42,6 +42,18 @@ export interface VideoGifOptions {
   fps: number
   width: number
   loop: boolean
+}
+
+export interface AddAudioOptions {
+  /** 是否与原音频混合；false 表示替换原音频 */
+  mixOriginal: boolean
+  originalVolume: number
+  audioVolume: number
+  /** 新音频在视频时间轴上的起始秒数 */
+  audioStart: number
+  /** 新音频较短时是否循环铺满视频 */
+  loopAudio: boolean
+  audioBitrate: number
 }
 
 export class VideoCancelledError extends Error {
@@ -434,4 +446,146 @@ export async function videoToGif(
   if (written === 0) throw new Error('没有可转换的帧')
   gif.finish()
   return new Blob([gif.bytes()], { type: 'image/gif' })
+}
+
+/** 根据源文件扩展名选择可直接复制视频轨的输出容器 */
+export function inferVideoFormat(file: File): VideoOutputFormat {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  if (ext === 'webm' || ext === 'ogv') return 'webm'
+  if (ext === 'mov') return 'mov'
+  if (ext === 'mkv') return 'mkv'
+  return 'mp4'
+}
+
+/** 从视频中提取完整音轨为 AudioBuffer（用于与原音频混合） */
+async function extractOriginalAudio(
+  mb: MbModule,
+  input: InstanceType<MbModule['Input']>,
+  duration: number,
+): Promise<AudioBuffer | null> {
+  const track = await input.getPrimaryAudioTrack()
+  if (!track) return null
+  const sink = new mb.AudioBufferSink(track)
+  const chunks: { timestamp: number; buffer: AudioBuffer }[] = []
+  for await (const wrapped of sink.buffers(0, duration)) {
+    chunks.push({ timestamp: Math.max(0, wrapped.timestamp), buffer: wrapped.buffer })
+  }
+  if (!chunks.length) return null
+  const rate = 48000
+  const length = Math.max(1, Math.ceil(duration * rate))
+  const ctx = new OfflineAudioContext(2, length, rate)
+  for (const chunk of chunks) {
+    const source = ctx.createBufferSource()
+    source.buffer = chunk.buffer
+    source.connect(ctx.destination)
+    source.start(chunk.timestamp)
+  }
+  return await ctx.startRendering()
+}
+
+function clampGain(value: number): number {
+  return Math.min(2, Math.max(0, Number.isFinite(value) ? value : 1))
+}
+
+/** 将原音频与新音频按时间轴混合为 48kHz 双声道 */
+async function mixAudioForVideo(
+  videoFile: File,
+  audioFile: File,
+  options: AddAudioOptions,
+  duration: number,
+): Promise<AudioBuffer> {
+  const mb = await loadMedia()
+  const input = new mb.Input({ source: new mb.BlobSource(videoFile), formats: mb.ALL_FORMATS })
+  const original = options.mixOriginal
+    ? await extractOriginalAudio(mb, input, duration)
+    : null
+  const added = await decodeAudioFile(audioFile)
+  if (!added.length) throw new Error('音频文件为空')
+  const rate = 48000
+  const length = Math.max(1, Math.ceil(duration * rate))
+  const ctx = new OfflineAudioContext(2, length, rate)
+  const master = ctx.createGain()
+  master.connect(ctx.destination)
+
+  if (original) {
+    const source = ctx.createBufferSource()
+    source.buffer = original
+    const gain = ctx.createGain()
+    gain.gain.value = clampGain(options.originalVolume)
+    source.connect(gain).connect(master)
+    source.start(0)
+  }
+
+  const start = Math.max(0, Math.min(options.audioStart, duration))
+  if (start >= duration) throw new Error('音频起始时间超出视频时长')
+  const source = ctx.createBufferSource()
+  source.buffer = added
+  source.loop = options.loopAudio
+  const gain = ctx.createGain()
+  gain.gain.value = clampGain(options.audioVolume)
+  source.connect(gain).connect(master)
+  source.start(start)
+
+  const rendered = await ctx.startRendering()
+  // 混合后可能超过 0 dBFS，做一次硬限幅避免编码削波
+  for (let c = 0; c < rendered.numberOfChannels; c++) {
+    const data = rendered.getChannelData(c)
+    for (let i = 0; i < data.length; i++) {
+      data[i] = Math.max(-1, Math.min(1, data[i]))
+    }
+  }
+  return rendered
+}
+
+/**
+ * 给视频添加/混合音频：视频轨直接复制，仅重新编码音频，速度快且不损失画质。
+ * 输出容器跟随源视频扩展名。
+ */
+export async function addAudioToVideo(
+  videoFile: File,
+  audioFile: File,
+  options: AddAudioOptions,
+  onProgress?: (progress: number) => void,
+  shouldCancel?: () => boolean,
+): Promise<Blob> {
+  const mb = await loadMedia()
+  const formatKey = inferVideoFormat(videoFile)
+  await registerAudioEncoder(formatKey)
+  const input = new mb.Input({ source: new mb.BlobSource(videoFile), formats: mb.ALL_FORMATS })
+  const videoTrack = await input.getPrimaryVideoTrack()
+  if (!videoTrack) throw new Error('无法读取视频轨道')
+  const duration = await videoTrack.computeDuration()
+  onProgress?.(0.03)
+
+  const mixed = await mixAudioForVideo(videoFile, audioFile, options, duration)
+  if (shouldCancel?.()) throw new VideoCancelledError()
+  onProgress?.(0.18)
+
+  const format = createOutputFormat(mb, formatKey)
+  const target = new mb.BufferTarget()
+  const output = new mb.Output({ format, target })
+  const conversion = await mb.Conversion.init({
+    input,
+    output,
+    composable: true,
+    audio: { discard: true },
+  })
+  if (!conversion.isValid) throw new Error('当前视频格式无法直接添加音频')
+
+  const audioSource = new mb.AudioBufferSource({
+    codec: AUDIO_CODEC[formatKey],
+    bitrate: Math.round(options.audioBitrate * 1000),
+  })
+  output.addAudioTrack(audioSource)
+  await output.start()
+  conversion.onProgress = (value) => onProgress?.(0.18 + value * 0.78)
+  await Promise.all([
+    conversion.execute(),
+    audioSource.add(mixed).then(() => audioSource.close()),
+  ])
+  if (shouldCancel?.()) throw new VideoCancelledError()
+  await output.finalize()
+  onProgress?.(1)
+  if (!target.buffer) throw new Error('视频导出失败')
+  return new Blob([target.buffer], { type: format.mimeType })
 }
