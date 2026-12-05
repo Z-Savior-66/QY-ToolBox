@@ -40,6 +40,7 @@
     "mediabunny": "^1.66.5",
     "onnxruntime-web": "^1.31.1",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
     "pica": "^9.0.1",
     "utif": "^3.1.0",
     "vue": "^3.5.13"

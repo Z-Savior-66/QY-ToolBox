@@ -2,6 +2,7 @@
 import JSZip from 'jszip'
 import { getBaseName } from './format'
 import { qpdfDecrypt, qpdfEncrypt, qpdfOptimize } from './qpdf'
+import { drawTextWatermark, type TextWatermarkOptions } from './watermark'
 
 export interface PdfProbe {
   pages: number
@@ -28,17 +29,7 @@ export interface PdfPageState {
   rotation: number
 }
 
-export interface PdfWatermarkOptions {
-  text: string
-  /** 字号（pt） */
-  fontSize: number
-  /** 0~1 */
-  opacity: number
-  color: string
-  /** 角度 */
-  rotation: number
-  layout: 'tile' | 'center' | 'corner'
-}
+export type PdfWatermarkOptions = TextWatermarkOptions
 
 export interface PdfCompressOptions {
   objectStreams: 'generate' | 'preserve' | 'disable'
@@ -248,13 +239,6 @@ export async function organizePdfPages(
   }
 }
 
-function parseHexColor(hex: string): { r: number; g: number; b: number } {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
-  if (!match) return { r: 255, g: 255, b: 255 }
-  const value = Number.parseInt(match[1], 16)
-  return { r: (value >> 16) & 0xff, g: (value >> 8) & 0xff, b: value & 0xff }
-}
-
 /** 用 Canvas 渲染水印为透明 PNG，天然支持中文与系统字体 */
 async function renderWatermarkPng(
   widthPt: number,
@@ -270,47 +254,7 @@ async function renderWatermarkPng(
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('无法创建水印画布')
 
-  const { r, g, b } = parseHexColor(options.color)
-  const fontSize = Math.max(4, options.fontSize) * scale
-  ctx.clearRect(0, 0, width, height)
-  ctx.globalAlpha = Math.min(1, Math.max(0, options.opacity))
-  ctx.fillStyle = `rgb(${r} ${g} ${b})`
-  ctx.font = `600 ${fontSize}px "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  const angle = (options.rotation * Math.PI) / 180
-  const text = options.text.trim() || '清砚工具箱'
-
-  if (options.layout === 'tile') {
-    const textWidth = Math.max(1, ctx.measureText(text).width)
-    const stepX = textWidth + fontSize * 2
-    const stepY = fontSize * 3
-    ctx.save()
-    ctx.translate(width / 2, height / 2)
-    ctx.rotate(angle)
-    const reach = Math.max(width, height)
-    for (let y = -reach; y <= reach; y += stepY) {
-      for (let x = -reach; x <= reach; x += stepX) {
-        ctx.fillText(text, x, y)
-      }
-    }
-    ctx.restore()
-  } else if (options.layout === 'center') {
-    ctx.save()
-    ctx.translate(width / 2, height / 2)
-    ctx.rotate(angle)
-    ctx.fillText(text, 0, 0)
-    ctx.restore()
-  } else {
-    const margin = Math.max(12, fontSize * 0.5)
-    ctx.save()
-    ctx.translate(width - margin, height - margin)
-    ctx.rotate(angle)
-    ctx.textAlign = 'right'
-    ctx.textBaseline = 'bottom'
-    ctx.fillText(text, 0, 0)
-    ctx.restore()
-  }
+  drawTextWatermark(ctx, width, height, options, scale)
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(

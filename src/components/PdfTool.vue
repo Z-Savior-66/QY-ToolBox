@@ -12,6 +12,7 @@ import {
 } from 'lucide-vue-next'
 import ColorPickerField from '@/components/ColorPickerField.vue'
 import DocDropZone from '@/components/DocDropZone.vue'
+import PdfWatermarkPreview from '@/components/PdfWatermarkPreview.vue'
 import SelectField from '@/components/SelectField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -71,6 +72,13 @@ const file = ref<File | null>(null)
 const fileUrl = ref<string | null>(null)
 const probe = ref<PdfProbe | null>(null)
 const pages = ref<PageItem[]>([])
+const pageThumbs = ref<Record<number, string>>({})
+const thumbsLoading = ref(false)
+const pagesPreviewUrl = ref<string | null>(null)
+const pagesPreviewLoading = ref(false)
+let thumbsVersion = 0
+let previewVersion = 0
+let previewTimer: ReturnType<typeof setTimeout> | null = null
 const errorText = ref('')
 const isProcessing = ref(false)
 const progress = ref(0)
@@ -78,13 +86,48 @@ const result = ref<DocResult | null>(null)
 const resultUrl = ref<string | null>(null)
 const resultKind = ref<'pdf' | 'zip' | 'other'>('other')
 let mergeId = 1
+let scrollLocked = false
+let savedScrollY = 0
+
+function lockPageScroll() {
+  if (scrollLocked) return
+  scrollLocked = true
+  savedScrollY = window.scrollY
+  const app = document.getElementById('app')
+  if (app) {
+    app.style.position = 'fixed'
+    app.style.top = `-${savedScrollY}px`
+    app.style.left = '0'
+    app.style.right = '0'
+    app.style.width = '100%'
+  }
+  document.documentElement.style.overflow = 'hidden'
+  const scrollbar = window.innerWidth - document.documentElement.clientWidth
+  if (scrollbar > 0) document.documentElement.style.paddingRight = `${scrollbar}px`
+}
+
+function unlockPageScroll() {
+  if (!scrollLocked) return
+  scrollLocked = false
+  const app = document.getElementById('app')
+  if (app) {
+    app.style.position = ''
+    app.style.top = ''
+    app.style.left = ''
+    app.style.right = ''
+    app.style.width = ''
+  }
+  document.documentElement.style.overflow = ''
+  document.documentElement.style.paddingRight = ''
+  window.scrollTo(0, savedScrollY)
+}
 
 const pagesPerFile = ref(1)
 const rangeText = ref('')
 const unlockPassword = ref('')
 const watermarkText = ref('清砚工具箱')
-const watermarkSize = ref(48)
-const watermarkOpacity = ref(15)
+const watermarkSize = ref(24)
+const watermarkOpacity = ref(10)
 const watermarkColor = ref('#ff0000')
 const watermarkRotation = ref(-45)
 const watermarkLayout = ref<PdfWatermarkOptions['layout']>('tile')
@@ -116,6 +159,11 @@ const isPdfFile = (input: File) =>
   /pdf/i.test(input.type) || getFileExt(input.name) === 'pdf'
 
 const pageCount = computed(() => probe.value?.pages ?? 0)
+const filePreviewUrl = computed(() => (fileUrl.value ? `${fileUrl.value}#zoom=page-fit` : ''))
+const resultPreviewUrl = computed(() => (resultUrl.value ? `${resultUrl.value}#zoom=page-fit` : ''))
+const pagesPreviewSrc = computed(() =>
+  pagesPreviewUrl.value ? `${pagesPreviewUrl.value}#zoom=page-fit` : 'about:blank',
+)
 const splitChunks = computed(() =>
   pageCount.value > 0 ? Math.ceil(pageCount.value / Math.max(1, pagesPerFile.value)) : 0,
 )
@@ -128,6 +176,10 @@ function clearResult() {
 }
 
 function clearFile() {
+  thumbsVersion++
+  pageThumbs.value = {}
+  thumbsLoading.value = false
+  clearPagesPreview()
   if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
   fileUrl.value = null
   file.value = null
@@ -179,13 +231,102 @@ async function addFiles(files: File[]) {
     const info = await probePdf(input)
     probe.value = info
     if (isRange.value && !info.encrypted) rangeText.value = fullPageRange(info.pages)
-    if (isPages.value && !info.encrypted) initPages()
+    if (isPages.value && !info.encrypted) {
+      initPages()
+      if (fileUrl.value) void loadPageThumbs(fileUrl.value, info.pages)
+    }
     if (isSplit.value) pagesPerFile.value = 1
     if (info.encrypted && !isUnlock.value) errorText.value = t('doc.encryptedError')
   } catch {
     errorText.value = t('doc.invalidPdf')
   }
 }
+
+async function loadPageThumbs(url: string, count: number) {
+  const current = ++thumbsVersion
+  pageThumbs.value = {}
+  if (!count) return
+  thumbsLoading.value = true
+  try {
+    const { pdfjs } = await import('@/utils/pdfPreview')
+    const response = await fetch(url)
+    const data = new Uint8Array(await response.arrayBuffer())
+    const pdfDoc = await pdfjs.getDocument({ data }).promise
+    if (current !== thumbsVersion) {
+      pdfDoc.destroy()
+      return
+    }
+    const thumbs: Record<number, string> = {}
+    const max = Math.min(count, 60)
+    for (let i = 0; i < max; i++) {
+      const page = await pdfDoc.getPage(i + 1)
+      if (current !== thumbsVersion) {
+        pdfDoc.destroy()
+        return
+      }
+      const base = page.getViewport({ scale: 1 })
+      const viewport = page.getViewport({ scale: 200 / base.width })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.floor(viewport.width))
+      canvas.height = Math.max(1, Math.floor(viewport.height))
+      const ctx = canvas.getContext('2d')
+      if (ctx) await page.render({ canvasContext: ctx, viewport }).promise
+      thumbs[i] = canvas.toDataURL('image/jpeg', 0.82)
+    }
+    if (current === thumbsVersion) pageThumbs.value = thumbs
+    pdfDoc.destroy()
+  } catch {
+    // 缩略图失败不影响页面管理本身
+  } finally {
+    if (current === thumbsVersion) thumbsLoading.value = false
+  }
+}
+
+function clearPagesPreview() {
+  if (previewTimer) {
+    clearTimeout(previewTimer)
+    previewTimer = null
+  }
+  previewVersion++
+  pagesPreviewLoading.value = false
+  if (pagesPreviewUrl.value) URL.revokeObjectURL(pagesPreviewUrl.value)
+  pagesPreviewUrl.value = null
+}
+
+function schedulePagesPreview() {
+  if (previewTimer) clearTimeout(previewTimer)
+  previewTimer = null
+  if (!isPages.value || !file.value || !pages.value.length) {
+    clearPagesPreview()
+    return
+  }
+  previewTimer = setTimeout(() => {
+    previewTimer = null
+    void rebuildPagesPreview()
+  }, 250)
+}
+
+/** 按当前页序与旋转重建预览 PDF，让原生预览框实时反映调整结果 */
+async function rebuildPagesPreview() {
+  const source = file.value
+  if (!source || !pages.value.length) return
+  const current = ++previewVersion
+  const snapshot = pages.value.map(({ index, rotation }) => ({ index, rotation }))
+  pagesPreviewLoading.value = true
+  try {
+    const { blob } = await organizePdfPages(source, snapshot)
+    if (current !== previewVersion) return
+    const url = URL.createObjectURL(blob)
+    if (pagesPreviewUrl.value) URL.revokeObjectURL(pagesPreviewUrl.value)
+    pagesPreviewUrl.value = url
+  } catch {
+    // 预览重建失败不阻断页面编辑
+  } finally {
+    if (current === previewVersion) pagesPreviewLoading.value = false
+  }
+}
+
+watch(pages, schedulePagesPreview, { deep: true })
 
 function moveItem(index: number, delta: number) {
   const next = index + delta
@@ -238,6 +379,19 @@ function rotatePage(index: number) {
   if (page) page.rotation = (page.rotation + 90) % 360
 }
 
+function onPageRotationChange(index: number, e: Event) {
+  const page = pages.value[index]
+  if (!page) return
+  const input = e.target as HTMLInputElement
+  const value = Number(input.value)
+  if (!Number.isFinite(value)) {
+    input.value = String(page.rotation)
+    return
+  }
+  page.rotation = ((Math.round(value / 90) * 90) % 360 + 360) % 360
+  input.value = String(page.rotation)
+}
+
 function removePage(index: number) {
   pages.value.splice(index, 1)
 }
@@ -264,7 +418,15 @@ function onNumberFocus(e: FocusEvent) {
 
 function onWatermarkSize(e: Event) {
   const value = Number((e.target as HTMLInputElement).value)
-  if (Number.isFinite(value)) watermarkSize.value = Math.max(8, Math.min(200, Math.round(value)))
+  if (Number.isFinite(value)) watermarkSize.value = Math.max(1, Math.min(200, Math.round(value)))
+}
+
+function syncWatermarkSize(e: Event) {
+  ;(e.target as HTMLInputElement).value = String(watermarkSize.value)
+}
+
+function syncWatermarkOpacity(e: Event) {
+  ;(e.target as HTMLInputElement).value = String(watermarkOpacity.value)
 }
 
 function onWatermarkOpacity(e: Event) {
@@ -275,6 +437,10 @@ function onWatermarkOpacity(e: Event) {
 function onWatermarkRotation(e: Event) {
   const value = Number((e.target as HTMLInputElement).value)
   if (Number.isFinite(value)) watermarkRotation.value = Math.max(-180, Math.min(180, Math.round(value)))
+}
+
+function syncWatermarkRotation(e: Event) {
+  ;(e.target as HTMLInputElement).value = String(watermarkRotation.value)
 }
 
 async function process() {
@@ -398,6 +564,8 @@ watch(
 defineExpose({ addFiles })
 
 onBeforeUnmount(() => {
+  unlockPageScroll()
+  clearPagesPreview()
   if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
   clearResult()
 })
@@ -494,41 +662,80 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-else-if="fileUrl" class="overflow-hidden rounded-md border border-gray-200 dark:border-gray-800">
+      <PdfWatermarkPreview
+        v-if="isWatermark && fileUrl && !probe?.encrypted"
+        :src="fileUrl"
+        :page-count="probe?.pages"
+        :options="{
+          text: watermarkText,
+          fontSize: watermarkSize,
+          opacity: watermarkOpacity / 100,
+          color: watermarkColor,
+          rotation: watermarkRotation,
+          layout: watermarkLayout,
+        }"
+      />
+      <div
+        v-else-if="fileUrl && !isPages"
+        class="overflow-hidden rounded-md border border-gray-200 dark:border-gray-800"
+        @mouseenter="lockPageScroll"
+        @mouseleave="unlockPageScroll"
+      >
         <iframe
-          :src="fileUrl"
+          :src="filePreviewUrl"
           :title="file?.name ?? 'PDF'"
-          class="h-[360px] w-full bg-gray-100 dark:bg-gray-800"
+          class="h-[700px] w-full bg-gray-100 dark:bg-gray-800"
+        ></iframe>
+      </div>
+      <div
+        v-else-if="isPages && fileUrl && pages.length"
+        class="relative overflow-hidden rounded-md border border-gray-200 dark:border-gray-800"
+        @mouseenter="lockPageScroll"
+        @mouseleave="unlockPageScroll"
+      >
+        <div
+          v-if="pagesPreviewLoading"
+          class="pointer-events-none absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-md bg-white/90 px-2 py-1 text-xs text-gray-500 shadow-sm dark:bg-gray-800/90 dark:text-gray-400"
+        >
+          <LoaderCircle :size="12" class="animate-spin" />
+          {{ t('doc.previewLoading') }}
+        </div>
+        <iframe
+          :src="pagesPreviewSrc"
+          :title="file?.name ?? 'PDF'"
+          class="h-[700px] w-full bg-gray-100 dark:bg-gray-800"
         ></iframe>
       </div>
 
       <div v-if="!isMerge" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <template v-if="isSplit">
-          <div>
-            <label class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
-              <span>{{ t('doc.pagesPerFile') }}</span>
-              <span class="text-xs text-gray-500 dark:text-gray-400">
-                {{ t('doc.splitChunks', { n: splitChunks }) }}
-              </span>
-            </label>
-            <div class="flex h-[38px] items-center gap-3">
-              <input
-                :value="pagesPerFile"
-                type="number"
-                min="1"
-                :max="Math.max(1, pageCount)"
-                :disabled="isProcessing"
-                class="w-24 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-                @focus="onNumberFocus"
-                @input="onPagesPerFile"
-              />
-              <button
-                type="button"
-                class="text-xs text-blue-600 hover:underline dark:text-blue-400"
-                @click="pagesPerFile = 1"
-              >
-                {{ t('doc.onePageEach') }}
-              </button>
+          <div class="sm:col-span-2 lg:col-span-4">
+            <div class="max-w-md">
+              <label class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+                <span>{{ t('doc.pagesPerFile') }}</span>
+                <span class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ t('doc.splitChunks', { n: splitChunks }) }}
+                </span>
+              </label>
+              <div class="flex h-[38px] items-center gap-3">
+                <input
+                  :value="pagesPerFile"
+                  type="number"
+                  min="1"
+                  :max="Math.max(1, pageCount)"
+                  :disabled="isProcessing"
+                  class="w-24 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  @focus="onNumberFocus"
+                  @input="onPagesPerFile"
+                />
+                <button
+                  type="button"
+                  class="text-xs text-blue-600 hover:underline dark:text-blue-400"
+                  @click="pagesPerFile = 1"
+                >
+                  {{ t('doc.onePageEach') }}
+                </button>
+              </div>
             </div>
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('doc.splitHint') }}</p>
           </div>
@@ -621,18 +828,20 @@ onBeforeUnmount(() => {
         </template>
 
         <template v-if="isUnlock">
-          <div class="sm:col-span-2">
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              {{ t('doc.openPassword') }}
-            </label>
-            <input
-              v-model="unlockPassword"
-              type="password"
-              autocomplete="off"
-              :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-              :placeholder="t('doc.passwordOptional')"
-            />
+          <div class="sm:col-span-2 lg:col-span-4">
+            <div class="max-w-md">
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ t('doc.openPassword') }}
+              </label>
+              <input
+                v-model="unlockPassword"
+                type="password"
+                autocomplete="off"
+                :disabled="isProcessing"
+                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                :placeholder="t('doc.passwordOptional')"
+              />
+            </div>
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('doc.unlockHint') }}</p>
           </div>
         </template>
@@ -656,28 +865,50 @@ onBeforeUnmount(() => {
             <input
               :value="watermarkSize"
               type="number"
-              min="8"
+              min="1"
               max="200"
               :disabled="isProcessing"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @focus="onNumberFocus"
               @input="onWatermarkSize"
+              @change="syncWatermarkSize"
             />
           </div>
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              {{ t('doc.watermarkOpacity') }}
+            <label
+              class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              <span>{{ t('doc.watermarkOpacity') }}</span>
+              <span class="flex items-center">
+                <span class="group/numin inline-flex">
+                  <input
+                    :value="watermarkOpacity"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    :disabled="isProcessing"
+                    class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    @focus="onNumberFocus"
+                    @input="onWatermarkOpacity"
+                    @change="syncWatermarkOpacity"
+                  />
+                </span>
+                <span class="text-xs text-gray-500 dark:text-gray-400">%</span>
+              </span>
             </label>
-            <input
-              :value="watermarkOpacity"
-              type="number"
-              min="0"
-              max="100"
-              :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-              @focus="onNumberFocus"
-              @input="onWatermarkOpacity"
-            />
+            <div class="flex h-[38px] items-center">
+              <input
+                :value="watermarkOpacity"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                :disabled="isProcessing"
+                class="w-full accent-blue-600 disabled:opacity-50"
+                @input="onWatermarkOpacity"
+              />
+            </div>
           </div>
           <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -690,19 +921,40 @@ onBeforeUnmount(() => {
             />
           </div>
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              {{ t('doc.watermarkRotation') }}
+            <label
+              class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              <span>{{ t('doc.watermarkRotation') }}</span>
+              <span class="flex items-center">
+                <span class="group/numin inline-flex">
+                  <input
+                    :value="watermarkRotation"
+                    type="number"
+                    min="-180"
+                    max="180"
+                    step="1"
+                    :disabled="isProcessing"
+                    class="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    @focus="onNumberFocus"
+                    @input="onWatermarkRotation"
+                    @change="syncWatermarkRotation"
+                  />
+                </span>
+                <span class="text-xs text-gray-500 dark:text-gray-400">°</span>
+              </span>
             </label>
-            <input
-              :value="watermarkRotation"
-              type="number"
-              min="-180"
-              max="180"
-              :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-              @focus="onNumberFocus"
-              @input="onWatermarkRotation"
-            />
+            <div class="flex h-[38px] items-center">
+              <input
+                :value="watermarkRotation"
+                type="range"
+                min="-180"
+                max="180"
+                step="1"
+                :disabled="isProcessing"
+                class="w-full accent-blue-600 disabled:opacity-50"
+                @input="onWatermarkRotation"
+              />
+            </div>
           </div>
           <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -792,17 +1044,43 @@ onBeforeUnmount(() => {
             {{ t('doc.resetPages') }}
           </button>
         </div>
-        <div class="grid max-h-[360px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-4">
+        <div class="grid max-h-[600px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-4">
           <div
             v-for="(page, index) in pages"
             :key="page.id"
             class="rounded-md border border-gray-200 bg-gray-50 px-2 py-2 text-xs dark:border-gray-800 dark:bg-gray-800/50"
           >
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-1">
               <span class="font-medium text-gray-700 dark:text-gray-200">
                 {{ t('doc.pageLabel', { n: page.index + 1 }) }}
               </span>
-              <span class="text-gray-400">{{ page.rotation }}°</span>
+              <span class="flex items-center">
+                <input
+                  :value="page.rotation"
+                  type="number"
+                  min="0"
+                  max="270"
+                  step="90"
+                  :disabled="isProcessing"
+                  class="w-9 rounded border border-transparent bg-transparent px-0.5 py-0 text-right text-[10px] text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+                  @focus="onNumberFocus"
+                  @change="onPageRotationChange(index, $event)"
+                />
+                <span class="text-gray-400">°</span>
+              </span>
+            </div>
+            <div class="mt-2 flex h-28 items-center justify-center overflow-hidden rounded bg-white dark:bg-gray-900">
+              <img
+                v-if="pageThumbs[page.index]"
+                :src="pageThumbs[page.index]"
+                alt=""
+                class="max-h-24 max-w-full object-contain transition-transform"
+                :style="{ transform: `rotate(${page.rotation}deg)` }"
+              />
+              <div v-else class="flex items-center gap-1 text-gray-400">
+                <LoaderCircle v-if="thumbsLoading" :size="14" class="animate-spin" />
+                <span v-else>{{ page.index + 1 }}</span>
+              </div>
             </div>
             <div class="mt-2 flex items-center gap-1">
               <button
@@ -881,8 +1159,14 @@ onBeforeUnmount(() => {
       <div
         v-if="resultKind === 'pdf' && resultUrl"
         class="overflow-hidden rounded-md border border-gray-200 dark:border-gray-800"
+        @mouseenter="lockPageScroll"
+        @mouseleave="unlockPageScroll"
       >
-        <iframe :src="resultUrl" title="PDF" class="h-[480px] w-full bg-gray-100 dark:bg-gray-800"></iframe>
+        <iframe
+          :src="resultPreviewUrl"
+          title="PDF"
+          class="h-[700px] w-full bg-gray-100 dark:bg-gray-800"
+        ></iframe>
       </div>
       <p v-else class="rounded-md bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:bg-gray-800/50 dark:text-gray-400">
         {{ t('doc.zipResultHint') }}
