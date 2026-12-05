@@ -49,6 +49,51 @@ button:focus-visible {
   }
 }
 
+/* 色相滑条（自绘调色面板） */
+.hue-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    #f00 0%,
+    #ff0 17%,
+    #0f0 33%,
+    #0ff 50%,
+    #00f 67%,
+    #f0f 83%,
+    #f00 100%
+  );
+  outline: none;
+}
+.hue-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.15),
+    0 1px 3px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+.hue-slider::-moz-range-track {
+  background: transparent;
+}
+.hue-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.15),
+    0 1px 3px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+
 /* 数字输入框：隐藏上下箭头，避免挤压数值显示 */
 input[type='number']::-webkit-outer-spin-button,
 input[type='number']::-webkit-inner-spin-button {
@@ -60,8 +105,8 @@ input[type='number'] {
   appearance: textfield;
 }
 
-/* 按钮按压反馈（translate/scale 属性独立，不影响定位类） */
-button:not(:disabled):active {
+/* 按钮按压反馈（translate/scale 属性独立，不影响定位类）；大块色板等豁免用 no-press-scale */
+button:not(:disabled):not(.no-press-scale):active {
   transform: scale(0.97);
 }
 

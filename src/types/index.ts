@@ -22,6 +22,46 @@ export type RotateDeg = number
 /** 缩放模式（dimensions 表示宽高一起指定） */
 export type ResizeMode = 'original' | 'percent' | 'width' | 'height' | 'dimensions' | 'maxSide'
 
+/** 水印类型 */
+export type WatermarkType = 'text' | 'image'
+
+/** 水印位置（4 列 × 3 行，共 12 个位置点） */
+export type WatermarkPosition =
+  | 'top-left'
+  | 'top-center-left'
+  | 'top-center-right'
+  | 'top-right'
+  | 'middle-left'
+  | 'middle-center-left'
+  | 'middle-center-right'
+  | 'middle-right'
+  | 'bottom-left'
+  | 'bottom-center-left'
+  | 'bottom-center-right'
+  | 'bottom-right'
+
+/** 水印设置 */
+export interface WatermarkSettings {
+  /** 是否启用水印 */
+  enabled: boolean
+  /** 水印类型 */
+  type: WatermarkType
+  /** 文字水印内容 */
+  text: string
+  /** 字号/水印宽度占图片宽度的百分比（1~50） */
+  sizePercent: number
+  /** 文字颜色（#rrggbb） */
+  color: string
+  /** 不透明度 0~1 */
+  opacity: number
+  /** 位置（可多选，至少一个） */
+  positions: WatermarkPosition[]
+  /** 不规则水印：随机位置与随机旋转，忽略位置选择 */
+  irregular: boolean
+  /** 旋转角度（-180~180） */
+  rotation: number
+}
+
 /** 处理参数 */
 export interface ProcessSettings {
   /** 输出格式 */
@@ -46,6 +86,8 @@ export interface ProcessSettings {
   icoFull: boolean
   /** 需要单独生成的 ICO 尺寸（多选，与 icoFull 相互独立） */
   icoSizes: number[]
+  /** 水印设置 */
+  watermark: WatermarkSettings
 }
 
 /** 单个图片任务 */

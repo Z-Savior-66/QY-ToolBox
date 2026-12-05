@@ -1,5 +1,5 @@
 import Pica from 'pica'
-import type { ConcreteFormat, ProcessSettings } from '@/types'
+import type { ConcreteFormat, ProcessSettings, WatermarkPosition } from '@/types'
 
 /** 已解析具体输出格式的处理参数（original 已在入队处理时解析） */
 type ResolvedSettings = Omit<ProcessSettings, 'format'> & { format: ConcreteFormat }
@@ -21,6 +21,156 @@ export interface ProcessOptions {
   onProgress?: (percent: number, stage: string) => void
   /** 返回 true 时中止处理（在阶段边界检查） */
   shouldCancel?: () => boolean
+  /** 水印渲染选项（为空不添加水印） */
+  watermark?: WatermarkRenderOptions | null
+}
+
+/** 水印渲染参数（已解析，图片水印需提供解码后的图片） */
+export interface WatermarkRenderOptions {
+  type: 'text' | 'image'
+  text: string
+  sizePercent: number
+  color: string
+  opacity: number
+  positions: WatermarkPosition[]
+  /** 不规则水印：忽略位置选择，随机位置与随机旋转 */
+  irregular?: boolean
+  /** 自定义随机数源（预览传入固定种子以保持布局稳定） */
+  random?: () => number
+  rotation: number
+  image?: HTMLImageElement | null
+}
+
+/** 不规则水印的随机数量 */
+const IRREGULAR_WATERMARK_COUNT = 12
+
+/** 随机旋转角度（-180°~180°） */
+function randomRotation(random: () => number): number {
+  return ((random() * 360 - 180) * Math.PI) / 180
+}
+
+/** 随机颜色（高饱和、中等亮度，保证可见） */
+function randomColor(random: () => number): string {
+  return `hsl(${Math.round(random() * 360)} 75% 60%)`
+}
+
+/** 在画布可放置范围内随机取点 */
+function randomAnchor(
+  canvasWidth: number,
+  canvasHeight: number,
+  itemWidth: number,
+  itemHeight: number,
+  margin: number,
+  random: () => number,
+): { x: number; y: number } {
+  const rangeX = Math.max(0, canvasWidth - 2 * margin - itemWidth)
+  const rangeY = Math.max(0, canvasHeight - 2 * margin - itemHeight)
+  return {
+    x: margin + itemWidth / 2 + random() * rangeX,
+    y: margin + itemHeight / 2 + random() * rangeY,
+  }
+}
+
+/** 位置在横/纵方向的比例（0 = 起始边，1 = 结束边） */
+function positionFraction(position: WatermarkPosition): { x: number; y: number } {
+  const x = position.endsWith('center-left')
+    ? 1 / 3
+    : position.endsWith('center-right')
+      ? 2 / 3
+      : position.endsWith('left')
+        ? 0
+        : position.endsWith('right')
+          ? 1
+          : 0.5
+  const y = position.startsWith('top') ? 0 : position.startsWith('bottom') ? 1 : 0.5
+  return { x, y }
+}
+
+/** 计算水印在 4×3 位置网格中的中心点 */
+function watermarkAnchor(
+  canvasWidth: number,
+  canvasHeight: number,
+  itemWidth: number,
+  itemHeight: number,
+  margin: number,
+  position: WatermarkPosition,
+): { x: number; y: number } {
+  const { x: fx, y: fy } = positionFraction(position)
+  const startX = margin + itemWidth / 2
+  const endX = canvasWidth - margin - itemWidth / 2
+  const startY = margin + itemHeight / 2
+  const endY = canvasHeight - margin - itemHeight / 2
+  return {
+    x: startX + (endX - startX) * fx,
+    y: startY + (endY - startY) * fy,
+  }
+}
+
+/** 在画布上绘制水印（文字或图片） */
+export function drawWatermark(canvas: HTMLCanvasElement, options: WatermarkRenderOptions) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+
+  const margin = Math.max(4, Math.round(canvas.width * 0.03))
+  const angle = (options.rotation * Math.PI) / 180
+  const rand = options.random ?? Math.random
+
+  ctx.save()
+  ctx.globalAlpha = Math.min(1, Math.max(0, options.opacity))
+
+  if (options.type === 'text') {
+    const text = options.text.trim()
+    if (!text) {
+      ctx.restore()
+      return
+    }
+    const fontSize = Math.max(8, Math.round((canvas.width * options.sizePercent) / 100))
+    ctx.font = `600 ${fontSize}px -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+
+    const textWidth = ctx.measureText(text).width
+    const count = options.irregular ? IRREGULAR_WATERMARK_COUNT : options.positions.length
+    for (let i = 0; i < count; i++) {
+      const { x, y } = options.irregular
+        ? randomAnchor(canvas.width, canvas.height, textWidth, fontSize, margin, rand)
+        : watermarkAnchor(
+            canvas.width,
+            canvas.height,
+            textWidth,
+            fontSize,
+            margin,
+            options.positions[i],
+          )
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(options.irregular ? randomRotation(rand) : angle)
+      ctx.fillStyle = options.irregular ? randomColor(rand) : options.color
+      ctx.fillText(text, 0, 0)
+      ctx.restore()
+    }
+  } else {
+    const img = options.image
+    if (!img || img.naturalWidth === 0) {
+      ctx.restore()
+      return
+    }
+    const width = Math.max(8, Math.round((canvas.width * options.sizePercent) / 100))
+    const height = Math.max(1, Math.round(width * (img.naturalHeight / img.naturalWidth)))
+    const count = options.irregular ? IRREGULAR_WATERMARK_COUNT : options.positions.length
+    for (let i = 0; i < count; i++) {
+      const { x, y } = options.irregular
+        ? randomAnchor(canvas.width, canvas.height, width, height, margin, rand)
+        : watermarkAnchor(canvas.width, canvas.height, width, height, margin, options.positions[i])
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(options.irregular ? randomRotation(rand) : angle)
+      ctx.drawImage(img, -width / 2, -height / 2, width, height)
+      ctx.restore()
+    }
+  }
+
+  ctx.restore()
 }
 
 function checkCancelled(options?: ProcessOptions) {
@@ -474,6 +624,13 @@ export async function processImage(
     checkCancelled(options)
     finalCanvas = drawRotated(img, settings.rotate, finalSize)
     report(85, 'stage.drawing')
+  }
+
+  // 水印绘制（在缩放完成后、导出前）
+  if (options?.watermark) {
+    report(88, 'stage.watermark')
+    checkCancelled(options)
+    drawWatermark(finalCanvas, options.watermark)
   }
 
   checkCancelled(options)

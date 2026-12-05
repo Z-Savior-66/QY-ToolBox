@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 import {
@@ -19,6 +19,8 @@ import {
 } from 'lucide-vue-next'
 import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
+import WatermarkPreview from '@/components/WatermarkPreview.vue'
+import WatermarkSettings from '@/components/WatermarkSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
 import TaskList from '@/components/TaskList.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
@@ -71,7 +73,7 @@ onBeforeUnmount(() => {
 /** 侧边栏导航项（第一项为当前可用工具，其余为后续规划） */
 const navItems = [
   { key: 'image', labelKey: 'nav.image', icon: Images, available: true },
-  { key: 'watermark', labelKey: 'nav.watermark', icon: Stamp, available: false },
+  { key: 'watermark', labelKey: 'nav.watermark', icon: Stamp, available: true },
   { key: 'color', labelKey: 'nav.color', icon: Palette, available: false },
   { key: 'preset', labelKey: 'nav.preset', icon: Ratio, available: false },
   { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3, available: false },
@@ -80,30 +82,65 @@ const navItems = [
 
 /** 当前选中项与滑动高亮块位置 */
 const selectedTool = ref('image')
+/** 当前激活的工具面板 */
+const activeTool = ref<'image' | 'watermark'>('image')
 const highlightTop = ref(0)
 const highlightHeight = ref(36)
 
 /** 点击切换选中项，高亮块滑到目标位置 */
 function selectTool(key: string, event: MouseEvent) {
+  const item = navItems.find((t) => t.key === key)
+  if (!item?.available) return
   selectedTool.value = key
+  if (key === 'image' || key === 'watermark') {
+    if (activeTool.value !== key) previewTask.value = null
+    activeTool.value = key
+  }
   const btn = event.currentTarget as HTMLElement
   highlightTop.value = btn.offsetTop
   highlightHeight.value = btn.offsetHeight
 }
 
-const {
-  tasks,
-  settings,
-  stats,
-  isRunning,
-  addFiles,
-  removeTask,
-  clearAll,
-  cancelProcessing,
-  processAll,
-  reprocessAll,
-  processTask,
-} = useTaskQueue()
+/** 图片处理与水印为独立模块：各自拥有独立的队列与设置 */
+const imageQueue = useTaskQueue({ settingsKey: 'qingyan-toolbox:settings' })
+const watermarkQueue = useTaskQueue({
+  settingsKey: 'qingyan-toolbox:watermark-settings:v7',
+  defaults: { format: 'original', quality: 1 },
+  alwaysWatermark: true,
+})
+
+const activeQueue = computed(() => (activeTool.value === 'watermark' ? watermarkQueue : imageQueue))
+const tasks = computed(() => activeQueue.value.tasks.value)
+const settings = computed(() => activeQueue.value.settings)
+const stats = computed(() => activeQueue.value.stats.value)
+const isRunning = computed(() => activeQueue.value.isRunning.value)
+const watermarkImageUrl = computed(() => activeQueue.value.watermarkImageUrl.value)
+/** 水印预览底图：水印队列中的第一张图片 */
+const watermarkPreviewUrl = computed(() => watermarkQueue.tasks.value[0]?.sourceUrl ?? null)
+
+function removeTask(id: string) {
+  activeQueue.value.removeTask(id)
+}
+
+function clearAll() {
+  activeQueue.value.clearAll()
+}
+
+function cancelProcessing() {
+  activeQueue.value.cancelProcessing()
+}
+
+function processAll() {
+  return activeQueue.value.processAll()
+}
+
+function reprocessAll() {
+  return activeQueue.value.reprocessAll()
+}
+
+function processTask(id: string) {
+  return activeQueue.value.processTask(id)
+}
 
 /** 当前预览的任务（null 表示未打开预览） */
 const previewTask = ref<ImageTask | null>(null)
@@ -147,7 +184,7 @@ function showToast(text: string, type: 'info' | 'error' = 'info') {
 }
 
 async function onFiles(files: FileList) {
-  const skipped = await addFiles(files)
+  const skipped = await activeQueue.value.addFiles(files)
   if (skipped.length) {
     showToast(
       t('toast.skipped', {
@@ -198,7 +235,23 @@ function onWindowDrop(e: DragEvent) {
 }
 
 function onUpdateSettings(patch: Partial<ProcessSettings>) {
-  Object.assign(settings, patch)
+  Object.assign(activeQueue.value.settings, patch)
+}
+
+function onUpdateWatermark(patch: Partial<ProcessSettings['watermark']>) {
+  Object.assign(activeQueue.value.settings.watermark, patch)
+}
+
+async function onUploadWatermark(file: File) {
+  try {
+    await watermarkQueue.setWatermarkImage(file)
+  } catch {
+    showToast(t('watermark.noImage'), 'error')
+  }
+}
+
+function clearWatermarkImage() {
+  watermarkQueue.clearWatermarkImage()
 }
 
 async function onDownload(task: ImageTask) {
@@ -211,23 +264,27 @@ async function onDownload(task: ImageTask) {
   // - 全尺寸关 → 所选尺寸各一个独立 ICO（多个打包 ZIP）
   if (ext === 'ico') {
     const parts = await splitIcoBySize(task.resultBlob)
-    const needZip = settings.icoFull ? settings.icoSizes.length > 0 : parts.length > 1
+    const s = activeQueue.value.settings
+    const needZip = s.icoFull ? s.icoSizes.length > 0 : parts.length > 1
     if (needZip) {
       isZipping.value = true
       try {
         const zip = new JSZip()
-        if (settings.icoFull) {
+        if (s.icoFull) {
           zip.file(`${task.baseName}.ico`, task.resultBlob)
         }
         for (const part of parts) {
-          if (!settings.icoFull || settings.icoSizes.includes(part.size)) {
+          if (!s.icoFull || s.icoSizes.includes(part.size)) {
             zip.file(`${task.baseName}-${part.size}.ico`, part.blob)
           }
         }
         const blob = await zip.generateAsync({ type: 'blob' })
         saveAs(blob, `${task.baseName}.zip`)
       } catch (err) {
-        showToast(t('toast.zipError', { msg: err instanceof Error ? err.message : '未知错误' }), 'error')
+        showToast(
+          t('toast.zipError', { msg: err instanceof Error ? err.message : '未知错误' }),
+          'error',
+        )
       } finally {
         isZipping.value = false
       }
@@ -271,10 +328,11 @@ async function onDownloadAll() {
     // ICO：全尺寸加入完整 .ico，所选具体尺寸各加入独立 ICO
     if (ext === 'ico') {
       const parts = await splitIcoBySize(task.resultBlob!)
-      if (settings.icoFull) {
+      const s = activeQueue.value.settings
+      if (s.icoFull) {
         addFile(`${task.baseName}.ico`, task.resultBlob!)
         for (const part of parts) {
-          if (settings.icoSizes.includes(part.size)) {
+          if (s.icoSizes.includes(part.size)) {
             addFile(`${task.baseName}-${part.size}.ico`, part.blob)
           }
         }
@@ -297,7 +355,10 @@ async function onDownloadAll() {
     saveAs(blob, `qingyan-${timestamp}.zip`)
     showToast(t('toast.zipped', { n: doneTasks.length }))
   } catch (err) {
-    showToast(t('toast.zipError', { msg: err instanceof Error ? err.message : '未知错误' }), 'error')
+    showToast(
+      t('toast.zipError', { msg: err instanceof Error ? err.message : '未知错误' }),
+      'error',
+    )
   } finally {
     isZipping.value = false
   }
@@ -443,12 +504,32 @@ onBeforeUnmount(() => {
 
       <!-- 主区域 -->
       <div class="flex min-w-0 flex-1 flex-col">
-        <main class="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+        <main class="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 pt-6 pb-5 sm:px-6 lg:px-8">
           <!-- 上传区 -->
           <DropZone @files="onFiles" />
 
-          <!-- 参数面板 -->
-          <ImageSettings :settings="settings" :disabled="isRunning" @update="onUpdateSettings" />
+          <!-- 参数面板：按当前工具切换 -->
+          <ImageSettings
+            v-if="activeTool === 'image'"
+            :settings="settings"
+            :disabled="isRunning"
+            @update="onUpdateSettings"
+          />
+          <div v-else class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <WatermarkSettings
+              :settings="settings"
+              :watermark-image-url="watermarkImageUrl"
+              :disabled="isRunning"
+              @update="onUpdateWatermark"
+              @upload-watermark="onUploadWatermark"
+              @clear-watermark-image="clearWatermarkImage"
+            />
+            <WatermarkPreview
+              :watermark="settings.watermark"
+              :image-url="watermarkPreviewUrl"
+              :watermark-image-url="watermarkImageUrl"
+            />
+          </div>
 
           <!-- 工具栏 + 任务列表 / 空状态（交叉淡化切换） -->
           <Transition
@@ -495,7 +576,7 @@ onBeforeUnmount(() => {
         </main>
 
         <!-- 页脚说明（与侧边栏底部对齐） -->
-        <footer class="pt-4 text-center">
+        <footer class="text-center">
           <span
             class="font-brand bg-gradient-to-r from-indigo-600 to-slate-700 bg-clip-text text-base text-transparent dark:from-indigo-400 dark:to-slate-300"
           >

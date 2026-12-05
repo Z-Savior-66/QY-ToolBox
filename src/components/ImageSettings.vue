@@ -31,12 +31,15 @@ const qualityPercent = computed({
   set: (v: number) => update('quality', v / 100),
 })
 
-/** 手动输入旋转角度（限制在 -180 ~ 180；空值留给失焦处理） */
-function updateRotate(raw: string) {
-  if (raw.trim() === '') return
-  const value = Number(raw)
+/** 手动输入旋转角度（-180~180，强制整数；空值留给失焦处理） */
+function onRotateInput(e: Event) {
+  const el = e.target as HTMLInputElement
+  if (el.value.trim() === '') return
+  const value = Number(el.value)
   if (!Number.isFinite(value)) return
-  update('rotate', Math.max(-180, Math.min(180, Math.round(value))))
+  const rounded = Math.max(-180, Math.min(180, Math.round(value)))
+  if (el.value !== String(rounded)) el.value = String(rounded)
+  update('rotate', rounded)
 }
 
 /** 旋转输入框清空后切走：恢复默认值 */
@@ -49,12 +52,15 @@ function onRotateBlur(e: FocusEvent) {
   }
 }
 
-/** 手动输入压缩质量（1 ~ 100；空值留给失焦处理） */
-function updateQuality(raw: string) {
-  if (raw.trim() === '') return
-  const value = Number(raw)
+/** 手动输入压缩质量（1~100，强制整数；空值留给失焦处理） */
+function onQualityInput(e: Event) {
+  const el = e.target as HTMLInputElement
+  if (el.value.trim() === '') return
+  const value = Number(el.value)
   if (!Number.isFinite(value)) return
-  update('quality', Math.max(1, Math.min(100, Math.round(value))) / 100)
+  const rounded = Math.max(1, Math.min(100, Math.round(value)))
+  if (el.value !== String(rounded)) el.value = String(rounded)
+  update('quality', rounded / 100)
 }
 
 /** 质量输入框清空后切走：恢复默认值 */
@@ -67,12 +73,15 @@ function onQualityBlur(e: FocusEvent) {
   }
 }
 
-/** 手动输入缩放比例（1 ~ 100；空值留给失焦处理） */
-function updatePercent(raw: string) {
-  if (raw.trim() === '') return
-  const value = Number(raw)
+/** 手动输入缩放比例（1~100，强制整数；空值留给失焦处理） */
+function onPercentInput(e: Event) {
+  const el = e.target as HTMLInputElement
+  if (el.value.trim() === '') return
+  const value = Number(el.value)
   if (!Number.isFinite(value)) return
-  update('percent', Math.max(1, Math.min(100, Math.round(value))))
+  const rounded = Math.max(1, Math.min(100, Math.round(value)))
+  if (el.value !== String(rounded)) el.value = String(rounded)
+  update('percent', rounded)
 }
 
 /** 比例输入框清空后切走：恢复默认值 */
@@ -140,10 +149,12 @@ function toggleIcoSize(size: number) {
 
 <template>
   <section
-    class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+    class="rounded-lg border border-gray-200 bg-white p-5 lg:min-h-[286px] dark:border-gray-800 dark:bg-gray-900"
   >
     <div class="mb-4 flex flex-wrap items-baseline gap-2">
-      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ t('settings.title') }}</h2>
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+        {{ t('settings.title') }}
+      </h2>
       <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('settings.note') }}</p>
     </div>
 
@@ -190,18 +201,20 @@ function toggleIcoSize(size: number) {
         >
           <span>{{ t('settings.quality') }}</span>
           <span class="flex items-center">
-            <input
-              :value="qualityPercent"
-              type="number"
-              min="1"
-              max="100"
-              step="1"
-              :disabled="disabled || !isQualityEnabled"
-              class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
-              @focus="($event.target as HTMLInputElement).select()"
-              @input="updateQuality(($event.target as HTMLInputElement).value)"
-              @blur="onQualityBlur"
-            />
+            <span class="group/numin inline-flex">
+              <input
+                :value="qualityPercent"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                :disabled="disabled || !isQualityEnabled"
+                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                @focus="($event.target as HTMLInputElement).select()"
+                @input="onQualityInput"
+                @blur="onQualityBlur"
+              />
+            </span>
             <span class="text-xs text-gray-500 dark:text-gray-400">%</span>
           </span>
         </label>
@@ -227,20 +240,24 @@ function toggleIcoSize(size: number) {
       <!-- 旋转（-180° ~ 180° 滑块，度数可手动编辑） -->
       <div>
         <div class="mb-1.5 flex items-center justify-between">
-          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('settings.rotate') }}</label>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">{{
+            t('settings.rotate')
+          }}</label>
           <span class="flex items-center">
-            <input
-              :value="settings.rotate"
-              type="number"
-              min="-180"
-              max="180"
-              step="1"
-              :disabled="disabled"
-              class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
-              @focus="($event.target as HTMLInputElement).select()"
-              @input="updateRotate(($event.target as HTMLInputElement).value)"
-              @blur="onRotateBlur"
-            />
+            <span class="group/numin inline-flex">
+              <input
+                :value="settings.rotate"
+                type="number"
+                min="-180"
+                max="180"
+                step="1"
+                :disabled="disabled"
+                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                @focus="($event.target as HTMLInputElement).select()"
+                @input="onRotateInput"
+                @blur="onRotateBlur"
+              />
+            </span>
             <span class="text-xs text-gray-500 dark:text-gray-400">°</span>
           </span>
         </div>
@@ -336,18 +353,20 @@ function toggleIcoSize(size: number) {
         >
           <span>{{ t('settings.scale') }}</span>
           <span class="flex items-center">
-            <input
-              :value="settings.percent"
-              type="number"
-              min="1"
-              max="100"
-              step="1"
-              :disabled="disabled"
-              class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
-              @focus="($event.target as HTMLInputElement).select()"
-              @input="updatePercent(($event.target as HTMLInputElement).value)"
-              @blur="onPercentBlur"
-            />
+            <span class="group/numin inline-flex">
+              <input
+                :value="settings.percent"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                :disabled="disabled"
+                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                @focus="($event.target as HTMLInputElement).select()"
+                @input="onPercentInput"
+                @blur="onPercentBlur"
+              />
+            </span>
             <span class="text-xs text-gray-500 dark:text-gray-400">%</span>
           </span>
         </label>
@@ -485,6 +504,9 @@ function toggleIcoSize(size: number) {
           </div>
         </div>
       </div>
+
+      <!-- 保持原尺寸：预留参数行高度，避免切换模式时面板高度跳动 -->
+      <div v-else class="h-16" aria-hidden="true"></div>
 
       <!-- 比例锁定（指定宽高模式：与输入框同一行、垂直对齐） -->
       <div v-if="settings.resizeMode === 'dimensions'" class="flex items-end">

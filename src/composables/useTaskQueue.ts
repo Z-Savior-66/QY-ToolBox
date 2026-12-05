@@ -1,5 +1,5 @@
 import { ref, computed, reactive, watch } from 'vue'
-import type { ImageTask, ProcessSettings, QueueStats } from '@/types'
+import type { ImageTask, ProcessSettings, QueueStats, WatermarkPosition } from '@/types'
 import { convertHeicToJpeg, decodeImage, processImage, ProcessCancelledError } from '@/utils/image'
 import {
   genId,
@@ -25,14 +25,37 @@ export function createDefaultSettings(): ProcessSettings {
     lockAspect: true,
     icoFull: true,
     icoSizes: [],
+    watermark: {
+      enabled: false,
+      type: 'text',
+      text: '清砚工具箱',
+      sizePercent: 5,
+      color: '#ffffff',
+      opacity: 0.1,
+      positions: [
+        'top-left',
+        'top-center-left',
+        'top-center-right',
+        'top-right',
+        'middle-left',
+        'middle-center-left',
+        'middle-center-right',
+        'middle-right',
+        'bottom-left',
+        'bottom-center-left',
+        'bottom-center-right',
+        'bottom-right',
+      ],
+      irregular: false,
+      rotation: -45,
+    },
   }
 }
 
 /** 从 localStorage 读取上次配置（逐项校验后与默认值合并） */
-function loadSavedSettings(): ProcessSettings {
-  const defaults = createDefaultSettings()
+function loadSavedSettings(settingsKey: string, defaults: ProcessSettings): ProcessSettings {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY)
+    const raw = localStorage.getItem(settingsKey)
     if (!raw) return defaults
     const saved = JSON.parse(raw) as Partial<ProcessSettings>
     const merged = { ...defaults }
@@ -85,15 +108,80 @@ function loadSavedSettings(): ProcessSettings {
     }
     // 全尺寸与单尺寸都未选时回退为全尺寸
     if (!merged.icoFull && merged.icoSizes.length === 0) merged.icoFull = true
+
+    // 水印设置逐项校验
+    const wm = saved.watermark
+    if (wm && typeof wm === 'object') {
+      if (typeof wm.enabled === 'boolean') merged.watermark.enabled = wm.enabled
+      if (wm.type === 'text' || wm.type === 'image') merged.watermark.type = wm.type
+      if (typeof wm.text === 'string') merged.watermark.text = wm.text.slice(0, 100)
+      if (typeof wm.sizePercent === 'number') {
+        merged.watermark.sizePercent = Math.min(50, Math.max(1, Math.round(wm.sizePercent)))
+      }
+      if (typeof wm.color === 'string' && /^#[0-9a-f]{6}$/i.test(wm.color)) {
+        merged.watermark.color = wm.color
+      }
+      if (typeof wm.opacity === 'number') {
+        merged.watermark.opacity = Math.min(1, Math.max(0, wm.opacity))
+      }
+      const VALID_POSITIONS: WatermarkPosition[] = [
+        'top-left',
+        'top-center-left',
+        'top-center-right',
+        'top-right',
+        'middle-left',
+        'middle-center-left',
+        'middle-center-right',
+        'middle-right',
+        'bottom-left',
+        'bottom-center-left',
+        'bottom-center-right',
+        'bottom-right',
+      ]
+      if (Array.isArray(wm.positions)) {
+        const valid = wm.positions.filter(
+          (pos): pos is WatermarkPosition =>
+            typeof pos === 'string' && VALID_POSITIONS.includes(pos),
+        )
+        if (valid.length) merged.watermark.positions = [...new Set(valid)]
+      } else if (typeof (wm as { position?: string }).position === 'string') {
+        // 兼容旧版单值 position
+        const legacy = (wm as { position?: string }).position
+        if (legacy && VALID_POSITIONS.includes(legacy as WatermarkPosition)) {
+          merged.watermark.positions = [legacy as WatermarkPosition]
+        }
+      }
+      if (typeof wm.irregular === 'boolean') merged.watermark.irregular = wm.irregular
+      if (
+        typeof wm.rotation === 'number' &&
+        Number.isFinite(wm.rotation) &&
+        wm.rotation >= -180 &&
+        wm.rotation <= 180
+      ) {
+        merged.watermark.rotation = Math.round(wm.rotation)
+      }
+    }
     return merged
   } catch {
     return defaults
   }
 }
 
-export function useTaskQueue() {
+export interface TaskQueueOptions {
+  /** 设置持久化键名（不同工具使用不同键，实现设置互相独立） */
+  settingsKey?: string
+  /** 该工具的默认设置覆盖项 */
+  defaults?: Partial<ProcessSettings>
+  /** 始终启用水印（水印工具专用） */
+  alwaysWatermark?: boolean
+}
+
+export function useTaskQueue(options: TaskQueueOptions = {}) {
+  const settingsKey = options.settingsKey ?? SETTINGS_KEY
+  const initialDefaults: ProcessSettings = { ...createDefaultSettings(), ...options.defaults }
   const tasks = ref<ImageTask[]>([])
-  const settings = reactive<ProcessSettings>(loadSavedSettings())
+  const settings = reactive<ProcessSettings>(loadSavedSettings(settingsKey, initialDefaults))
+  if (options.alwaysWatermark) settings.watermark.enabled = true
   /** 是否正在跑队列（用于禁用按钮） */
   const isRunning = ref(false)
   /** 用户请求取消当前队列 */
@@ -106,13 +194,38 @@ export function useTaskQueue() {
     settings,
     () => {
       try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+        localStorage.setItem(settingsKey, JSON.stringify(settings))
       } catch {
         // 存储不可用（隐私模式/配额满）时静默忽略
       }
     },
     { deep: true },
   )
+
+  /** 图片水印：解码后的图片与预览 URL */
+  const watermarkImage = ref<HTMLImageElement | null>(null)
+  const watermarkImageUrl = ref<string | null>(null)
+
+  /** 设置图片水印文件 */
+  async function setWatermarkImage(file: File): Promise<void> {
+    const url = URL.createObjectURL(file)
+    try {
+      const img = await decodeImage(url)
+      if (watermarkImageUrl.value) URL.revokeObjectURL(watermarkImageUrl.value)
+      watermarkImageUrl.value = url
+      watermarkImage.value = img
+    } catch {
+      URL.revokeObjectURL(url)
+      throw new Error('水印图片解码失败')
+    }
+  }
+
+  /** 移除图片水印 */
+  function clearWatermarkImage() {
+    if (watermarkImageUrl.value) URL.revokeObjectURL(watermarkImageUrl.value)
+    watermarkImageUrl.value = null
+    watermarkImage.value = null
+  }
 
   const stats = computed<QueueStats>(() => {
     const list = tasks.value
@@ -270,6 +383,9 @@ export function useTaskQueue() {
             task.stage = stage
           },
           shouldCancel: () => cancelRequested.value,
+          watermark: settings.watermark.enabled
+            ? { ...settings.watermark, image: watermarkImage.value }
+            : null,
         },
       )
       // 取消请求可能落在最后的长阶段（如缩放）期间，完成前再检查一次
@@ -352,10 +468,13 @@ export function useTaskQueue() {
     stats,
     isRunning,
     cancelRequested,
+    watermarkImageUrl,
     addFiles,
     removeTask,
     clearAll,
     cancelProcessing,
+    setWatermarkImage,
+    clearWatermarkImage,
     processAll,
     reprocessAll,
     processTask,
