@@ -1,6 +1,12 @@
 import { ref, computed, reactive, watch } from 'vue'
 import type { ImageTask, ProcessSettings, QueueStats, WatermarkPosition } from '@/types'
-import { convertHeicToJpeg, decodeImage, processImage, ProcessCancelledError } from '@/utils/image'
+import {
+  convertHeicToJpeg,
+  decodeImage,
+  processImage,
+  ProcessCancelledError,
+  DEFAULT_COLOR_ADJUSTMENTS,
+} from '@/utils/image'
 import {
   genId,
   getBaseName,
@@ -49,6 +55,7 @@ export function createDefaultSettings(): ProcessSettings {
       irregular: false,
       rotation: -45,
     },
+    color: { ...DEFAULT_COLOR_ADJUSTMENTS },
   }
 }
 
@@ -161,6 +168,44 @@ function loadSavedSettings(settingsKey: string, defaults: ProcessSettings): Proc
         merged.watermark.rotation = Math.round(wm.rotation)
       }
     }
+
+    // 调色参数逐项校验
+    const cl = saved.color
+    if (cl && typeof cl === 'object') {
+      if (typeof cl.brightness === 'number') {
+        merged.color.brightness = Math.min(200, Math.max(0, Math.round(cl.brightness)))
+      }
+      if (typeof cl.contrast === 'number') {
+        merged.color.contrast = Math.min(200, Math.max(0, Math.round(cl.contrast)))
+      }
+      if (typeof cl.saturation === 'number') {
+        merged.color.saturation = Math.min(200, Math.max(0, Math.round(cl.saturation)))
+      }
+      if (typeof cl.vibrance === 'number') {
+        merged.color.vibrance = Math.min(100, Math.max(-100, Math.round(cl.vibrance)))
+      }
+      if (typeof cl.exposure === 'number') {
+        merged.color.exposure = Math.min(100, Math.max(-100, Math.round(cl.exposure)))
+      }
+      if (typeof cl.hue === 'number') {
+        merged.color.hue = Math.min(180, Math.max(-180, Math.round(cl.hue)))
+      }
+      if (typeof cl.noise === 'number') {
+        merged.color.noise = Math.min(100, Math.max(0, Math.round(cl.noise)))
+      }
+      if (typeof cl.balance === 'number') {
+        merged.color.balance = Math.min(100, Math.max(-100, Math.round(cl.balance)))
+      }
+      if (typeof cl.sepia === 'number') {
+        merged.color.sepia = Math.min(100, Math.max(0, Math.round(cl.sepia)))
+      }
+      if (typeof cl.sharpen === 'number') {
+        merged.color.sharpen = Math.min(100, Math.max(0, Math.round(cl.sharpen)))
+      }
+      if (typeof cl.blur === 'number') {
+        merged.color.blur = Math.min(100, Math.max(0, Math.round(cl.blur)))
+      }
+    }
     return merged
   } catch {
     return defaults
@@ -174,6 +219,8 @@ export interface TaskQueueOptions {
   defaults?: Partial<ProcessSettings>
   /** 始终启用水印（水印工具专用） */
   alwaysWatermark?: boolean
+  /** 是否应用调色参数（图片调色工具专用） */
+  applyColor?: boolean
 }
 
 export function useTaskQueue(options: TaskQueueOptions = {}) {
@@ -386,6 +433,7 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
           watermark: settings.watermark.enabled
             ? { ...settings.watermark, image: watermarkImage.value }
             : null,
+          color: options.applyColor ? settings.color : null,
         },
       )
       // 取消请求可能落在最后的长阶段（如缩放）期间，完成前再检查一次

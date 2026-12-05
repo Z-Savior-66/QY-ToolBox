@@ -149,7 +149,7 @@ function toggleIcoSize(size: number) {
 
 <template>
   <section
-    class="rounded-lg border border-gray-200 bg-white p-5 lg:min-h-[286px] dark:border-gray-800 dark:bg-gray-900"
+    class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
   >
     <div class="mb-4 flex flex-wrap items-baseline gap-2">
       <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
@@ -504,9 +504,6 @@ function toggleIcoSize(size: number) {
           </div>
         </div>
       </div>
-
-      <!-- 保持原尺寸：预留参数行高度，避免切换模式时面板高度跳动 -->
-      <div v-else class="h-16" aria-hidden="true"></div>
 
       <!-- 比例锁定（指定宽高模式：与输入框同一行、垂直对齐） -->
       <div v-if="settings.resizeMode === 'dimensions'" class="flex items-end">

@@ -40,6 +40,32 @@ export type WatermarkPosition =
   | 'bottom-center-right'
   | 'bottom-right'
 
+/** 调色参数（100 / 0 表示保持原样） */
+export interface ColorAdjustments {
+  /** 亮度百分比（0~200，100 = 原样） */
+  brightness: number
+  /** 对比度百分比（0~200，100 = 原样） */
+  contrast: number
+  /** 饱和度百分比（0~200，100 = 原样） */
+  saturation: number
+  /** 鲜艳度（-100~100，0 = 原样；低饱和区域增强更明显） */
+  vibrance: number
+  /** 曝光（-100~100，0 = 原样；按 ±2 档光圈换算亮度） */
+  exposure: number
+  /** 色调偏移角度（-180~180，0 = 原样） */
+  hue: number
+  /** 噪点强度（0~100） */
+  noise: number
+  /** 色彩范围/色彩平衡（-100 冷 ~ 100 暖，0 = 原样） */
+  balance: number
+  /** 棕褐色强度（0~100） */
+  sepia: number
+  /** 锐化强度（0~100） */
+  sharpen: number
+  /** 模糊强度（0~100） */
+  blur: number
+}
+
 /** 水印设置 */
 export interface WatermarkSettings {
   /** 是否启用水印 */
@@ -88,6 +114,8 @@ export interface ProcessSettings {
   icoSizes: number[]
   /** 水印设置 */
   watermark: WatermarkSettings
+  /** 调色参数（图片调色工具使用） */
+  color: ColorAdjustments
 }
 
 /** 单个图片任务 */

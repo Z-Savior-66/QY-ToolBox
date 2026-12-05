@@ -100,6 +100,7 @@ const zh = {
   'preview.hint': '拖动分界线对比',
 
   'stage.watermark': '添加水印',
+  'stage.adjusting': '调色中',
 
   'watermark.title': '水印设置',
   'watermark.enable': '启用水印',
@@ -134,6 +135,23 @@ const zh = {
   'pos.bottom-center-left': '下中偏左',
   'pos.bottom-center-right': '下中偏右',
   'pos.bottom-right': '右下',
+
+  'color.title': '调色参数',
+  'color.brightness': '亮度',
+  'color.contrast': '对比度',
+  'color.saturation': '饱和度',
+  'color.vibrance': '鲜艳度',
+  'color.exposure': '曝光',
+  'color.advanced': '进阶',
+  'color.hue': '色调',
+  'color.noise': '噪点',
+  'color.balance': '色彩范围',
+  'color.sepia': '棕褐色',
+  'color.sharpen': '锐化',
+  'color.blur': '模糊',
+  'color.reset': '重置',
+  'color.previewTitle': '调色预览',
+  'color.previewEmpty': '添加图片后在此预览调色效果',
 
   'number.increase': '增加',
   'number.decrease': '减少',
@@ -240,6 +258,7 @@ const en: Record<MessageKey, string> = {
   'preview.hint': 'Drag the divider to compare',
 
   'stage.watermark': 'Adding watermark',
+  'stage.adjusting': 'Adjusting colors',
 
   'watermark.title': 'Watermark Settings',
   'watermark.enable': 'Enable watermark',
@@ -274,6 +293,23 @@ const en: Record<MessageKey, string> = {
   'pos.bottom-center-left': 'Lower mid-left',
   'pos.bottom-center-right': 'Lower mid-right',
   'pos.bottom-right': 'Bottom right',
+
+  'color.title': 'Color Adjustments',
+  'color.brightness': 'Brightness',
+  'color.contrast': 'Contrast',
+  'color.saturation': 'Saturation',
+  'color.vibrance': 'Vibrance',
+  'color.exposure': 'Exposure',
+  'color.advanced': 'Advanced',
+  'color.hue': 'Hue',
+  'color.noise': 'Noise',
+  'color.balance': 'Color Balance',
+  'color.sepia': 'Sepia',
+  'color.sharpen': 'Sharpen',
+  'color.blur': 'Blur',
+  'color.reset': 'Reset',
+  'color.previewTitle': 'Color Preview',
+  'color.previewEmpty': 'Add an image to preview color adjustments here',
 
   'number.increase': 'Increase',
   'number.decrease': 'Decrease',

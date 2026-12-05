@@ -1,5 +1,10 @@
 import Pica from 'pica'
-import type { ConcreteFormat, ProcessSettings, WatermarkPosition } from '@/types'
+import type {
+  ColorAdjustments,
+  ConcreteFormat,
+  ProcessSettings,
+  WatermarkPosition,
+} from '@/types'
 
 /** 已解析具体输出格式的处理参数（original 已在入队处理时解析） */
 type ResolvedSettings = Omit<ProcessSettings, 'format'> & { format: ConcreteFormat }
@@ -23,6 +28,190 @@ export interface ProcessOptions {
   shouldCancel?: () => boolean
   /** 水印渲染选项（为空不添加水印） */
   watermark?: WatermarkRenderOptions | null
+  /** 调色参数（为空不调色） */
+  color?: ColorAdjustments | null
+}
+
+/** 调色默认值（保持原样） */
+export const DEFAULT_COLOR_ADJUSTMENTS: ColorAdjustments = {
+  brightness: 100,
+  contrast: 100,
+  saturation: 100,
+  vibrance: 0,
+  exposure: 0,
+  hue: 0,
+  noise: 0,
+  balance: 0,
+  sepia: 0,
+  sharpen: 0,
+  blur: 0,
+}
+
+/** 是否与原图一致（无需调色） */
+export function isColorIdentity(color: ColorAdjustments): boolean {
+  return (
+    color.brightness === 100 &&
+    color.contrast === 100 &&
+    color.saturation === 100 &&
+    color.vibrance === 0 &&
+    color.exposure === 0 &&
+    color.hue === 0 &&
+    color.noise === 0 &&
+    color.balance === 0 &&
+    color.sepia === 0 &&
+    color.sharpen === 0 &&
+    color.blur === 0
+  )
+}
+
+/** 构建 Canvas 调色滤镜（曝光按 ±2 档换算为亮度倍数） */
+export function buildColorFilter(color: ColorAdjustments): string {
+  const parts: string[] = []
+  const exposureFactor = Math.pow(2, color.exposure / 50)
+  const brightness = (color.brightness / 100) * exposureFactor
+  if (brightness !== 1) parts.push(`brightness(${(brightness * 100).toFixed(2)}%)`)
+  if (color.contrast !== 100) parts.push(`contrast(${color.contrast}%)`)
+  if (color.saturation !== 100) parts.push(`saturate(${color.saturation}%)`)
+  if (color.hue !== 0) parts.push(`hue-rotate(${color.hue}deg)`)
+  if (color.sepia !== 0) parts.push(`sepia(${color.sepia}%)`)
+  return parts.join(' ')
+}
+
+/** 基于坐标的确定性噪点值（0~1），保证预览重绘时颗粒稳定 */
+function noiseValue(x: number, y: number): number {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263)
+  n = Math.imul(n ^ (n >>> 13), 1274126177)
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295
+}
+
+/** 像素级处理：锐化 → 鲜艳度 → 噪点（单次读写像素） */
+function applyPixelAdjustments(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  color: ColorAdjustments,
+): void {
+  const image = ctx.getImageData(0, 0, width, height)
+  const data = image.data
+  // 锐化需要未处理的像素做邻域采样
+  const source = color.sharpen > 0 ? new Uint8ClampedArray(data) : null
+  const sharpenAmount = (color.sharpen / 100) * 0.6
+  const vibranceStrength = color.vibrance / 100
+  const noiseAmount = (color.noise / 100) * 35
+
+  for (let y = 0; y < height; y++) {
+    const row = y * width
+    const rowUp = Math.max(0, y - 1) * width
+    const rowDown = Math.min(height - 1, y + 1) * width
+    for (let x = 0; x < width; x++) {
+      const i = (row + x) * 4
+      let r = data[i]
+      let g = data[i + 1]
+      let b = data[i + 2]
+
+      if (source) {
+        const xm = Math.max(0, x - 1)
+        const xp = Math.min(width - 1, x + 1)
+        const iL = (row + xm) * 4
+        const iR = (row + xp) * 4
+        const iT = (rowUp + x) * 4
+        const iB = (rowDown + x) * 4
+        r =
+          source[i] * (1 + 4 * sharpenAmount) -
+          sharpenAmount * (source[iL] + source[iR] + source[iT] + source[iB])
+        g =
+          source[i + 1] * (1 + 4 * sharpenAmount) -
+          sharpenAmount * (source[iL + 1] + source[iR + 1] + source[iT + 1] + source[iB + 1])
+        b =
+          source[i + 2] * (1 + 4 * sharpenAmount) -
+          sharpenAmount * (source[iL + 2] + source[iR + 2] + source[iT + 2] + source[iB + 2])
+      }
+
+      if (vibranceStrength !== 0) {
+        const max = Math.max(r, g, b)
+        const min = Math.min(r, g, b)
+        const saturation = max === 0 ? 0 : (max - min) / max
+        const factor = 1 + vibranceStrength * (1 - saturation)
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b
+        r = lum + (r - lum) * factor
+        g = lum + (g - lum) * factor
+        b = lum + (b - lum) * factor
+      }
+
+      if (noiseAmount !== 0) {
+        const n = (noiseValue(x, y) - 0.5) * 2 * noiseAmount
+        r += n
+        g += n
+        b += n
+      }
+
+      data[i] = r
+      data[i + 1] = g
+      data[i + 2] = b
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+}
+
+/** 将图像按调色参数绘制到目标上下文（滤镜 + 模糊 + 像素级调整 + 色彩平衡） */
+export function drawColorAdjusted(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+  color: ColorAdjustments,
+): void {
+  ctx.save()
+  const filter = buildColorFilter(color)
+  ctx.filter = filter || 'none'
+  ctx.drawImage(source, 0, 0, width, height)
+  ctx.restore()
+
+  // 模糊：先绘制到临时画布再叠加，避免边缘采样透明导致发虚/发黑
+  if (color.blur > 0) {
+    const blurPx = Math.max(0.5, (color.blur / 100) * (width * 0.01))
+    const temp = document.createElement('canvas')
+    temp.width = width
+    temp.height = height
+    const tctx = temp.getContext('2d')
+    if (tctx) {
+      tctx.filter = `blur(${blurPx}px)`
+      tctx.drawImage(ctx.canvas, 0, 0)
+      ctx.drawImage(temp, 0, 0)
+    }
+  }
+
+  if (color.sharpen !== 0 || color.vibrance !== 0 || color.noise !== 0) {
+    applyPixelAdjustments(ctx, width, height, color)
+  }
+
+  // 色彩平衡：负值偏冷（青），正值偏暖（红）
+  if (color.balance !== 0) {
+    const alpha = (Math.abs(color.balance) / 100) * 0.3
+    ctx.save()
+    ctx.globalCompositeOperation = 'soft-light'
+    ctx.fillStyle =
+      color.balance > 0 ? `rgba(255, 70, 50, ${alpha})` : `rgba(60, 200, 255, ${alpha})`
+    ctx.fillRect(0, 0, width, height)
+    ctx.restore()
+  }
+}
+
+/** 生成调色后的新画布（原画布保持不变） */
+export function applyColorAdjustments(
+  source: HTMLCanvasElement,
+  color: ColorAdjustments,
+): HTMLCanvasElement {
+  if (isColorIdentity(color)) return source
+  const canvas = document.createElement('canvas')
+  canvas.width = source.width
+  canvas.height = source.height
+  const ctx = canvas.getContext('2d', {
+    willReadFrequently: color.vibrance !== 0 || color.noise !== 0 || color.sharpen !== 0,
+  })
+  if (!ctx) return source
+  drawColorAdjusted(ctx, source, canvas.width, canvas.height, color)
+  return canvas
 }
 
 /** 水印渲染参数（已解析，图片水印需提供解码后的图片） */
@@ -624,6 +813,13 @@ export async function processImage(
     checkCancelled(options)
     finalCanvas = drawRotated(img, settings.rotate, finalSize)
     report(85, 'stage.drawing')
+  }
+
+  // 调色（在缩放完成后、水印与导出前）
+  if (options?.color && !isColorIdentity(options.color)) {
+    report(86, 'stage.adjusting')
+    checkCancelled(options)
+    finalCanvas = applyColorAdjustments(finalCanvas, options.color)
   }
 
   // 水印绘制（在缩放完成后、导出前）

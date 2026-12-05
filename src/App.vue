@@ -19,6 +19,8 @@ import {
 } from 'lucide-vue-next'
 import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
+import ColorPreview from '@/components/ColorPreview.vue'
+import ColorSettings from '@/components/ColorSettings.vue'
 import WatermarkPreview from '@/components/WatermarkPreview.vue'
 import WatermarkSettings from '@/components/WatermarkSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
@@ -74,7 +76,7 @@ onBeforeUnmount(() => {
 const navItems = [
   { key: 'image', labelKey: 'nav.image', icon: Images, available: true },
   { key: 'watermark', labelKey: 'nav.watermark', icon: Stamp, available: true },
-  { key: 'color', labelKey: 'nav.color', icon: Palette, available: false },
+  { key: 'color', labelKey: 'nav.color', icon: Palette, available: true },
   { key: 'preset', labelKey: 'nav.preset', icon: Ratio, available: false },
   { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3, available: false },
   { key: 'cutout', labelKey: 'nav.cutout', icon: Wand2, available: false },
@@ -83,7 +85,7 @@ const navItems = [
 /** 当前选中项与滑动高亮块位置 */
 const selectedTool = ref('image')
 /** 当前激活的工具面板 */
-const activeTool = ref<'image' | 'watermark'>('image')
+const activeTool = ref<'image' | 'watermark' | 'color'>('image')
 const highlightTop = ref(0)
 const highlightHeight = ref(36)
 
@@ -92,7 +94,7 @@ function selectTool(key: string, event: MouseEvent) {
   const item = navItems.find((t) => t.key === key)
   if (!item?.available) return
   selectedTool.value = key
-  if (key === 'image' || key === 'watermark') {
+  if (key === 'image' || key === 'watermark' || key === 'color') {
     if (activeTool.value !== key) previewTask.value = null
     activeTool.value = key
   }
@@ -108,8 +110,19 @@ const watermarkQueue = useTaskQueue({
   defaults: { format: 'original', quality: 1 },
   alwaysWatermark: true,
 })
+const colorQueue = useTaskQueue({
+  settingsKey: 'qingyan-toolbox:color-settings:v1',
+  defaults: { format: 'original', quality: 1 },
+  applyColor: true,
+})
 
-const activeQueue = computed(() => (activeTool.value === 'watermark' ? watermarkQueue : imageQueue))
+const activeQueue = computed(() =>
+  activeTool.value === 'watermark'
+    ? watermarkQueue
+    : activeTool.value === 'color'
+      ? colorQueue
+      : imageQueue,
+)
 const tasks = computed(() => activeQueue.value.tasks.value)
 const settings = computed(() => activeQueue.value.settings)
 const stats = computed(() => activeQueue.value.stats.value)
@@ -117,6 +130,8 @@ const isRunning = computed(() => activeQueue.value.isRunning.value)
 const watermarkImageUrl = computed(() => activeQueue.value.watermarkImageUrl.value)
 /** 水印预览底图：水印队列中的第一张图片 */
 const watermarkPreviewUrl = computed(() => watermarkQueue.tasks.value[0]?.sourceUrl ?? null)
+/** 调色预览底图：调色队列中的第一张图片 */
+const colorPreviewUrl = computed(() => colorQueue.tasks.value[0]?.sourceUrl ?? null)
 
 function removeTask(id: string) {
   activeQueue.value.removeTask(id)
@@ -240,6 +255,10 @@ function onUpdateSettings(patch: Partial<ProcessSettings>) {
 
 function onUpdateWatermark(patch: Partial<ProcessSettings['watermark']>) {
   Object.assign(activeQueue.value.settings.watermark, patch)
+}
+
+function onUpdateColor(patch: Partial<ProcessSettings['color']>) {
+  Object.assign(activeQueue.value.settings.color, patch)
 }
 
 async function onUploadWatermark(file: File) {
@@ -515,7 +534,10 @@ onBeforeUnmount(() => {
             :disabled="isRunning"
             @update="onUpdateSettings"
           />
-          <div v-else class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div
+            v-else-if="activeTool === 'watermark'"
+            class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
+          >
             <WatermarkSettings
               :settings="settings"
               :watermark-image-url="watermarkImageUrl"
@@ -529,6 +551,10 @@ onBeforeUnmount(() => {
               :image-url="watermarkPreviewUrl"
               :watermark-image-url="watermarkImageUrl"
             />
+          </div>
+          <div v-else class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <ColorSettings :settings="settings" :disabled="isRunning" @update="onUpdateColor" />
+            <ColorPreview :color="settings.color" :image-url="colorPreviewUrl" />
           </div>
 
           <!-- 工具栏 + 任务列表 / 空状态（交叉淡化切换） -->
