@@ -39,6 +39,7 @@ export default defineConfig({
           '**/avif_*.wasm',
           '**/models/**',
           '**/ort/**',
+          '**/tesseract/**',
           '**/rnnoise-*.js',
         ],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
@@ -61,6 +62,24 @@ export default defineConfig({
               expiration: { maxEntries: 2 },
             },
           },
+          {
+            // Tesseract Worker 与 WASM 核心体积较大，首次 OCR 时缓存
+            urlPattern: /\/tesseract\/.*\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'qingyan-tesseract',
+              expiration: { maxEntries: 8 },
+            },
+          },
+          {
+            // 本地 OCR 语言包与桌面 AI 模型按需缓存
+            urlPattern: /\/models\/.*\.(?:gz|onnx)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'qingyan-models',
+              expiration: { maxEntries: 12 },
+            },
+          },
         ],
       },
     }),
@@ -77,6 +96,7 @@ export default defineConfig({
       '@jsquash/webp',
       '@jsquash/oxipng',
       '@shiguredo/rnnoise-wasm',
+      '@silurus/ooxml',
     ],
   },
   worker: {

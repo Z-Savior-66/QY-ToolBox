@@ -16,10 +16,6 @@ import {
   FileArchive,
   FileCode,
   FileCode2,
-  FileDown,
-  FileImage,
-  FileOutput,
-  FileSpreadsheet,
   FileText,
   Flame,
   FolderArchive,
@@ -28,7 +24,6 @@ import {
   HardDrive,
   Hash,
   Image,
-  Images,
   KeyRound,
   Languages,
   Link,
@@ -39,9 +34,7 @@ import {
   MonitorPlay,
   Music2,
   Percent,
-  Pilcrow,
   PlugZap,
-  Presentation,
   QrCode,
   Radio,
   ReceiptText,
@@ -52,7 +45,6 @@ import {
   Shield,
   ShieldCheck,
   Square,
-  Table,
   Text,
   Thermometer,
   Timer,
@@ -79,39 +71,6 @@ export interface PlaceholderGroup {
 
 /** 常用工具占位分组，后续按分组逐步实现 */
 export const PLACEHOLDER_GROUPS: PlaceholderGroup[] = [
-  {
-    key: 'docConvert',
-    labelKey: 'nav.docConvert',
-    icon: ArrowLeftRight,
-    features: [
-      { key: 'pdfToWord', labelKey: 'doc.pdfToWord', icon: FileText },
-      { key: 'pdfToExcel', labelKey: 'doc.pdfToExcel', icon: FileSpreadsheet },
-      { key: 'pdfToPpt', labelKey: 'doc.pdfToPpt', icon: Presentation },
-      { key: 'wordToPdf', labelKey: 'doc.wordToPdf', icon: FileOutput },
-      { key: 'excelToPdf', labelKey: 'doc.excelToPdf', icon: FileDown },
-      { key: 'pptToPdf', labelKey: 'doc.pptToPdf', icon: FileOutput },
-      { key: 'jsonToExcel', labelKey: 'doc.jsonToExcel', icon: Braces },
-      { key: 'imageToPdf', labelKey: 'doc.imageToPdf', icon: FileImage },
-      { key: 'pdfToText', labelKey: 'doc.pdfToText', icon: FileText },
-      { key: 'pdfToImage', labelKey: 'doc.pdfToImage', icon: Images },
-      { key: 'imageToExcel', labelKey: 'doc.imageToExcel', icon: Table },
-      { key: 'htmlToWord', labelKey: 'doc.htmlToWord', icon: FileCode2 },
-      { key: 'wordToMarkdown', labelKey: 'doc.wordToMarkdown', icon: Pilcrow },
-      { key: 'pdfFormatConvert', labelKey: 'doc.pdfFormatConvert', icon: ArrowLeftRight },
-      { key: 'excelToJson', labelKey: 'doc.excelToJson', icon: Braces },
-      { key: 'wordToTxt', labelKey: 'doc.wordToTxt', icon: FileText },
-      { key: 'wordToHtml', labelKey: 'doc.wordToHtml', icon: FileCode2 },
-      { key: 'wordFormatConvert', labelKey: 'doc.wordFormatConvert', icon: ArrowLeftRight },
-      { key: 'csvToExcel', labelKey: 'doc.csvToExcel', icon: Table },
-      { key: 'excelFormatConvert', labelKey: 'doc.excelFormatConvert', icon: ArrowLeftRight },
-      { key: 'excelToCsv', labelKey: 'doc.excelToCsv', icon: Table },
-      { key: 'htmlToMarkdown', labelKey: 'doc.htmlToMarkdown', icon: FileCode2 },
-      { key: 'excelToHtml', labelKey: 'doc.excelToHtml', icon: FileCode2 },
-      { key: 'excelToTxt', labelKey: 'doc.excelToTxt', icon: FileText },
-      { key: 'excelToMarkdown', labelKey: 'doc.excelToMarkdown', icon: Pilcrow },
-      { key: 'markdownToHtml', labelKey: 'doc.markdownToHtml', icon: FileCode2 },
-    ],
-  },
   {
     key: 'extract',
     labelKey: 'nav.extract',
@@ -208,6 +167,6 @@ export const PLACEHOLDER_GROUPS: PlaceholderGroup[] = [
 ]
 
 /** 视频处理之前的占位分组 */
-export const PLACEHOLDER_GROUPS_BEFORE_VIDEO = PLACEHOLDER_GROUPS.slice(0, 1)
+export const PLACEHOLDER_GROUPS_BEFORE_VIDEO = PLACEHOLDER_GROUPS.slice(0, 0)
 /** 音频处理之后的占位分组 */
-export const PLACEHOLDER_GROUPS_AFTER_AUDIO = PLACEHOLDER_GROUPS.slice(1)
+export const PLACEHOLDER_GROUPS_AFTER_AUDIO = PLACEHOLDER_GROUPS

@@ -26,6 +26,7 @@ import {
   ArrowUp,
   ImagePlus,
   Globe,
+  ArrowLeftRight,
 } from 'lucide-vue-next'
 import AudioCompressTool from '@/components/AudioCompressTool.vue'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
@@ -35,6 +36,7 @@ import AudioReverseTool from '@/components/AudioReverseTool.vue'
 import AudioSpeedPitchTool from '@/components/AudioSpeedPitchTool.vue'
 import AudioTrimTool from '@/components/AudioTrimTool.vue'
 import AudioVolumeTool from '@/components/AudioVolumeTool.vue'
+import DocConvertTool from '@/components/DocConvertTool.vue'
 import DropZone from '@/components/DropZone.vue'
 import ExcelTool from '@/components/ExcelTool.vue'
 import PdfTool from '@/components/PdfTool.vue'
@@ -63,6 +65,7 @@ import { useTaskQueue } from '@/composables/useTaskQueue'
 import { AUDIO_FEATURES } from '@/utils/audioFeatures'
 import { VIDEO_FEATURES } from '@/utils/videoFeatures'
 import { DOC_FEATURES } from '@/utils/docFeatures'
+import { CONVERT_FEATURES } from '@/utils/convertFeatures'
 import {
   PLACEHOLDER_GROUPS_AFTER_AUDIO,
   PLACEHOLDER_GROUPS_BEFORE_VIDEO,
@@ -146,6 +149,7 @@ const activeTool = ref<
   | 'audio'
   | 'video'
   | 'doc'
+  | 'convert'
 >('image')
 /** 侧边栏图片工具下拉菜单（仅点击触发器切换展开状态） */
 const toolMenuOpen = ref(false)
@@ -161,6 +165,9 @@ const selectedDoc = ref(DOC_FEATURES[0].key)
 const selectedDocFeature = computed(() => DOC_FEATURES.find((item) => item.key === selectedDoc.value))
 const isPdfDoc = computed(() => selectedDocFeature.value?.kind === 'pdf')
 const isExcelDoc = computed(() => selectedDocFeature.value?.kind === 'excel')
+/** 文档转换下拉菜单与当前转换项 */
+const convertMenuOpen = ref(false)
+const selectedConvert = ref(CONVERT_FEATURES[0].key)
 /** 占位工具分组：同一时间只展开一个 */
 const placeholderMenuOpen = ref<string | null>(null)
 /** 侧边栏是否已滚动，用于让吸顶标题底部贴合内容 */
@@ -176,9 +183,15 @@ function toggleImageMenu() {
     audioMenuOpen.value = false
     videoMenuOpen.value = false
     docMenuOpen.value = false
+    convertMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到图片处理分组
-    if (activeTool.value === 'audio' || activeTool.value === 'video' || activeTool.value === 'doc') {
+    if (
+      activeTool.value === 'audio' ||
+      activeTool.value === 'video' ||
+      activeTool.value === 'doc' ||
+      activeTool.value === 'convert'
+    ) {
       previewTask.value = null
       activeTool.value = selectedTool.value as typeof activeTool.value
     }
@@ -191,6 +204,7 @@ function toggleAudioMenu() {
     toolMenuOpen.value = false
     videoMenuOpen.value = false
     docMenuOpen.value = false
+    convertMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到音频处理分组
     if (activeTool.value !== 'audio') {
@@ -206,6 +220,7 @@ function toggleVideoMenu() {
     toolMenuOpen.value = false
     audioMenuOpen.value = false
     docMenuOpen.value = false
+    convertMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到视频处理分组
     if (activeTool.value !== 'video') {
@@ -222,6 +237,7 @@ function toggleDocMenu() {
     toolMenuOpen.value = false
     audioMenuOpen.value = false
     videoMenuOpen.value = false
+    convertMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'doc') {
       previewTask.value = null
@@ -236,6 +252,28 @@ function selectDoc(key: string) {
   activeTool.value = 'doc'
 }
 
+/** 文档转换菜单展开与项切换 */
+function toggleConvertMenu() {
+  convertMenuOpen.value = !convertMenuOpen.value
+  if (convertMenuOpen.value) {
+    toolMenuOpen.value = false
+    audioMenuOpen.value = false
+    videoMenuOpen.value = false
+    docMenuOpen.value = false
+    placeholderMenuOpen.value = null
+    if (activeTool.value !== 'convert') {
+      previewTask.value = null
+      activeTool.value = 'convert'
+    }
+  }
+}
+
+function selectConvert(key: string) {
+  selectedConvert.value = key
+  if (activeTool.value !== 'convert') previewTask.value = null
+  activeTool.value = 'convert'
+}
+
 /** 占位分组展开时收起其它菜单，但不切换主内容 */
 function togglePlaceholderMenu(key: string) {
   placeholderMenuOpen.value = placeholderMenuOpen.value === key ? null : key
@@ -244,6 +282,7 @@ function togglePlaceholderMenu(key: string) {
     audioMenuOpen.value = false
     videoMenuOpen.value = false
     docMenuOpen.value = false
+    convertMenuOpen.value = false
   }
 }
 
@@ -343,6 +382,7 @@ const imageMenuRef = ref<HTMLElement | null>(null)
 const audioMenuRef = ref<HTMLElement | null>(null)
 const videoMenuRef = ref<HTMLElement | null>(null)
 const docMenuRef = ref<HTMLElement | null>(null)
+const convertMenuRef = ref<HTMLElement | null>(null)
 const imageHighlightTop = ref(0)
 const imageHighlightHeight = ref(36)
 const audioHighlightTop = ref(0)
@@ -351,6 +391,8 @@ const videoHighlightTop = ref(0)
 const videoHighlightHeight = ref(36)
 const docHighlightTop = ref(0)
 const docHighlightHeight = ref(36)
+const convertHighlightTop = ref(0)
+const convertHighlightHeight = ref(36)
 
 function updateMenuHighlights() {
   nextTick(() => {
@@ -369,6 +411,9 @@ function updateMenuHighlights() {
     if (audioMenuOpen.value) measure(audioMenuRef.value, audioHighlightTop, audioHighlightHeight)
     if (videoMenuOpen.value) measure(videoMenuRef.value, videoHighlightTop, videoHighlightHeight)
     if (docMenuOpen.value) measure(docMenuRef.value, docHighlightTop, docHighlightHeight)
+    if (convertMenuOpen.value) {
+      measure(convertMenuRef.value, convertHighlightTop, convertHighlightHeight)
+    }
   })
 }
 
@@ -378,10 +423,12 @@ watch(
     audioMenuOpen,
     videoMenuOpen,
     docMenuOpen,
+    convertMenuOpen,
     selectedTool,
     selectedAudio,
     selectedVideo,
     selectedDoc,
+    selectedConvert,
     activeTool,
   ],
   updateMenuHighlights,
@@ -526,6 +573,7 @@ const gifCropRef = ref<InstanceType<typeof GifCropTool> | null>(null)
 const svgToPngRef = ref<InstanceType<typeof SvgToPngTool> | null>(null)
 const pdfRef = ref<InstanceType<typeof PdfTool> | null>(null)
 const excelRef = ref<InstanceType<typeof ExcelTool> | null>(null)
+const convertRef = ref<InstanceType<typeof DocConvertTool> | null>(null)
 
 async function onFiles(files: FileList) {
   if (activeTool.value === 'stitch') {
@@ -552,6 +600,10 @@ async function onFiles(files: FileList) {
     const kind = DOC_FEATURES.find((item) => item.key === selectedDoc.value)?.kind
     if (kind === 'excel') await excelRef.value?.addFiles(Array.from(files))
     else await pdfRef.value?.addFiles(Array.from(files))
+    return
+  }
+  if (activeTool.value === 'convert') {
+    convertRef.value?.addFiles(Array.from(files))
     return
   }
   const skipped = await activeQueue.value.addFiles(files)
@@ -866,8 +918,10 @@ onBeforeUnmount(() => {
                   activeTool === 'audio' ||
                   activeTool === 'video' ||
                   activeTool === 'doc' ||
+                  activeTool === 'convert' ||
                   videoMenuOpen ||
                   docMenuOpen ||
+                  convertMenuOpen ||
                   placeholderMenuOpen
                     ? 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
                     : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
@@ -1020,6 +1074,89 @@ onBeforeUnmount(() => {
                       <span class="flex-1 truncate">{{ t(featureItem.labelKey) }}</span>
                       <Check
                         v-if="featureItem.key === selectedDoc && activeTool === 'doc'"
+                        :size="14"
+                        class="shrink-0"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
+
+            <!-- 文档转换下拉选择 -->
+            <div>
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+<button
+                type="button"
+                class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                :class="
+                  activeTool === 'convert'
+                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                    : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                "
+                :style="{
+                  borderBottomLeftRadius: sidebarScrolled && convertMenuOpen ? '0' : undefined,
+                  borderBottomRightRadius: sidebarScrolled && convertMenuOpen ? '0' : undefined,
+                }"
+                aria-haspopup="listbox"
+                :aria-expanded="convertMenuOpen"
+                @click="toggleConvertMenu"
+              >
+                <ArrowLeftRight :size="18" />
+                <span class="flex-1 truncate">{{ t('nav.docConvert') }}</span>
+                <ChevronDown
+                  :size="16"
+                  class="shrink-0 transition-transform duration-200"
+                  :class="{ 'rotate-180': convertMenuOpen }"
+                />
+              </button>
+</div>
+
+              <Transition
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
+              >
+                <div v-if="convertMenuOpen" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="convertMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    role="listbox"
+                  >
+                    <div
+                      v-if="activeTool === 'convert'"
+                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                      :style="{
+                        height: `${convertHighlightHeight}px`,
+                        transform: `translateY(${convertHighlightTop}px)`,
+                      }"
+                    ></div>
+                    <button
+                      v-for="feature in CONVERT_FEATURES"
+                      :key="feature.key"
+                      type="button"
+                      role="option"
+                      :aria-selected="feature.key === selectedConvert && activeTool === 'convert'"
+                      :data-selected="
+                        feature.key === selectedConvert && activeTool === 'convert'
+                          ? 'true'
+                          : undefined
+                      "
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      :class="
+                        feature.key === selectedConvert && activeTool === 'convert'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                      "
+                      @click="selectConvert(feature.key)"
+                    >
+                      <component :is="feature.icon" :size="18" />
+                      <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <Check
+                        v-if="feature.key === selectedConvert && activeTool === 'convert'"
                         :size="14"
                         class="shrink-0"
                       />
@@ -1240,6 +1377,11 @@ onBeforeUnmount(() => {
           <SvgToPngTool v-show="activeTool === 'svgToPng'" ref="svgToPngRef" />
           <PdfTool v-show="activeTool === 'doc' && isPdfDoc" ref="pdfRef" :feature="selectedDoc" />
           <ExcelTool v-show="activeTool === 'doc' && isExcelDoc" ref="excelRef" :feature="selectedDoc" />
+          <DocConvertTool
+            v-show="activeTool === 'convert'"
+            ref="convertRef"
+            :feature="selectedConvert"
+          />
           <VideoTool
             v-show="activeTool === 'video'"
             ref="videoRef"
@@ -1261,7 +1403,8 @@ onBeforeUnmount(() => {
               activeTool !== 'video' &&
               activeTool !== 'gifCrop' &&
               activeTool !== 'svgToPng' &&
-              activeTool !== 'doc'
+              activeTool !== 'doc' &&
+              activeTool !== 'convert'
             "
           >
           <!-- 上传区 -->

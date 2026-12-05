@@ -6,13 +6,14 @@ import {
   encrypt,
   inspect,
   optimize,
+  run,
   type EncryptOptions,
   type OptimizeOptions,
 } from '@arshad-shah/qpdf-wasm'
 
 configure({ wasmUrl })
 
-type Operation = 'optimize' | 'encrypt' | 'decrypt' | 'inspect'
+type Operation = 'optimize' | 'encrypt' | 'decrypt' | 'inspect' | 'run'
 
 interface WorkerRequest {
   id: number
@@ -20,6 +21,8 @@ interface WorkerRequest {
   bytes: Uint8Array
   options?: unknown
   password?: string
+  args?: string[]
+  files?: Record<string, Uint8Array>
 }
 
 interface WorkerResponse {
@@ -30,7 +33,7 @@ interface WorkerResponse {
 }
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
-  const { id, op, bytes, options, password } = event.data
+  const { id, op, bytes, options, password, args, files } = event.data
   try {
     let result: unknown
     if (op === 'optimize') {
@@ -42,6 +45,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     } else if (op === 'decrypt') {
       const output = await decrypt(bytes, password ?? '')
       result = { bytes: output.bytes, warnings: output.warnings }
+    } else if (op === 'run') {
+      result = await run(args ?? [], files ?? {})
     } else {
       result = await inspect(bytes, password)
     }

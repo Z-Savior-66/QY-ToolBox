@@ -4,16 +4,29 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
 const base = 'https://huggingface.co/cgb/photo-restore-onnx/resolve/main'
+const tessdata = 'https://tessdata.projectnaptha.com/4.0.0'
 const models = [
-  { name: 'yunet_2023mar.onnx', url: `${base}/yunet_2023mar.onnx?download=true` },
-  { name: 'gfpgan_v1.4_fp16.onnx', url: `${base}/gfpgan_v1.4_fp16.onnx?download=true` },
+  { dir: 'public/models', name: 'yunet_2023mar.onnx', url: `${base}/yunet_2023mar.onnx?download=true` },
+  {
+    dir: 'public/models',
+    name: 'gfpgan_v1.4_fp16.onnx',
+    url: `${base}/gfpgan_v1.4_fp16.onnx?download=true`,
+  },
+  {
+    dir: 'public/models/tesseract',
+    name: 'eng.traineddata.gz',
+    url: `${tessdata}/eng.traineddata.gz`,
+  },
+  {
+    dir: 'public/models/tesseract',
+    name: 'chi_sim.traineddata.gz',
+    url: `${tessdata}/chi_sim.traineddata.gz`,
+  },
 ]
 
-const outDir = path.resolve('public/models')
-fs.mkdirSync(outDir, { recursive: true })
-
 for (const model of models) {
-  const dest = path.join(outDir, model.name)
+  fs.mkdirSync(model.dir, { recursive: true })
+  const dest = path.join(model.dir, model.name)
   if (fs.existsSync(dest) && fs.statSync(dest).size > 0) {
     console.log(`已存在 ${model.name}`)
     continue

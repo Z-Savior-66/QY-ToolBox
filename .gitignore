@@ -46,6 +46,7 @@ dev-dist/
 # AI 模型与 ONNX Runtime 资源（按需下载/生成）
 public/models/
 public/ort/
+public/tesseract/
 
 # 本地 issue 追踪（mattpocock-skills）
 .scratch/

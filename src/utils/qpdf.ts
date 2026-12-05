@@ -6,6 +6,13 @@ export interface QpdfBytesResult {
   warnings: string[]
 }
 
+export interface QpdfRunResult {
+  exitCode: number
+  stdout: string
+  stderr: string
+  files: Record<string, Uint8Array>
+}
+
 export class QpdfOperationError extends Error {
   readonly code?: string
 
@@ -90,4 +97,19 @@ export function qpdfDecrypt(bytes: Uint8Array, password: string): Promise<QpdfBy
 
 export function qpdfInspect(bytes: Uint8Array, password?: string): Promise<Inspection> {
   return call<Inspection>('inspect', bytes, undefined, password)
+}
+
+/** 执行原始 qpdf 命令，用于版本转换等未封装的参数组合 */
+export function qpdfRun(
+  args: string[],
+  files: Record<string, Uint8Array>,
+): Promise<QpdfRunResult> {
+  const target = getWorker()
+  const id = ++sequence
+  const copied: Record<string, Uint8Array> = {}
+  for (const [name, bytes] of Object.entries(files)) copied[name] = bytes.slice()
+  return new Promise<QpdfRunResult>((resolve, reject) => {
+    pending.set(id, { resolve: resolve as (value: unknown) => void, reject })
+    target.postMessage({ id, op: 'run', args, files: copied })
+  })
 }
