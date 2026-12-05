@@ -23,7 +23,9 @@ import {
   ImagePlus,
   Globe,
 } from 'lucide-vue-next'
+import AudioConvertTool from '@/components/AudioConvertTool.vue'
 import AudioTool from '@/components/AudioTool.vue'
+import AudioTrimTool from '@/components/AudioTrimTool.vue'
 import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import ColorPreview from '@/components/ColorPreview.vue'
@@ -790,7 +792,12 @@ onBeforeUnmount(() => {
         <main class="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 pt-6 pb-5 sm:px-6 lg:px-8">
           <StitchTool v-show="activeTool === 'stitch'" ref="stitchRef" />
           <GifTool v-show="activeTool === 'gif'" ref="gifRef" />
-          <AudioTool v-if="activeTool === 'audio'" :selected-key="selectedAudio" />
+          <AudioConvertTool v-show="activeTool === 'audio' && selectedAudio === 'format'" />
+          <AudioTrimTool v-show="activeTool === 'audio' && selectedAudio === 'trim'" />
+          <AudioTool
+            v-show="activeTool === 'audio' && selectedAudio !== 'format' && selectedAudio !== 'trim'"
+            :selected-key="selectedAudio"
+          />
           <template
             v-if="activeTool !== 'stitch' && activeTool !== 'gif' && activeTool !== 'audio'"
           >

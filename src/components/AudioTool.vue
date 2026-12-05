@@ -8,6 +8,9 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+
+/** 已实现的能力不再显示在「即将上线」列表中 */
+const UPCOMING = AUDIO_FEATURES.filter((feature) => !['format', 'trim'].includes(feature.key))
 </script>
 
 <template>
@@ -23,7 +26,7 @@ const { t } = useI18n()
 
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <div
-        v-for="feature in AUDIO_FEATURES"
+        v-for="feature in UPCOMING"
         :key="feature.key"
         class="rounded-lg border p-4 transition-colors"
         :class="
