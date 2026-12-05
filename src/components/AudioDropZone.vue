@@ -3,29 +3,36 @@ import { ref } from 'vue'
 import { AudioLines } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
 
-defineProps<{
+const props = defineProps<{
   disabled?: boolean
+  /** 是否允许一次选择多个文件 */
+  multiple?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'file', file: File): void
+  (e: 'files', files: File[]): void
 }>()
 
 const { t } = useI18n()
 const fileRef = ref<HTMLInputElement | null>(null)
 const dragging = ref(false)
 
+function handleFiles(files: File[]) {
+  if (!files.length) return
+  if (props.multiple) emit('files', files)
+  else emit('file', files[0])
+}
+
 function onPick(e: Event) {
   const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (file) emit('file', file)
+  handleFiles(Array.from(input.files ?? []))
   input.value = ''
 }
 
 function onDrop(e: DragEvent) {
   dragging.value = false
-  const file = e.dataTransfer?.files?.[0]
-  if (file) emit('file', file)
+  handleFiles(Array.from(e.dataTransfer?.files ?? []))
 }
 </script>
 
@@ -51,6 +58,7 @@ function onDrop(e: DragEvent) {
       ref="fileRef"
       type="file"
       accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.webm,.opus"
+      :multiple="multiple"
       class="hidden"
       @change="onPick"
     />

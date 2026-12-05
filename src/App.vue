@@ -24,8 +24,10 @@ import {
   Globe,
 } from 'lucide-vue-next'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
+import AudioMergeTool from '@/components/AudioMergeTool.vue'
 import AudioTool from '@/components/AudioTool.vue'
 import AudioTrimTool from '@/components/AudioTrimTool.vue'
+import AudioVolumeTool from '@/components/AudioVolumeTool.vue'
 import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import ColorPreview from '@/components/ColorPreview.vue'
@@ -794,8 +796,13 @@ onBeforeUnmount(() => {
           <GifTool v-show="activeTool === 'gif'" ref="gifRef" />
           <AudioConvertTool v-show="activeTool === 'audio' && selectedAudio === 'format'" />
           <AudioTrimTool v-show="activeTool === 'audio' && selectedAudio === 'trim'" />
+          <AudioMergeTool v-show="activeTool === 'audio' && selectedAudio === 'merge'" />
+          <AudioVolumeTool v-show="activeTool === 'audio' && selectedAudio === 'volume'" />
           <AudioTool
-            v-show="activeTool === 'audio' && selectedAudio !== 'format' && selectedAudio !== 'trim'"
+            v-show="
+              activeTool === 'audio' &&
+              !['format', 'trim', 'merge', 'volume'].includes(selectedAudio)
+            "
             :selected-key="selectedAudio"
           />
           <template
