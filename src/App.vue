@@ -26,8 +26,8 @@ import {
   Check,
   ArrowUp,
   ImagePlus,
-  Globe,
   ArrowLeftRight,
+  Lightbulb,
 } from 'lucide-vue-next'
 import AudioCompressTool from '@/components/AudioCompressTool.vue'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
@@ -39,6 +39,7 @@ import AudioTrimTool from '@/components/AudioTrimTool.vue'
 import AudioVolumeTool from '@/components/AudioVolumeTool.vue'
 import DocConvertTool from '@/components/DocConvertTool.vue'
 import DropZone from '@/components/DropZone.vue'
+import FeedbackDialog from '@/components/FeedbackDialog.vue'
 import ExcelTool from '@/components/ExcelTool.vue'
 import PdfTool from '@/components/PdfTool.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
@@ -82,6 +83,7 @@ import type { ImageTask, ProcessSettings } from '@/types'
 
 const { theme, toggleTheme } = useTheme()
 const { locale, t, toggleLocale } = useI18n()
+const feedbackOpen = ref(false)
 
 /** 侧边栏是否收起 */
 const sidebarCollapsed = ref(false)
@@ -866,7 +868,9 @@ onBeforeUnmount(() => {
   >
     <!-- 顶部标题栏（全宽，吸顶） -->
     <header class="sticky top-0 z-30 bg-gray-50 select-none dark:bg-gray-950">
-      <div class="absolute right-4 top-4 flex items-center gap-2">
+      <div
+        class="flex items-center justify-end gap-2 px-4 pt-4 sm:absolute sm:right-4 sm:top-4 sm:px-0 sm:pt-0"
+      >
         <button
           type="button"
           class="rounded-full border border-gray-200 bg-white p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
@@ -879,15 +883,21 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           :title="t('lang.switch')"
           :aria-label="t('lang.switch')"
           @click="toggleLocale"
         >
-          <Globe :size="16" />
-          <span class="w-5 text-center text-xs font-semibold">
-            {{ locale === 'zh' ? 'EN' : '中' }}
-          </span>
+          {{ locale === 'zh' ? 'EN' : '中' }}
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          :title="t('feedback.button')"
+          :aria-label="t('feedback.button')"
+          @click="feedbackOpen = true"
+        >
+          <Lightbulb :size="18" />
         </button>
       </div>
       <div class="mx-auto max-w-5xl px-4 py-4 text-center sm:px-6 lg:px-8">
@@ -1748,5 +1758,8 @@ onBeforeUnmount(() => {
 
     <!-- 图片预览 -->
     <ImagePreview :task="previewTask" @close="closePreview" />
+
+    <!-- 建议反馈 -->
+    <FeedbackDialog :open="feedbackOpen" @close="feedbackOpen = false" />
   </div>
 </template>
