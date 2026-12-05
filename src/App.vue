@@ -15,6 +15,7 @@ import {
   Film,
   Sparkles,
   AudioLines,
+  Clapperboard,
   PanelLeftClose,
   PanelLeftOpen,
   ChevronDown,
@@ -49,6 +50,7 @@ import TaskList from '@/components/TaskList.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import { AUDIO_FEATURES } from '@/utils/audioFeatures'
+import { VIDEO_FEATURES } from '@/utils/videoFeatures'
 import { useTheme } from '@/composables/useTheme'
 import { useI18n } from '@/composables/useI18n'
 import { blobToExt } from '@/utils/format'
@@ -127,11 +129,14 @@ const toolMenuOpen = ref(false)
 /** 音频处理下拉菜单与当前音频项 */
 const audioMenuOpen = ref(false)
 const selectedAudio = ref(AUDIO_FEATURES[0].key)
+/** 视频处理下拉菜单（当前为占位功能） */
+const videoMenuOpen = ref(false)
 
 function toggleImageMenu() {
   toolMenuOpen.value = !toolMenuOpen.value
   if (toolMenuOpen.value) {
     audioMenuOpen.value = false
+    videoMenuOpen.value = false
     // 展开即切换到图片处理分组
     if (activeTool.value === 'audio') {
       previewTask.value = null
@@ -144,12 +149,76 @@ function toggleAudioMenu() {
   audioMenuOpen.value = !audioMenuOpen.value
   if (audioMenuOpen.value) {
     toolMenuOpen.value = false
+    videoMenuOpen.value = false
     // 展开即切换到音频处理分组
     if (activeTool.value !== 'audio') {
       previewTask.value = null
       activeTool.value = 'audio'
     }
   }
+}
+
+function toggleVideoMenu() {
+  videoMenuOpen.value = !videoMenuOpen.value
+  if (videoMenuOpen.value) {
+    toolMenuOpen.value = false
+    audioMenuOpen.value = false
+  }
+}
+
+/** 视频功能暂未实现，点击占位项给出提示 */
+function onVideoPlaceholder() {
+  showToast(t('video.soon'))
+}
+
+/** 分组菜单展开/收起时同时动画高度，避免切换分组时布局突然跳动 */
+const MENU_ENTER_MS = 180
+const MENU_LEAVE_MS = 180
+
+function clearMenuStyles(el: HTMLElement) {
+  el.style.height = ''
+  el.style.opacity = ''
+  el.style.transition = ''
+  el.style.overflow = ''
+}
+
+const menuTransition = {
+  beforeEnter(el: Element) {
+    const menu = el as HTMLElement
+    menu.style.height = '0'
+    menu.style.opacity = '0'
+    menu.style.overflow = 'hidden'
+  },
+  enter(el: Element, done: () => void) {
+    const menu = el as HTMLElement
+    const target = menu.scrollHeight
+    menu.style.transition = `height ${MENU_ENTER_MS}ms ease, opacity ${MENU_ENTER_MS}ms ease`
+    requestAnimationFrame(() => {
+      menu.style.height = `${target}px`
+      menu.style.opacity = '1'
+    })
+    window.setTimeout(() => {
+      clearMenuStyles(menu)
+      done()
+    }, MENU_ENTER_MS + 20)
+  },
+  beforeLeave(el: Element) {
+    const menu = el as HTMLElement
+    menu.style.height = `${menu.offsetHeight}px`
+    menu.style.overflow = 'hidden'
+    menu.style.transition = `height ${MENU_LEAVE_MS}ms ease, opacity ${MENU_LEAVE_MS}ms ease`
+  },
+  leave(el: Element, done: () => void) {
+    const menu = el as HTMLElement
+    requestAnimationFrame(() => {
+      menu.style.height = '0'
+      menu.style.opacity = '0'
+    })
+    window.setTimeout(() => {
+      clearMenuStyles(menu)
+      done()
+    }, MENU_LEAVE_MS + 20)
+  },
 }
 
 /** 切换工具（下拉菜单保持展开，便于连续切换） */
@@ -646,7 +715,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'audio'
+                  activeTool === 'audio' || videoMenuOpen
                     ? 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
                     : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
                 "
@@ -664,19 +733,19 @@ onBeforeUnmount(() => {
               </button>
 
               <Transition
-                enter-active-class="transition duration-150 ease-out"
-                enter-from-class="opacity-0 -translate-y-1"
-                enter-to-class="opacity-100 translate-y-0"
-                leave-active-class="transition duration-100 ease-in"
-                leave-from-class="opacity-100 translate-y-0"
-                leave-to-class="opacity-0 -translate-y-1"
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
               >
-                <div
-                  v-if="toolMenuOpen"
-                  ref="imageMenuRef"
-                  class="relative mt-1 w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
-                  role="listbox"
-                >
+                <div v-if="toolMenuOpen" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="imageMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
+                    role="listbox"
+                  >
                   <div
                     v-if="activeTool !== 'audio'"
                     class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
@@ -710,6 +779,65 @@ onBeforeUnmount(() => {
                       class="shrink-0"
                     />
                   </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
+
+            <!-- 视频处理下拉选择（常用功能占位） -->
+            <div>
+              <button
+                type="button"
+                class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                :class="
+                  videoMenuOpen
+                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
+                    : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                "
+                aria-haspopup="listbox"
+                :aria-expanded="videoMenuOpen"
+                @click="toggleVideoMenu"
+              >
+                <Clapperboard :size="18" />
+                <span class="flex-1 truncate">{{ t('nav.video') }}</span>
+                <ChevronDown
+                  :size="16"
+                  class="shrink-0 transition-transform duration-200"
+                  :class="{ 'rotate-180': videoMenuOpen }"
+                />
+              </button>
+
+              <Transition
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
+              >
+                <div v-if="videoMenuOpen" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    class="relative w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
+                    role="listbox"
+                  >
+                  <button
+                    v-for="feature in VIDEO_FEATURES"
+                    :key="feature.key"
+                    type="button"
+                    role="option"
+                    :aria-selected="false"
+                    class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium text-gray-500 transition-colors hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
+                    @click="onVideoPlaceholder"
+                  >
+                    <component :is="feature.icon" :size="18" />
+                    <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                    <span
+                      class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                    >
+                      {{ t('nav.soon') }}
+                    </span>
+                  </button>
+                  </div>
                 </div>
               </Transition>
             </div>
@@ -720,7 +848,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'audio'
+                  activeTool === 'audio' && !videoMenuOpen
                     ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
                     : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
                 "
@@ -738,19 +866,19 @@ onBeforeUnmount(() => {
               </button>
 
               <Transition
-                enter-active-class="transition duration-150 ease-out"
-                enter-from-class="opacity-0 -translate-y-1"
-                enter-to-class="opacity-100 translate-y-0"
-                leave-active-class="transition duration-100 ease-in"
-                leave-from-class="opacity-100 translate-y-0"
-                leave-to-class="opacity-0 -translate-y-1"
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
               >
-                <div
-                  v-if="audioMenuOpen"
-                  ref="audioMenuRef"
-                  class="relative mt-1 w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
-                  role="listbox"
-                >
+                <div v-if="audioMenuOpen" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="audioMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
+                    role="listbox"
+                  >
                   <div
                     v-if="activeTool === 'audio'"
                     class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
@@ -784,6 +912,7 @@ onBeforeUnmount(() => {
                       class="shrink-0"
                     />
                   </button>
+                  </div>
                 </div>
               </Transition>
             </div>
