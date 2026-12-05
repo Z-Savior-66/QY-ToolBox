@@ -10,7 +10,7 @@ import {
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
-/** 常用视频处理预设（当前为占位，后续逐个实现） */
+/** 常用视频处理工具 */
 export interface VideoFeature {
   key: string
   labelKey: string

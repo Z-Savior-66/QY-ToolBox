@@ -35,6 +35,7 @@ export type WatermarkPosition =
   | 'middle-center-left'
   | 'middle-center-right'
   | 'middle-right'
+  | 'center'
   | 'bottom-left'
   | 'bottom-center-left'
   | 'bottom-center-right'

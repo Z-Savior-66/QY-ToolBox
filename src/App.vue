@@ -43,6 +43,7 @@ import RestoreSettings from '@/components/RestoreSettings.vue'
 import PresetPreview from '@/components/PresetPreview.vue'
 import PresetSettings from '@/components/PresetSettings.vue'
 import StitchTool from '@/components/StitchTool.vue'
+import VideoTool from '@/components/VideoTool.vue'
 import WatermarkPreview from '@/components/WatermarkPreview.vue'
 import WatermarkSettings from '@/components/WatermarkSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
@@ -123,14 +124,16 @@ const activeTool = ref<
   | 'gif'
   | 'restore'
   | 'audio'
+  | 'video'
 >('image')
 /** 侧边栏图片工具下拉菜单（仅点击触发器切换展开状态） */
 const toolMenuOpen = ref(false)
 /** 音频处理下拉菜单与当前音频项 */
 const audioMenuOpen = ref(false)
 const selectedAudio = ref(AUDIO_FEATURES[0].key)
-/** 视频处理下拉菜单（当前为占位功能） */
+/** 视频处理下拉菜单与当前视频项 */
 const videoMenuOpen = ref(false)
+const selectedVideo = ref(VIDEO_FEATURES[0].key)
 
 function toggleImageMenu() {
   toolMenuOpen.value = !toolMenuOpen.value
@@ -138,7 +141,7 @@ function toggleImageMenu() {
     audioMenuOpen.value = false
     videoMenuOpen.value = false
     // 展开即切换到图片处理分组
-    if (activeTool.value === 'audio') {
+    if (activeTool.value === 'audio' || activeTool.value === 'video') {
       previewTask.value = null
       activeTool.value = selectedTool.value as typeof activeTool.value
     }
@@ -163,12 +166,12 @@ function toggleVideoMenu() {
   if (videoMenuOpen.value) {
     toolMenuOpen.value = false
     audioMenuOpen.value = false
+    // 展开即切换到视频处理分组
+    if (activeTool.value !== 'video') {
+      previewTask.value = null
+      activeTool.value = 'video'
+    }
   }
-}
-
-/** 视频功能暂未实现，点击占位项给出提示 */
-function onVideoPlaceholder() {
-  showToast(t('video.soon'))
 }
 
 /** 分组菜单展开/收起时同时动画高度，避免切换分组时布局突然跳动 */
@@ -237,13 +240,23 @@ function selectAudio(key: string) {
   activeTool.value = 'audio'
 }
 
+/** 切换视频处理项（下拉菜单保持展开） */
+function selectVideo(key: string) {
+  selectedVideo.value = key
+  if (activeTool.value !== 'video') previewTask.value = null
+  activeTool.value = 'video'
+}
+
 /** 菜单内选中高亮块（切换时滑行） */
 const imageMenuRef = ref<HTMLElement | null>(null)
 const audioMenuRef = ref<HTMLElement | null>(null)
+const videoMenuRef = ref<HTMLElement | null>(null)
 const imageHighlightTop = ref(0)
 const imageHighlightHeight = ref(36)
 const audioHighlightTop = ref(0)
 const audioHighlightHeight = ref(36)
+const videoHighlightTop = ref(0)
+const videoHighlightHeight = ref(36)
 
 function updateMenuHighlights() {
   nextTick(() => {
@@ -260,11 +273,20 @@ function updateMenuHighlights() {
     }
     if (toolMenuOpen.value) measure(imageMenuRef.value, imageHighlightTop, imageHighlightHeight)
     if (audioMenuOpen.value) measure(audioMenuRef.value, audioHighlightTop, audioHighlightHeight)
+    if (videoMenuOpen.value) measure(videoMenuRef.value, videoHighlightTop, videoHighlightHeight)
   })
 }
 
 watch(
-  [toolMenuOpen, audioMenuOpen, selectedTool, selectedAudio, activeTool],
+  [
+    toolMenuOpen,
+    audioMenuOpen,
+    videoMenuOpen,
+    selectedTool,
+    selectedAudio,
+    selectedVideo,
+    activeTool,
+  ],
   updateMenuHighlights,
 )
 
@@ -402,6 +424,7 @@ function showToast(text: string, type: 'info' | 'error' = 'info') {
 /** 图片拼接 / GIF 合并工具实例（全局拖拽导入时转发） */
 const stitchRef = ref<InstanceType<typeof StitchTool> | null>(null)
 const gifRef = ref<InstanceType<typeof GifTool> | null>(null)
+const videoRef = ref<InstanceType<typeof VideoTool> | null>(null)
 
 async function onFiles(files: FileList) {
   if (activeTool.value === 'stitch') {
@@ -410,6 +433,10 @@ async function onFiles(files: FileList) {
   }
   if (activeTool.value === 'gif') {
     await gifRef.value?.addFiles(files)
+    return
+  }
+  if (activeTool.value === 'video') {
+    await videoRef.value?.addFiles(Array.from(files))
     return
   }
   const skipped = await activeQueue.value.addFiles(files)
@@ -715,7 +742,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'audio' || videoMenuOpen
+                  activeTool === 'audio' || activeTool === 'video' || videoMenuOpen
                     ? 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
                     : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
                 "
@@ -784,13 +811,13 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
-            <!-- 视频处理下拉选择（常用功能占位） -->
+            <!-- 视频处理下拉选择 -->
             <div>
               <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  videoMenuOpen
+                  activeTool === 'video'
                     ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
                     : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
                 "
@@ -817,26 +844,43 @@ onBeforeUnmount(() => {
                 <div v-if="videoMenuOpen" class="overflow-hidden">
                   <div class="h-1"></div>
                   <div
+                    ref="videoMenuRef"
                     class="relative w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
                     role="listbox"
                   >
-                  <button
-                    v-for="feature in VIDEO_FEATURES"
-                    :key="feature.key"
-                    type="button"
-                    role="option"
-                    :aria-selected="false"
-                    class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium text-gray-500 transition-colors hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
-                    @click="onVideoPlaceholder"
-                  >
-                    <component :is="feature.icon" :size="18" />
-                    <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
-                    <span
-                      class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                    <div
+                      v-if="activeTool === 'video'"
+                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                      :style="{
+                        height: `${videoHighlightHeight}px`,
+                        transform: `translateY(${videoHighlightTop}px)`,
+                      }"
+                    ></div>
+                    <button
+                      v-for="feature in VIDEO_FEATURES"
+                      :key="feature.key"
+                      type="button"
+                      role="option"
+                      :aria-selected="feature.key === selectedVideo && activeTool === 'video'"
+                      :data-selected="
+                        feature.key === selectedVideo && activeTool === 'video' ? 'true' : undefined
+                      "
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      :class="
+                        feature.key === selectedVideo && activeTool === 'video'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                      "
+                      @click="selectVideo(feature.key)"
                     >
-                      {{ t('nav.soon') }}
-                    </span>
-                  </button>
+                      <component :is="feature.icon" :size="18" />
+                      <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <Check
+                        v-if="feature.key === selectedVideo && activeTool === 'video'"
+                        :size="14"
+                        class="shrink-0"
+                      />
+                    </button>
                   </div>
                 </div>
               </Transition>
@@ -926,6 +970,11 @@ onBeforeUnmount(() => {
         <main class="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 pt-6 pb-5 sm:px-6 lg:px-8">
           <StitchTool v-show="activeTool === 'stitch'" ref="stitchRef" />
           <GifTool v-show="activeTool === 'gif'" ref="gifRef" />
+          <VideoTool
+            v-show="activeTool === 'video'"
+            :feature="selectedVideo"
+            ref="videoRef"
+          />
           <AudioConvertTool v-show="activeTool === 'audio' && selectedAudio === 'format'" />
           <AudioTrimTool v-show="activeTool === 'audio' && selectedAudio === 'trim'" />
           <AudioMergeTool v-show="activeTool === 'audio' && selectedAudio === 'merge'" />
@@ -933,7 +982,12 @@ onBeforeUnmount(() => {
           <AudioSpeedPitchTool v-show="activeTool === 'audio' && selectedAudio === 'speed'" />
           <AudioDenoiseTool v-show="activeTool === 'audio' && selectedAudio === 'denoise'" />
           <template
-            v-if="activeTool !== 'stitch' && activeTool !== 'gif' && activeTool !== 'audio'"
+            v-if="
+              activeTool !== 'stitch' &&
+              activeTool !== 'gif' &&
+              activeTool !== 'audio' &&
+              activeTool !== 'video'
+            "
           >
           <!-- 上传区 -->
           <DropZone @files="onFiles" />

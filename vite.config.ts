@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: {
         name: '清砚工具箱',
         short_name: '清砚',
-        description: '纯前端、本地离线、隐私安全的图片批量处理工具箱',
+        description: '纯前端、本地离线、隐私安全的图片、音频与视频处理工具箱',
         theme_color: '#1f2937',
         background_color: '#ffffff',
         display: 'standalone',

@@ -964,6 +964,8 @@ export interface WatermarkRenderOptions {
   color: string
   opacity: number
   positions: WatermarkPosition[]
+  /** 自定义锚点（0~1，水印中心在可用区域内的比例），优先于 positions */
+  anchors?: { x: number; y: number }[]
   /** 不规则水印：忽略位置选择，随机位置与随机旋转 */
   irregular?: boolean
   /** 自定义随机数源（预览传入固定种子以保持布局稳定） */
@@ -1061,18 +1063,33 @@ export function drawWatermark(canvas: HTMLCanvasElement, options: WatermarkRende
     ctx.textBaseline = 'middle'
 
     const textWidth = ctx.measureText(text).width
-    const count = options.irregular ? IRREGULAR_WATERMARK_COUNT : options.positions.length
+    const count =
+      options.anchors?.length ?? (options.irregular ? IRREGULAR_WATERMARK_COUNT : options.positions.length)
     for (let i = 0; i < count; i++) {
-      const { x, y } = options.irregular
-        ? randomAnchor(canvas.width, canvas.height, textWidth, fontSize, margin, rand)
-        : watermarkAnchor(
-            canvas.width,
-            canvas.height,
-            textWidth,
-            fontSize,
-            margin,
-            options.positions[i],
-          )
+      let x: number
+      let y: number
+      if (options.anchors) {
+        const anchor = options.anchors[i]
+        x =
+          margin +
+          textWidth / 2 +
+          anchor.x * Math.max(0, canvas.width - 2 * margin - textWidth)
+        y =
+          margin +
+          fontSize / 2 +
+          anchor.y * Math.max(0, canvas.height - 2 * margin - fontSize)
+      } else if (options.irregular) {
+        ;({ x, y } = randomAnchor(canvas.width, canvas.height, textWidth, fontSize, margin, rand))
+      } else {
+        ;({ x, y } = watermarkAnchor(
+          canvas.width,
+          canvas.height,
+          textWidth,
+          fontSize,
+          margin,
+          options.positions[i],
+        ))
+      }
       ctx.save()
       ctx.translate(x, y)
       ctx.rotate(options.irregular ? randomRotation(rand) : angle)
@@ -1088,11 +1105,27 @@ export function drawWatermark(canvas: HTMLCanvasElement, options: WatermarkRende
     }
     const width = Math.max(8, Math.round((canvas.width * options.sizePercent) / 100))
     const height = Math.max(1, Math.round(width * (img.naturalHeight / img.naturalWidth)))
-    const count = options.irregular ? IRREGULAR_WATERMARK_COUNT : options.positions.length
+    const count =
+      options.anchors?.length ?? (options.irregular ? IRREGULAR_WATERMARK_COUNT : options.positions.length)
     for (let i = 0; i < count; i++) {
-      const { x, y } = options.irregular
-        ? randomAnchor(canvas.width, canvas.height, width, height, margin, rand)
-        : watermarkAnchor(canvas.width, canvas.height, width, height, margin, options.positions[i])
+      let x: number
+      let y: number
+      if (options.anchors) {
+        const anchor = options.anchors[i]
+        x = margin + width / 2 + anchor.x * Math.max(0, canvas.width - 2 * margin - width)
+        y = margin + height / 2 + anchor.y * Math.max(0, canvas.height - 2 * margin - height)
+      } else if (options.irregular) {
+        ;({ x, y } = randomAnchor(canvas.width, canvas.height, width, height, margin, rand))
+      } else {
+        ;({ x, y } = watermarkAnchor(
+          canvas.width,
+          canvas.height,
+          width,
+          height,
+          margin,
+          options.positions[i],
+        ))
+      }
       ctx.save()
       ctx.translate(x, y)
       ctx.rotate(options.irregular ? randomRotation(rand) : angle)
