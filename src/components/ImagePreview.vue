@@ -15,9 +15,18 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-/** 已完成且有结果时启用原图/结果对比 */
+/** 已完成且有结果时启用原图/结果对比（网格切片不对比整图） */
 const isCompare = computed(
-  () => props.task?.status === 'done' && !!props.task?.resultUrl && !!props.task?.sourceUrl,
+  () =>
+    props.task?.status === 'done' &&
+    !!props.task?.resultUrl &&
+    !!props.task?.sourceUrl &&
+    !props.task?.grid,
+)
+
+/** 网格切片展示切片名 */
+const displayName = computed(() =>
+  props.task?.grid ? `${props.task.baseName}.${props.task.ext}` : (props.task?.file.name ?? ''),
 )
 
 /** 对比分界位置（百分比，左侧为原图，右侧为处理后） */
@@ -120,7 +129,7 @@ watch(
           >
             <img
               :src="task.sourceUrl"
-              :alt="`${task.file.name} ${t('preview.before')}`"
+              :alt="`${displayName} ${t('preview.before')}`"
               class="pointer-events-none absolute inset-0 h-full w-full object-contain"
               draggable="false"
             />
@@ -130,7 +139,7 @@ watch(
             >
               <img
                 :src="task.resultUrl!"
-                :alt="`${task.file.name} ${t('preview.after')}`"
+                :alt="`${displayName} ${t('preview.after')}`"
                 class="pointer-events-none absolute inset-0 h-full w-full object-contain"
                 draggable="false"
               />
@@ -159,12 +168,12 @@ watch(
           <img
             v-else
             :src="task.resultUrl ?? task.sourceUrl"
-            :alt="task.file.name"
+            :alt="displayName"
             class="max-h-[82vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
           />
 
           <figcaption class="text-sm text-white/80">
-            {{ task.file.name }}
+            {{ displayName }}
             <template v-if="task.status === 'done' && task.resultWidth">
               · {{ task.resultWidth }}×{{ task.resultHeight }}
             </template>

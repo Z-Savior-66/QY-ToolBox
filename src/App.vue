@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 import {
@@ -11,24 +11,39 @@ import {
   Ratio,
   Grid3x3,
   Wand2,
+  Combine,
+  Film,
+  Sparkles,
+  AudioLines,
   PanelLeftClose,
   PanelLeftOpen,
+  ChevronDown,
+  Check,
   ArrowUp,
   ImagePlus,
   Globe,
 } from 'lucide-vue-next'
+import AudioTool from '@/components/AudioTool.vue'
 import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import ColorPreview from '@/components/ColorPreview.vue'
 import ColorSettings from '@/components/ColorSettings.vue'
+import CutoutPreview from '@/components/CutoutPreview.vue'
+import CutoutSettings from '@/components/CutoutSettings.vue'
+import GifTool from '@/components/GifTool.vue'
+import GridSettings from '@/components/GridSettings.vue'
+import RestorePreview from '@/components/RestorePreview.vue'
+import RestoreSettings from '@/components/RestoreSettings.vue'
 import PresetPreview from '@/components/PresetPreview.vue'
 import PresetSettings from '@/components/PresetSettings.vue'
+import StitchTool from '@/components/StitchTool.vue'
 import WatermarkPreview from '@/components/WatermarkPreview.vue'
 import WatermarkSettings from '@/components/WatermarkSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
 import TaskList from '@/components/TaskList.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
+import { AUDIO_FEATURES } from '@/utils/audioFeatures'
 import { useTheme } from '@/composables/useTheme'
 import { useI18n } from '@/composables/useI18n'
 import { blobToExt } from '@/utils/format'
@@ -80,30 +95,104 @@ const navItems = [
   { key: 'watermark', labelKey: 'nav.watermark', icon: Stamp, available: true },
   { key: 'color', labelKey: 'nav.color', icon: Palette, available: true },
   { key: 'preset', labelKey: 'nav.preset', icon: Ratio, available: true },
-  { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3, available: false },
-  { key: 'cutout', labelKey: 'nav.cutout', icon: Wand2, available: false },
+  { key: 'cutout', labelKey: 'nav.cutout', icon: Wand2, available: true },
+  { key: 'stitch', labelKey: 'nav.stitch', icon: Combine, available: true },
+  { key: 'gif', labelKey: 'nav.gif', icon: Film, available: true },
+  { key: 'restore', labelKey: 'nav.restore', icon: Sparkles, available: true },
+  { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3, available: true },
 ]
 
-/** 当前选中项与滑动高亮块位置 */
+/** 当前选中项 */
 const selectedTool = ref('image')
 /** 当前激活的工具面板 */
-const activeTool = ref<'image' | 'watermark' | 'color' | 'preset'>('image')
-const highlightTop = ref(0)
-const highlightHeight = ref(36)
+const activeTool = ref<
+  | 'image'
+  | 'watermark'
+  | 'color'
+  | 'preset'
+  | 'grid'
+  | 'cutout'
+  | 'stitch'
+  | 'gif'
+  | 'restore'
+  | 'audio'
+>('image')
+/** 侧边栏图片工具下拉菜单（仅点击触发器切换展开状态） */
+const toolMenuOpen = ref(false)
+/** 音频处理下拉菜单与当前音频项 */
+const audioMenuOpen = ref(false)
+const selectedAudio = ref(AUDIO_FEATURES[0].key)
 
-/** 点击切换选中项，高亮块滑到目标位置 */
-function selectTool(key: string, event: MouseEvent) {
+function toggleImageMenu() {
+  toolMenuOpen.value = !toolMenuOpen.value
+  if (toolMenuOpen.value) {
+    audioMenuOpen.value = false
+    // 展开即切换到图片处理分组
+    if (activeTool.value === 'audio') {
+      previewTask.value = null
+      activeTool.value = selectedTool.value as typeof activeTool.value
+    }
+  }
+}
+
+function toggleAudioMenu() {
+  audioMenuOpen.value = !audioMenuOpen.value
+  if (audioMenuOpen.value) {
+    toolMenuOpen.value = false
+    // 展开即切换到音频处理分组
+    if (activeTool.value !== 'audio') {
+      previewTask.value = null
+      activeTool.value = 'audio'
+    }
+  }
+}
+
+/** 切换工具（下拉菜单保持展开，便于连续切换） */
+function selectTool(key: string) {
   const item = navItems.find((t) => t.key === key)
   if (!item?.available) return
   selectedTool.value = key
-  if (key === 'image' || key === 'watermark' || key === 'color' || key === 'preset') {
-    if (activeTool.value !== key) previewTask.value = null
-    activeTool.value = key
-  }
-  const btn = event.currentTarget as HTMLElement
-  highlightTop.value = btn.offsetTop
-  highlightHeight.value = btn.offsetHeight
+  if (activeTool.value !== key) previewTask.value = null
+  activeTool.value = key as typeof activeTool.value
 }
+
+/** 切换音频处理项（下拉菜单保持展开） */
+function selectAudio(key: string) {
+  selectedAudio.value = key
+  if (activeTool.value !== 'audio') previewTask.value = null
+  activeTool.value = 'audio'
+}
+
+/** 菜单内选中高亮块（切换时滑行） */
+const imageMenuRef = ref<HTMLElement | null>(null)
+const audioMenuRef = ref<HTMLElement | null>(null)
+const imageHighlightTop = ref(0)
+const imageHighlightHeight = ref(36)
+const audioHighlightTop = ref(0)
+const audioHighlightHeight = ref(36)
+
+function updateMenuHighlights() {
+  nextTick(() => {
+    const measure = (
+      container: HTMLElement | null,
+      top: typeof imageHighlightTop,
+      height: typeof imageHighlightHeight,
+    ) => {
+      if (!container) return
+      const el = container.querySelector<HTMLElement>('[data-selected="true"]')
+      if (!el) return
+      top.value = el.offsetTop
+      height.value = el.offsetHeight
+    }
+    if (toolMenuOpen.value) measure(imageMenuRef.value, imageHighlightTop, imageHighlightHeight)
+    if (audioMenuOpen.value) measure(audioMenuRef.value, audioHighlightTop, audioHighlightHeight)
+  })
+}
+
+watch(
+  [toolMenuOpen, audioMenuOpen, selectedTool, selectedAudio, activeTool],
+  updateMenuHighlights,
+)
 
 /** 图片处理与水印为独立模块：各自拥有独立的队列与设置 */
 const imageQueue = useTaskQueue({ settingsKey: 'qingyan-toolbox:settings' })
@@ -122,6 +211,21 @@ const presetQueue = useTaskQueue({
   defaults: { format: 'original', quality: 1 },
   presetFrame: true,
 })
+const gridQueue = useTaskQueue({
+  settingsKey: 'qingyan-toolbox:grid-settings:v1',
+  defaults: { format: 'original', quality: 1 },
+  gridSplit: true,
+})
+const cutoutQueue = useTaskQueue({
+  settingsKey: 'qingyan-toolbox:cutout-settings:v1',
+  defaults: { format: 'image/png', quality: 1 },
+  applyCutout: true,
+})
+const restoreQueue = useTaskQueue({
+  settingsKey: 'qingyan-toolbox:restore-settings:v1',
+  defaults: { format: 'original', quality: 1 },
+  applyRestore: true,
+})
 
 const activeQueue = computed(() =>
   activeTool.value === 'watermark'
@@ -130,7 +234,13 @@ const activeQueue = computed(() =>
       ? colorQueue
       : activeTool.value === 'preset'
         ? presetQueue
-        : imageQueue,
+        : activeTool.value === 'grid'
+          ? gridQueue
+          : activeTool.value === 'cutout'
+            ? cutoutQueue
+            : activeTool.value === 'restore'
+              ? restoreQueue
+              : imageQueue,
 )
 const tasks = computed(() => activeQueue.value.tasks.value)
 const settings = computed(() => activeQueue.value.settings)
@@ -143,6 +253,10 @@ const watermarkPreviewUrl = computed(() => watermarkQueue.tasks.value[0]?.source
 const colorPreviewUrl = computed(() => colorQueue.tasks.value[0]?.sourceUrl ?? null)
 /** 常用尺寸预览底图：尺寸队列中的第一张图片 */
 const presetPreviewUrl = computed(() => presetQueue.tasks.value[0]?.sourceUrl ?? null)
+/** 抠图预览底图：抠图队列中的第一张图片 */
+const cutoutPreviewUrl = computed(() => cutoutQueue.tasks.value[0]?.sourceUrl ?? null)
+/** 修复预览底图：修复队列中的第一张图片 */
+const restorePreviewUrl = computed(() => restoreQueue.tasks.value[0]?.sourceUrl ?? null)
 
 function removeTask(id: string) {
   activeQueue.value.removeTask(id)
@@ -209,7 +323,19 @@ function showToast(text: string, type: 'info' | 'error' = 'info') {
   }, 4000)
 }
 
+/** 图片拼接 / GIF 合并工具实例（全局拖拽导入时转发） */
+const stitchRef = ref<InstanceType<typeof StitchTool> | null>(null)
+const gifRef = ref<InstanceType<typeof GifTool> | null>(null)
+
 async function onFiles(files: FileList) {
+  if (activeTool.value === 'stitch') {
+    await stitchRef.value?.addFiles(files)
+    return
+  }
+  if (activeTool.value === 'gif') {
+    await gifRef.value?.addFiles(files)
+    return
+  }
   const skipped = await activeQueue.value.addFiles(files)
   if (skipped.length) {
     showToast(
@@ -274,6 +400,14 @@ function onUpdateColor(patch: Partial<ProcessSettings['color']>) {
 
 function onUpdatePreset(patch: Partial<ProcessSettings['preset']>) {
   Object.assign(activeQueue.value.settings.preset, patch)
+}
+
+function onUpdateCutout(patch: Partial<ProcessSettings['cutout']>) {
+  Object.assign(activeQueue.value.settings.cutout, patch)
+}
+
+function onUpdateRestore(patch: Partial<ProcessSettings['restore']>) {
+  Object.assign(activeQueue.value.settings.restore, patch)
 }
 
 async function onUploadWatermark(file: File) {
@@ -483,7 +617,7 @@ onBeforeUnmount(() => {
           v-if="!sidebarCollapsed"
           class="fixed bottom-3 left-3 top-3 z-40 hidden w-56 flex-col rounded-2xl border border-gray-200 bg-white shadow-lg shadow-gray-200/60 select-none lg:flex dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/30"
         >
-          <div class="flex flex-col p-3">
+          <div class="flex min-h-0 flex-1 flex-col p-3">
             <div class="relative flex items-center justify-center">
               <p class="text-sm font-medium tracking-wider text-gray-500 dark:text-gray-400">
                 {{ t('nav.title') }}
@@ -498,40 +632,155 @@ onBeforeUnmount(() => {
                 <PanelLeftClose :size="16" />
               </button>
             </div>
-            <nav class="relative mt-2 space-y-1">
-              <!-- 选中高亮块（切换时基础滑行） -->
-              <div
-                class="pointer-events-none absolute inset-x-0 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
-                :style="{
-                  height: `${highlightHeight}px`,
-                  transform: `translateY(${highlightTop}px)`,
-                }"
-              ></div>
-
+            <div class="scrollbar-none mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto">
+            <!-- 图片处理下拉选择 -->
+            <div>
               <button
-                v-for="tool in navItems"
-                :key="tool.key"
                 type="button"
-                :data-selected="tool.key === selectedTool"
-                class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  tool.key === selectedTool
-                    ? 'text-indigo-700 dark:text-indigo-300'
-                    : 'text-gray-500 dark:text-gray-400'
+                  activeTool === 'audio'
+                    ? 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                    : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
                 "
-                :title="tool.available ? undefined : `${t(tool.labelKey)}（${t('nav.soon')}）`"
-                @click="selectTool(tool.key, $event)"
+                aria-haspopup="listbox"
+                :aria-expanded="toolMenuOpen"
+                @click="toggleImageMenu"
               >
-                <component :is="tool.icon" :size="18" />
-                <span class="flex-1 truncate">{{ t(tool.labelKey) }}</span>
-                <span
-                  v-if="!tool.available"
-                  class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                >
-                  {{ t('nav.soon') }}
-                </span>
+                <Images :size="18" />
+                <span class="flex-1 truncate">{{ t('nav.image') }}</span>
+                <ChevronDown
+                  :size="16"
+                  class="shrink-0 transition-transform duration-200"
+                  :class="{ 'rotate-180': toolMenuOpen }"
+                />
               </button>
-            </nav>
+
+              <Transition
+                enter-active-class="transition duration-150 ease-out"
+                enter-from-class="opacity-0 -translate-y-1"
+                enter-to-class="opacity-100 translate-y-0"
+                leave-active-class="transition duration-100 ease-in"
+                leave-from-class="opacity-100 translate-y-0"
+                leave-to-class="opacity-0 -translate-y-1"
+              >
+                <div
+                  v-if="toolMenuOpen"
+                  ref="imageMenuRef"
+                  class="relative mt-1 w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
+                  role="listbox"
+                >
+                  <div
+                    v-if="activeTool !== 'audio'"
+                    class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                    :style="{
+                      height: `${imageHighlightHeight}px`,
+                      transform: `translateY(${imageHighlightTop}px)`,
+                    }"
+                  ></div>
+                  <button
+                    v-for="tool in navItems"
+                    :key="tool.key"
+                    type="button"
+                    role="option"
+                    :aria-selected="tool.key === selectedTool && activeTool !== 'audio'"
+                    :data-selected="
+                      tool.key === selectedTool && activeTool !== 'audio' ? 'true' : undefined
+                    "
+                    class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                    :class="
+                      tool.key === selectedTool && activeTool !== 'audio'
+                        ? 'text-indigo-700 dark:text-indigo-300'
+                        : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                    "
+                    @click="selectTool(tool.key)"
+                  >
+                    <component :is="tool.icon" :size="18" />
+                    <span class="flex-1 truncate">{{ t(tool.labelKey) }}</span>
+                    <Check
+                      v-if="tool.key === selectedTool && activeTool !== 'audio'"
+                      :size="14"
+                      class="shrink-0"
+                    />
+                  </button>
+                </div>
+              </Transition>
+            </div>
+
+            <!-- 音频处理下拉选择 -->
+            <div>
+              <button
+                type="button"
+                class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                :class="
+                  activeTool === 'audio'
+                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
+                    : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                "
+                aria-haspopup="listbox"
+                :aria-expanded="audioMenuOpen"
+                @click="toggleAudioMenu"
+              >
+                <AudioLines :size="18" />
+                <span class="flex-1 truncate">{{ t('nav.audio') }}</span>
+                <ChevronDown
+                  :size="16"
+                  class="shrink-0 transition-transform duration-200"
+                  :class="{ 'rotate-180': audioMenuOpen }"
+                />
+              </button>
+
+              <Transition
+                enter-active-class="transition duration-150 ease-out"
+                enter-from-class="opacity-0 -translate-y-1"
+                enter-to-class="opacity-100 translate-y-0"
+                leave-active-class="transition duration-100 ease-in"
+                leave-from-class="opacity-100 translate-y-0"
+                leave-to-class="opacity-0 -translate-y-1"
+              >
+                <div
+                  v-if="audioMenuOpen"
+                  ref="audioMenuRef"
+                  class="relative mt-1 w-full rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-900"
+                  role="listbox"
+                >
+                  <div
+                    v-if="activeTool === 'audio'"
+                    class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                    :style="{
+                      height: `${audioHighlightHeight}px`,
+                      transform: `translateY(${audioHighlightTop}px)`,
+                    }"
+                  ></div>
+                  <button
+                    v-for="feature in AUDIO_FEATURES"
+                    :key="feature.key"
+                    type="button"
+                    role="option"
+                    :aria-selected="feature.key === selectedAudio && activeTool === 'audio'"
+                    :data-selected="
+                      feature.key === selectedAudio && activeTool === 'audio' ? 'true' : undefined
+                    "
+                    class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                    :class="
+                      feature.key === selectedAudio && activeTool === 'audio'
+                        ? 'text-indigo-700 dark:text-indigo-300'
+                        : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                    "
+                    @click="selectAudio(feature.key)"
+                  >
+                    <component :is="feature.icon" :size="18" />
+                    <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                    <Check
+                      v-if="feature.key === selectedAudio && activeTool === 'audio'"
+                      :size="14"
+                      class="shrink-0"
+                    />
+                  </button>
+                </div>
+              </Transition>
+            </div>
+            </div>
           </div>
         </div>
       </Transition>
@@ -539,6 +788,12 @@ onBeforeUnmount(() => {
       <!-- 主区域 -->
       <div class="flex min-w-0 flex-1 flex-col">
         <main class="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 pt-6 pb-5 sm:px-6 lg:px-8">
+          <StitchTool v-show="activeTool === 'stitch'" ref="stitchRef" />
+          <GifTool v-show="activeTool === 'gif'" ref="gifRef" />
+          <AudioTool v-if="activeTool === 'audio'" :selected-key="selectedAudio" />
+          <template
+            v-if="activeTool !== 'stitch' && activeTool !== 'gif' && activeTool !== 'audio'"
+          >
           <!-- 上传区 -->
           <DropZone @files="onFiles" />
 
@@ -574,9 +829,24 @@ onBeforeUnmount(() => {
             <ColorSettings :settings="settings" :disabled="isRunning" @update="onUpdateColor" />
             <ColorPreview :color="settings.color" :image-url="colorPreviewUrl" />
           </div>
-          <div v-else class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div
+            v-else-if="activeTool === 'preset'"
+            class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
+          >
             <PresetSettings :settings="settings" :disabled="isRunning" @update="onUpdatePreset" />
             <PresetPreview :frame="settings.preset" :image-url="presetPreviewUrl" />
+          </div>
+          <GridSettings v-else-if="activeTool === 'grid'" />
+          <div
+            v-else-if="activeTool === 'restore'"
+            class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
+          >
+            <RestoreSettings :settings="settings" :disabled="isRunning" @update="onUpdateRestore" />
+            <RestorePreview :restore="settings.restore" :image-url="restorePreviewUrl" />
+          </div>
+          <div v-else class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <CutoutSettings :settings="settings" :disabled="isRunning" @update="onUpdateCutout" />
+            <CutoutPreview :cutout="settings.cutout" :image-url="cutoutPreviewUrl" />
           </div>
 
           <!-- 工具栏 + 任务列表 / 空状态（交叉淡化切换） -->
@@ -621,6 +891,7 @@ onBeforeUnmount(() => {
               </p>
             </div>
           </Transition>
+          </template>
         </main>
 
         <!-- 页脚说明（与侧边栏底部对齐） -->

@@ -49,6 +49,24 @@ button:focus-visible {
   }
 }
 
+/* 隐藏滚动条但保留滚动（下拉列表等） */
+.scrollbar-none {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE / 旧版 Edge */
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none; /* Chrome / Safari / 新版 Edge */
+}
+
+/* 透明背景棋盘格（抠图预览） */
+.checkerboard {
+  background-image: repeating-conic-gradient(#e5e7eb 0% 25%, #f9fafb 0% 50%);
+  background-size: 16px 16px;
+}
+.dark .checkerboard {
+  background-image: repeating-conic-gradient(#374151 0% 25%, #1f2937 0% 50%);
+}
+
 /* 色相滑条（自绘调色面板） */
 .hue-slider {
   -webkit-appearance: none;
@@ -119,17 +137,3 @@ html::-webkit-scrollbar {
   display: none; /* Chrome / Safari / 新版 Edge */
 }
 
-/* 自定义 select：隐藏浏览器原生箭头，由组件内的 ChevronDown 接管 */
-@utility select-no-arrow {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  /* 给右侧自定义箭头留位置 */
-  padding-right: 2rem;
-  background-image: none;
-}
-
-/* 隐藏 IE/Edge 旧版原生箭头 */
-select.select-no-arrow::-ms-expand {
-  display: none;
-}

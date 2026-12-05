@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronDown } from 'lucide-vue-next'
 import NumberInput from '@/components/NumberInput.vue'
+import SelectField from '@/components/SelectField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
-import { useSelectOpen } from '@/composables/useSelectOpen'
 import { useI18n } from '@/composables/useI18n'
 import { createDefaultSettings } from '@/composables/useTaskQueue'
 import type { ProcessSettings, OutputFormat, ResizeMode } from '@/types'
@@ -114,10 +113,36 @@ const losslessHint = computed(() => {
   }
 })
 
-const formatSelect = useSelectOpen()
-const resizeSelect = useSelectOpen()
-const formatOpen = formatSelect.isOpen
-const resizeOpen = resizeSelect.isOpen
+/** 输出格式选项 */
+const formatOptions = computed(() => [
+  { value: 'original', label: t('settings.keepFormat') },
+  { value: 'image/jpeg', label: 'JPG' },
+  { value: 'image/png', label: 'PNG' },
+  { value: 'image/webp', label: 'WebP' },
+  { value: 'image/avif', label: 'AVIF' },
+  { value: 'image/gif', label: 'GIF' },
+  { value: 'image/bmp', label: 'BMP' },
+  { value: 'image/tiff', label: 'TIFF' },
+  { value: 'image/x-icon', label: 'ICO' },
+])
+
+/** 缩放模式选项 */
+const resizeOptions = computed(() => [
+  { value: 'original', label: t('settings.original') },
+  { value: 'percent', label: t('settings.percent') },
+  { value: 'maxSide', label: t('settings.maxSide') },
+  { value: 'dimensions', label: t('settings.dimensions') },
+  { value: 'width', label: t('settings.width') },
+  { value: 'height', label: t('settings.height') },
+])
+
+function onFormatChange(value: string | number) {
+  update('format', value as OutputFormat)
+}
+
+function onResizeChange(value: string | number) {
+  update('resizeMode', value as ResizeMode)
+}
 
 /** ICO 可选尺寸 */
 const ICO_SIZE_OPTIONS = [16, 32, 48, 64, 128, 256]
@@ -167,31 +192,13 @@ function toggleIcoSize(size: number) {
         >
           {{ t('settings.format') }}
         </label>
-        <div class="relative">
-          <select
-            id="format-select"
-            :value="settings.format"
-            :disabled="disabled"
-            class="select-no-arrow w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-            v-on="formatSelect.handlers"
-            @change="update('format', ($event.target as HTMLSelectElement).value as OutputFormat)"
-          >
-            <option value="original">{{ t('settings.keepFormat') }}</option>
-            <option value="image/jpeg">JPG</option>
-            <option value="image/png">PNG</option>
-            <option value="image/webp">WebP</option>
-            <option value="image/avif">AVIF</option>
-            <option value="image/gif">GIF</option>
-            <option value="image/bmp">BMP</option>
-            <option value="image/tiff">TIFF</option>
-            <option value="image/x-icon">ICO</option>
-          </select>
-          <ChevronDown
-            :size="16"
-            class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 transition-transform duration-200"
-            :class="{ 'rotate-180': formatOpen }"
-          />
-        </div>
+        <SelectField
+          id="format-select"
+          :model-value="settings.format"
+          :options="formatOptions"
+          :disabled="disabled"
+          @update:model-value="onFormatChange"
+        />
       </div>
 
       <!-- 压缩质量 -->
@@ -283,28 +290,13 @@ function toggleIcoSize(size: number) {
         >
           {{ t('settings.size') }}
         </label>
-        <div class="relative">
-          <select
-            id="resize-select"
-            :value="settings.resizeMode"
-            :disabled="disabled"
-            class="select-no-arrow w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-            v-on="resizeSelect.handlers"
-            @change="update('resizeMode', ($event.target as HTMLSelectElement).value as ResizeMode)"
-          >
-            <option value="original">{{ t('settings.original') }}</option>
-            <option value="percent">{{ t('settings.percent') }}</option>
-            <option value="maxSide">{{ t('settings.maxSide') }}</option>
-            <option value="dimensions">{{ t('settings.dimensions') }}</option>
-            <option value="width">{{ t('settings.width') }}</option>
-            <option value="height">{{ t('settings.height') }}</option>
-          </select>
-          <ChevronDown
-            :size="16"
-            class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 transition-transform duration-200"
-            :class="{ 'rotate-180': resizeOpen }"
-          />
-        </div>
+        <SelectField
+          id="resize-select"
+          :model-value="settings.resizeMode"
+          :options="resizeOptions"
+          :disabled="disabled"
+          @update:model-value="onResizeChange"
+        />
       </div>
 
       <!-- ICO 图标尺寸（多选，仅 ICO 格式显示，跨两列） -->

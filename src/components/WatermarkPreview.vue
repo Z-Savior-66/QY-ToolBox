@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Image as ImageIcon } from 'lucide-vue-next'
+import PreviewLightbox from '@/components/PreviewLightbox.vue'
 import { drawWatermark } from '@/utils/image'
 import { useI18n } from '@/composables/useI18n'
 import type { WatermarkSettings } from '@/types'
@@ -20,6 +21,7 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 const bgImage = shallowRef<HTMLImageElement | null>(null)
 const markImage = shallowRef<HTMLImageElement | null>(null)
 const hasImage = ref(false)
+const lightboxSrc = ref<string | null>(null)
 
 /** 预览画布上限分辨率，兼顾清晰度与重绘性能 */
 const MAX_WIDTH = 640
@@ -78,6 +80,36 @@ function scheduleDraw() {
     raf = 0
     draw()
   })
+}
+
+/** 打开大图预览：按高分辨率重新渲染，避免放大后模糊 */
+function openLightbox() {
+  const img = bgImage.value
+  if (!img) return
+  const scale = Math.min(2560 / img.naturalWidth, 2560 / img.naturalHeight, 1)
+  const width = Math.max(1, Math.round(img.naturalWidth * scale))
+  const height = Math.max(1, Math.round(img.naturalHeight * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.drawImage(img, 0, 0, width, height)
+  if (props.watermark.enabled) {
+    drawWatermark(canvas, {
+      type: props.watermark.type,
+      text: props.watermark.text,
+      sizePercent: props.watermark.sizePercent,
+      color: props.watermark.color,
+      opacity: props.watermark.opacity,
+      positions: props.watermark.positions,
+      irregular: props.watermark.irregular,
+      random: mulberry32(seed),
+      rotation: props.watermark.rotation,
+      image: markImage.value,
+    })
+  }
+  lightboxSrc.value = canvas.toDataURL('image/png')
 }
 
 watch(
@@ -147,8 +179,13 @@ onBeforeUnmount(() => {
         v-show="hasImage"
         ref="canvasRef"
         role="img"
+        tabindex="0"
         :aria-label="t('watermark.previewTitle')"
-        class="max-h-[320px] max-w-full rounded shadow-md"
+        :title="t('preview.open')"
+        class="max-h-[320px] max-w-full cursor-zoom-in rounded shadow-md"
+        @click="openLightbox"
+        @keydown.enter.prevent="openLightbox"
+        @keydown.space.prevent="openLightbox"
       ></canvas>
       <div
         v-if="!hasImage"
@@ -158,5 +195,11 @@ onBeforeUnmount(() => {
         <p class="text-sm">{{ t('watermark.previewEmpty') }}</p>
       </div>
     </div>
+
+    <PreviewLightbox
+      :src="lightboxSrc"
+      :label="t('watermark.previewTitle')"
+      @close="lightboxSrc = null"
+    />
   </section>
 </template>

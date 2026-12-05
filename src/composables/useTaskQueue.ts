@@ -1,11 +1,18 @@
 import { ref, computed, reactive, watch } from 'vue'
-import type { ImageTask, ProcessSettings, QueueStats, WatermarkPosition } from '@/types'
+import type {
+  GridSlice,
+  ImageTask,
+  ProcessSettings,
+  QueueStats,
+  WatermarkPosition,
+} from '@/types'
 import {
   convertHeicToJpeg,
   decodeImage,
   processImage,
   ProcessCancelledError,
   DEFAULT_COLOR_ADJUSTMENTS,
+  DEFAULT_RESTORE_SETTINGS,
 } from '@/utils/image'
 import {
   genId,
@@ -62,6 +69,12 @@ export function createDefaultSettings(): ProcessSettings {
       height: 1080,
       fit: 'contain',
     },
+    cutout: {
+      color: '#ffffff',
+      tolerance: 20,
+      feather: 20,
+    },
+    restore: { ...DEFAULT_RESTORE_SETTINGS },
   }
 }
 
@@ -225,6 +238,43 @@ function loadSavedSettings(settingsKey: string, defaults: ProcessSettings): Proc
       }
       if (pf.fit === 'cover' || pf.fit === 'contain') merged.preset.fit = pf.fit
     }
+
+    // 本地抠图参数校验
+    const co = saved.cutout
+    if (co && typeof co === 'object') {
+      if (typeof co.color === 'string' && /^#[0-9a-f]{6}$/i.test(co.color)) {
+        merged.cutout.color = co.color
+      }
+      if (typeof co.tolerance === 'number') {
+        merged.cutout.tolerance = Math.min(100, Math.max(0, Math.round(co.tolerance)))
+      }
+      if (typeof co.feather === 'number') {
+        merged.cutout.feather = Math.min(100, Math.max(0, Math.round(co.feather)))
+      }
+    }
+
+    // 老照片修复参数校验
+    const rs = saved.restore
+    if (rs && typeof rs === 'object') {
+      if (typeof rs.denoise === 'number') {
+        merged.restore.denoise = Math.min(100, Math.max(0, Math.round(rs.denoise)))
+      }
+      if (typeof rs.sharpen === 'number') {
+        merged.restore.sharpen = Math.min(100, Math.max(0, Math.round(rs.sharpen)))
+      }
+      if (typeof rs.whiteBalance === 'number') {
+        merged.restore.whiteBalance = Math.min(100, Math.max(0, Math.round(rs.whiteBalance)))
+      }
+      if (typeof rs.brightness === 'number') {
+        merged.restore.brightness = Math.min(200, Math.max(0, Math.round(rs.brightness)))
+      }
+      if (typeof rs.contrast === 'number') {
+        merged.restore.contrast = Math.min(200, Math.max(0, Math.round(rs.contrast)))
+      }
+      if (typeof rs.saturation === 'number') {
+        merged.restore.saturation = Math.min(200, Math.max(0, Math.round(rs.saturation)))
+      }
+    }
     return merged
   } catch {
     return defaults
@@ -242,6 +292,12 @@ export interface TaskQueueOptions {
   applyColor?: boolean
   /** 是否应用常用尺寸画框（常用尺寸工具专用） */
   presetFrame?: boolean
+  /** 是否按九宫格切分（九宫格工具专用） */
+  gridSplit?: boolean
+  /** 是否应用本地抠图（本地抠图工具专用） */
+  applyCutout?: boolean
+  /** 是否应用老照片修复（图片修复工具专用） */
+  applyRestore?: boolean
 }
 
 export function useTaskQueue(options: TaskQueueOptions = {}) {
@@ -316,6 +372,86 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
     return s
   })
 
+  /** 创建单个任务并入队 */
+  function createTask(
+    file: File,
+    baseName: string,
+    ext: string,
+    isHeic: boolean,
+    grid: GridSlice | null = null,
+  ): ImageTask {
+    const task: ImageTask = {
+      id: genId(),
+      file,
+      baseName,
+      ext,
+      sourceUrl: URL.createObjectURL(file),
+      sourceWidth: 0,
+      sourceHeight: 0,
+      status: 'pending',
+      resultBlob: null,
+      resultUrl: null,
+      resultWidth: 0,
+      resultHeight: 0,
+      error: null,
+      progress: 0,
+      stage: '',
+      isHeic,
+      converting: isHeic,
+      grid,
+      createdAt: Date.now(),
+    }
+    tasks.value.push(task)
+    return task
+  }
+
+  /** 普通图片：解码一次并回填所有关联任务的尺寸 */
+  function decodeDimensions(list: ImageTask[], sourceUrl: string) {
+    decodeImage(sourceUrl)
+      .then((img) => {
+        for (const t of list) {
+          t.sourceWidth = img.naturalWidth
+          t.sourceHeight = img.naturalHeight
+        }
+      })
+      .catch(() => {
+        for (const t of list) {
+          t.status = 'error'
+          t.error = 'task.errorDecode'
+        }
+      })
+  }
+
+  /** HEIC：多个任务共享一次转换结果 */
+  function convertHeicForTasks(file: File, list: ImageTask[]) {
+    const promise = convertHeicToJpeg(file)
+      .then(async (blob) => {
+        const decodeUrl = URL.createObjectURL(blob)
+        try {
+          const img = await decodeImage(decodeUrl)
+          for (const t of list) {
+            const url = URL.createObjectURL(blob)
+            URL.revokeObjectURL(t.sourceUrl)
+            t.sourceUrl = url
+            t.sourceWidth = img.naturalWidth
+            t.sourceHeight = img.naturalHeight
+          }
+        } finally {
+          URL.revokeObjectURL(decodeUrl)
+        }
+      })
+      .catch(() => {
+        for (const t of list) {
+          t.status = 'error'
+          t.error = 'task.errorHeic'
+        }
+      })
+      .finally(() => {
+        for (const t of list) t.converting = false
+      })
+    for (const t of list) conversions.set(t.id, promise)
+  }
+
   /** 添加文件到队列，返回被跳过的文件名（不支持的格式） */
   async function addFiles(files: FileList | File[]): Promise<string[]> {
     const skipped: string[] = []
@@ -326,61 +462,35 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
       }
       const ext = getFileExt(file.name)
       const isHeic = ext === 'heic' || ext === 'heif' || /heic|heif/i.test(file.type)
-      const id = genId()
-      const sourceUrl = URL.createObjectURL(file)
-      const task: ImageTask = {
-        id,
-        file,
-        baseName: getBaseName(file.name),
-        ext,
-        sourceUrl,
-        sourceWidth: 0,
-        sourceHeight: 0,
-        status: 'pending',
-        resultBlob: null,
-        resultUrl: null,
-        resultWidth: 0,
-        resultHeight: 0,
-        error: null,
-        progress: 0,
-        stage: '',
-        isHeic,
-        converting: isHeic,
-        createdAt: Date.now(),
-      }
-      tasks.value.push(task)
+      const baseName = getBaseName(file.name)
 
-      if (isHeic) {
-        // 浏览器无法直接解码 HEIC，先转为 JPEG 再进入队列
-        const promise = convertHeicToJpeg(file)
-          .then((blob) => {
-            const newUrl = URL.createObjectURL(blob)
-            URL.revokeObjectURL(task.sourceUrl)
-            task.sourceUrl = newUrl
-            return decodeImage(newUrl)
-          })
-          .then((img) => {
-            task.sourceWidth = img.naturalWidth
-            task.sourceHeight = img.naturalHeight
-          })
-          .catch(() => {
-            task.status = 'error'
-            task.error = 'task.errorHeic'
-          })
-          .finally(() => {
-            task.converting = false
-          })
-        conversions.set(id, promise)
+      if (options.gridSplit) {
+        // 九宫格：每张图片生成 3×3 共 9 个切片任务
+        const rows = 3
+        const cols = 3
+        const gridTasks: ImageTask[] = []
+        for (let i = 0; i < rows * cols; i++) {
+          gridTasks.push(
+            createTask(file, `${baseName}_${i + 1}`, ext, isHeic, {
+              row: Math.floor(i / cols),
+              col: i % cols,
+              rows,
+              cols,
+            }),
+          )
+        }
+        if (isHeic) {
+          convertHeicForTasks(file, gridTasks)
+        } else {
+          decodeDimensions(gridTasks, gridTasks[0].sourceUrl)
+        }
       } else {
-        decodeImage(sourceUrl)
-          .then((img) => {
-            task.sourceWidth = img.naturalWidth
-            task.sourceHeight = img.naturalHeight
-          })
-          .catch(() => {
-            task.status = 'error'
-            task.error = 'task.errorDecode'
-          })
+        const task = createTask(file, baseName, ext, isHeic)
+        if (isHeic) {
+          convertHeicForTasks(file, [task])
+        } else {
+          decodeDimensions([task], task.sourceUrl)
+        }
       }
     }
     return skipped
@@ -456,6 +566,9 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
             : null,
           color: options.applyColor ? settings.color : null,
           frame: options.presetFrame ? settings.preset : null,
+          grid: task.grid,
+          cutout: options.applyCutout ? settings.cutout : null,
+          restore: options.applyRestore ? settings.restore : null,
         },
       )
       // 取消请求可能落在最后的长阶段（如缩放）期间，完成前再检查一次

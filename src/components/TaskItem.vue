@@ -19,6 +19,26 @@ const thumbLoaded = ref(false)
 /** 进度条容器的左偏移：文件名过长时右移避让 */
 const barLeft = ref(0)
 
+/** 网格切片展示切片名，普通任务展示原文件名 */
+const displayName = computed(() =>
+  props.task.grid ? `${props.task.baseName}.${props.task.ext}` : props.task.file.name,
+)
+
+/** 网格切片的源大小按切片数分摊，避免每张切片重复计入整图体积 */
+const sourceBytes = computed(() => {
+  const grid = props.task.grid
+  return grid ? props.task.file.size / (grid.rows * grid.cols) : props.task.file.size
+})
+
+/** 网格切片展示切片对应的源图尺寸 */
+const sourceDims = computed(() => {
+  const task = props.task
+  if (!task.sourceWidth) return ''
+  const grid = task.grid
+  if (!grid) return `${task.sourceWidth}×${task.sourceHeight}`
+  return `${Math.round(task.sourceWidth / grid.cols)}×${Math.round(task.sourceHeight / grid.rows)}`
+})
+
 /** 测量文件名实际宽度，超过信息区 40% 时将进度条区域右移 */
 function measureBarLeft() {
   const info = infoRef.value
@@ -32,7 +52,7 @@ function measureBarLeft() {
   let textWidth = 0
   if (ctx) {
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-    textWidth = ctx.measureText(props.task.file.name).width
+    textWidth = ctx.measureText(displayName.value).width
   }
   barLeft.value =
     textWidth > infoWidth * 0.4 ? Math.min(textWidth + 16, Math.max(0, infoWidth - 200)) : 0
@@ -47,7 +67,7 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => resizeObserver?.disconnect())
-watch(() => props.task.file.name, measureBarLeft)
+watch(displayName, measureBarLeft)
 
 const emit = defineEmits<{
   (e: 'remove', id: string): void
@@ -88,7 +108,7 @@ const statusColor = computed(() => {
 
 const ratio = computed(() => {
   if (props.task.status !== 'done' || !props.task.resultBlob) return null
-  return compressionRatio(props.task.file.size, props.task.resultBlob.size)
+  return compressionRatio(sourceBytes.value, props.task.resultBlob.size)
 })
 
 const downloadName = computed(() => `${props.task.baseName}.${blobToExt(props.task.resultBlob)}`)
@@ -106,14 +126,14 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
       tabindex="0"
       class="relative h-20 w-20 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-gray-800"
       :title="task.status === 'done' ? t('task.previewResult') : t('task.previewOriginal')"
-      :aria-label="t('task.previewLabel', { name: task.file.name })"
+      :aria-label="t('task.previewLabel', { name: displayName })"
       @click="emit('preview', task)"
       @keydown.enter.prevent="emit('preview', task)"
       @keydown.space.prevent="emit('preview', task)"
     >
       <img
         :src="task.resultUrl ?? task.sourceUrl"
-        :alt="task.file.name"
+        :alt="displayName"
         class="h-full w-full object-cover transition duration-300 hover:scale-105"
         :class="{ 'opacity-0': !thumbLoaded || task.converting }"
         @load="thumbLoaded = true"
@@ -141,13 +161,13 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
         <p
           ref="nameRef"
           class="truncate pr-20 text-sm font-medium text-gray-900 dark:text-gray-100"
-          :title="task.file.name"
+          :title="displayName"
         >
-          {{ task.file.name }}
+          {{ displayName }}
         </p>
         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          <span v-if="task.sourceWidth"> {{ task.sourceWidth }}×{{ task.sourceHeight }} · </span>
-          {{ formatBytes(task.file.size) }}
+          <span v-if="task.sourceWidth"> {{ sourceDims }} · </span>
+          {{ formatBytes(sourceBytes) }}
           <template v-if="task.status === 'done' && task.resultBlob">
             <span class="mx-1.5">→</span>
             <span class="text-gray-700 dark:text-gray-200">

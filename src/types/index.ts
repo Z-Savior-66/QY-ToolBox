@@ -40,6 +40,60 @@ export type WatermarkPosition =
   | 'bottom-center-right'
   | 'bottom-right'
 
+/** GIF 合并设置 */
+export interface GifSettings {
+  /** 帧间隔（毫秒） */
+  delay: number
+  /** 输出宽度（px，0 表示原始最大宽度） */
+  width: number
+  /** 背景色（#rrggbb） */
+  background: string
+}
+
+/** 老照片修复参数 */
+export interface RestoreSettings {
+  /** 降噪 0~100 */
+  denoise: number
+  /** 锐化 0~100 */
+  sharpen: number
+  /** 白平衡（去色偏）0~100 */
+  whiteBalance: number
+  /** 亮度 0~200，100 原样 */
+  brightness: number
+  /** 对比度 0~200，100 原样 */
+  contrast: number
+  /** 饱和度 0~200，100 原样 */
+  saturation: number
+}
+
+/** 图片拼接设置 */
+export interface StitchSettings {
+  /** 拼接方向 */
+  direction: 'vertical' | 'horizontal'
+  /** 图片间距（px） */
+  gap: number
+  /** 背景色（#rrggbb） */
+  background: string
+}
+
+/** 本地抠图参数（按背景色去除相近像素） */
+export interface CutoutSettings {
+  /** 要去除的背景色（#rrggbb） */
+  color: string
+  /** 颜色容差 0~100 */
+  tolerance: number
+  /** 边缘平滑 0~100 */
+  feather: number
+}
+
+/** 九宫格切片信息 */
+export interface GridSlice {
+  row: number
+  col: number
+  rows: number
+  cols: number
+}
+
 /** 常用尺寸预设画框 */
 export interface PresetFrame {
   /** 预设 ID */
@@ -130,6 +184,10 @@ export interface ProcessSettings {
   color: ColorAdjustments
   /** 常用尺寸预设（常用尺寸工具使用） */
   preset: PresetFrame
+  /** 本地抠图参数（本地抠图工具使用） */
+  cutout: CutoutSettings
+  /** 老照片修复参数（图片修复工具使用） */
+  restore: RestoreSettings
 }
 
 /** 单个图片任务 */
@@ -168,6 +226,8 @@ export interface ImageTask {
   isHeic: boolean
   /** HEIC 是否正在转换为可解码格式 */
   converting: boolean
+  /** 九宫格切片信息（九宫格工具使用，普通任务为 null） */
+  grid: GridSlice | null
   /** 加入队列时间戳 */
   createdAt: number
 }

@@ -2,8 +2,13 @@ import Pica from 'pica'
 import type {
   ColorAdjustments,
   ConcreteFormat,
+  CutoutSettings,
+  GifSettings,
+  GridSlice,
   PresetFrame,
   ProcessSettings,
+  RestoreSettings,
+  StitchSettings,
   WatermarkPosition,
 } from '@/types'
 
@@ -33,6 +38,178 @@ export interface ProcessOptions {
   color?: ColorAdjustments | null
   /** 常用尺寸画框（为空按普通缩放处理） */
   frame?: PresetFrame | null
+  /** 九宫格切片（为空不切图） */
+  grid?: GridSlice | null
+  /** 本地抠图参数（为空不抠图） */
+  cutout?: CutoutSettings | null
+  /** 老照片修复参数（为空不修复） */
+  restore?: RestoreSettings | null
+}
+
+/** 老照片修复默认值（保持原样） */
+export const DEFAULT_RESTORE_SETTINGS: RestoreSettings = {
+  denoise: 0,
+  sharpen: 0,
+  whiteBalance: 0,
+  brightness: 100,
+  contrast: 100,
+  saturation: 100,
+}
+
+/** 是否与原图一致（无需修复） */
+export function isRestoreIdentity(restore: RestoreSettings): boolean {
+  return (
+    restore.denoise === 0 &&
+    restore.sharpen === 0 &&
+    restore.whiteBalance === 0 &&
+    restore.brightness === 100 &&
+    restore.contrast === 100 &&
+    restore.saturation === 100
+  )
+}
+
+/** 老照片修复：降噪 → 白平衡 → 锐化 → 亮度/对比度/饱和度 */
+export function applyRestore(
+  source: HTMLCanvasElement,
+  settings: RestoreSettings,
+): HTMLCanvasElement {
+  if (isRestoreIdentity(settings)) return source
+  const canvas = document.createElement('canvas')
+  canvas.width = source.width
+  canvas.height = source.height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return source
+  ctx.drawImage(source, 0, 0)
+
+  // 降噪：模糊层叠加在清晰图之上，避免边缘透明
+  if (settings.denoise > 0) {
+    const blurPx = Math.max(0.4, (settings.denoise / 100) * Math.max(1, canvas.width * 0.0015))
+    const temp = document.createElement('canvas')
+    temp.width = canvas.width
+    temp.height = canvas.height
+    const tctx = temp.getContext('2d')
+    if (tctx) {
+      tctx.filter = `blur(${blurPx}px)`
+      tctx.drawImage(canvas, 0, 0)
+      ctx.drawImage(temp, 0, 0)
+    }
+  }
+
+  // 白平衡 + 锐化（单次像素读写）
+  if (settings.whiteBalance > 0 || settings.sharpen > 0) {
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    const data = image.data
+
+    if (settings.whiteBalance > 0) {
+      let sumR = 0
+      let sumG = 0
+      let sumB = 0
+      let count = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 0) continue
+        sumR += data[i]
+        sumG += data[i + 1]
+        sumB += data[i + 2]
+        count++
+      }
+      if (count > 0) {
+        const meanR = sumR / count
+        const meanG = sumG / count
+        const meanB = sumB / count
+        const avg = (meanR + meanG + meanB) / 3
+        const strength = settings.whiteBalance / 100
+        const scale = (mean: number) => (mean > 0 ? 1 + (avg / mean - 1) * strength : 1)
+        const sr = scale(meanR)
+        const sg = scale(meanG)
+        const sb = scale(meanB)
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] *= sr
+          data[i + 1] *= sg
+          data[i + 2] *= sb
+        }
+      }
+    }
+
+    if (settings.sharpen > 0) {
+      const original = new Uint8ClampedArray(data)
+      const width = canvas.width
+      const height = canvas.height
+      const amount = (settings.sharpen / 100) * 0.6
+      for (let y = 0; y < height; y++) {
+        const row = y * width
+        const rowUp = Math.max(0, y - 1) * width
+        const rowDown = Math.min(height - 1, y + 1) * width
+        for (let x = 0; x < width; x++) {
+          const i = (row + x) * 4
+          const iL = (row + Math.max(0, x - 1)) * 4
+          const iR = (row + Math.min(width - 1, x + 1)) * 4
+          const iT = (rowUp + x) * 4
+          const iB = (rowDown + x) * 4
+          for (let c = 0; c < 3; c++) {
+            data[i + c] =
+              original[i + c] * (1 + 4 * amount) -
+              amount * (original[iL + c] + original[iR + c] + original[iT + c] + original[iB + c])
+          }
+        }
+      }
+    }
+    ctx.putImageData(image, 0, 0)
+  }
+
+  // 亮度/对比度/饱和度
+  const parts: string[] = []
+  if (settings.brightness !== 100) parts.push(`brightness(${settings.brightness}%)`)
+  if (settings.contrast !== 100) parts.push(`contrast(${settings.contrast}%)`)
+  if (settings.saturation !== 100) parts.push(`saturate(${settings.saturation}%)`)
+  if (parts.length) {
+    const temp = document.createElement('canvas')
+    temp.width = canvas.width
+    temp.height = canvas.height
+    const tctx = temp.getContext('2d')
+    if (tctx) {
+      tctx.filter = parts.join(' ')
+      tctx.drawImage(canvas, 0, 0)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(temp, 0, 0)
+    }
+  }
+
+  return canvas
+}
+
+/** 解析 #rrggbb 颜色 */
+function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!match) return null
+  const n = Number.parseInt(match[1], 16)
+  return { r: (n >> 16) & 0xff, g: (n >> 8) & 0xff, b: n & 0xff }
+}
+
+/** 本地抠图：按背景色与容差去除相近像素，并做软边过渡 */
+export function applyCutout(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  cutout: CutoutSettings,
+): void {
+  const target = hexToRgb(cutout.color)
+  if (!target) return
+  const image = ctx.getImageData(0, 0, width, height)
+  const data = image.data
+  const threshold = (cutout.tolerance / 100) * 255
+  const feather = (cutout.feather / 100) * 160
+  for (let i = 0; i < data.length; i += 4) {
+    const dr = data[i] - target.r
+    const dg = data[i + 1] - target.g
+    const db = data[i + 2] - target.b
+    const distance = Math.sqrt(dr * dr + dg * dg + db * db)
+    if (distance <= threshold) {
+      data[i + 3] = 0
+    } else if (feather > 0 && distance < threshold + feather) {
+      data[i + 3] = Math.round((data[i + 3] * (distance - threshold)) / feather)
+    }
+  }
+  ctx.putImageData(image, 0, 0)
 }
 
 /** 调色默认值（保持原样） */
@@ -784,6 +961,132 @@ export interface ProcessResult {
 }
 
 /** 处理一张图片：旋转 + 缩放（Pica）→ 导出 Blob，支持进度回调与取消 */
+/** 合并多张图片为动图 GIF（统一宽度，按帧间隔循环播放） */
+export async function encodeGifImages(
+  images: HTMLImageElement[],
+  options: GifSettings,
+): Promise<Blob> {
+  if (!images.length) throw new Error('没有可合并的图片')
+  const naturalWidth = Math.max(...images.map((img) => img.naturalWidth))
+  const targetWidth = Math.min(
+    1200,
+    Math.max(1, Math.round(options.width > 0 ? options.width : naturalWidth)),
+  )
+  const sizes = images.map((img) => ({
+    w: targetWidth,
+    h: Math.max(1, Math.round((img.naturalHeight * targetWidth) / img.naturalWidth)),
+  }))
+  const canvasHeight = Math.max(...sizes.map((s) => s.h))
+  const { GIFEncoder, quantize, applyPalette } = await import('gifenc')
+  const gif = GIFEncoder()
+  for (let i = 0; i < images.length; i++) {
+    const img = images[i]
+    const { w, h } = sizes[i]
+    const frame = document.createElement('canvas')
+    frame.width = targetWidth
+    frame.height = canvasHeight
+    const ctx = frame.getContext('2d', { willReadFrequently: true })
+    if (!ctx) throw new Error('无法创建 Canvas 上下文')
+    ctx.fillStyle = options.background
+    ctx.fillRect(0, 0, targetWidth, canvasHeight)
+
+    const source = document.createElement('canvas')
+    source.width = img.naturalWidth
+    source.height = img.naturalHeight
+    const sctx = source.getContext('2d')
+    if (sctx) {
+      sctx.drawImage(img, 0, 0)
+      const scaled = await resizeWithFallback(source, w, h)
+      ctx.drawImage(scaled, 0, Math.round((canvasHeight - h) / 2))
+    }
+
+    const imageData = ctx.getImageData(0, 0, targetWidth, canvasHeight)
+    const palette = quantize(imageData.data, 256)
+    const index = applyPalette(imageData.data, palette)
+    gif.writeFrame(index, targetWidth, canvasHeight, {
+      palette,
+      delay: Math.max(20, Math.round(options.delay)),
+    })
+  }
+  gif.finish()
+  return new Blob([gif.bytes()], { type: 'image/gif' })
+}
+
+/** 拼接多张图片为一张长图（垂直/水平），超限时等比缩小 */
+export async function stitchImages(
+  images: HTMLImageElement[],
+  options: StitchSettings,
+): Promise<{ blob: Blob; width: number; height: number }> {
+  if (!images.length) throw new Error('没有可拼接的图片')
+  const vertical = options.direction === 'vertical'
+  const baseGap = Math.max(0, Math.round(options.gap))
+  const target = vertical
+    ? Math.max(...images.map((img) => img.naturalWidth))
+    : Math.max(...images.map((img) => img.naturalHeight))
+
+  const measure = (size: number, gap: number) => {
+    const sizes = images.map((img) => {
+      if (vertical) {
+        return {
+          w: size,
+          h: Math.max(1, Math.round((img.naturalHeight * size) / img.naturalWidth)),
+        }
+      }
+      return {
+        w: Math.max(1, Math.round((img.naturalWidth * size) / img.naturalHeight)),
+        h: size,
+      }
+    })
+    const main =
+      sizes.reduce((sum, s) => sum + (vertical ? s.h : s.w), 0) +
+      gap * Math.max(0, images.length - 1)
+    return { sizes, width: vertical ? size : main, height: vertical ? main : size }
+  }
+
+  let layout = measure(target, baseGap)
+  const scale = Math.min(
+    1,
+    MAX_SIDE / layout.width,
+    MAX_SIDE / layout.height,
+    Math.sqrt(MAX_AREA / (layout.width * layout.height)),
+  )
+  if (scale < 1) {
+    layout = measure(Math.max(1, Math.floor(target * scale)), Math.round(baseGap * scale))
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = layout.width
+  canvas.height = layout.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('无法创建 Canvas 上下文')
+  ctx.fillStyle = options.background
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  const gap = scale < 1 ? Math.round(baseGap * scale) : baseGap
+  let offset = 0
+  for (let i = 0; i < images.length; i++) {
+    const img = images[i]
+    const { w, h } = layout.sizes[i]
+    const source = document.createElement('canvas')
+    source.width = img.naturalWidth
+    source.height = img.naturalHeight
+    const sctx = source.getContext('2d')
+    if (!sctx) continue
+    sctx.drawImage(img, 0, 0)
+    const scaled = await resizeWithFallback(source, w, h)
+    if (vertical) {
+      ctx.drawImage(scaled, 0, offset)
+      offset += h + gap
+    } else {
+      ctx.drawImage(scaled, offset, 0)
+      offset += w + gap
+    }
+  }
+
+  const blob = await canvasToBlob(canvas, 'image/png', 1)
+  return { blob, width: canvas.width, height: canvas.height }
+}
+
 /** 按预设画框输出：等比缩放后裁剪填充，或完整显示并留白居中 */
 async function renderPresetFrame(
   img: HTMLImageElement,
@@ -843,7 +1146,25 @@ export async function processImage(
     finalSize.width !== rotatedSize.width || finalSize.height !== rotatedSize.height
 
   let finalCanvas: HTMLCanvasElement
-  if (options?.frame) {
+  if (options?.grid) {
+    // 九宫格：按原图分辨率裁剪对应切片，不做旋转/缩放
+    report(30, 'stage.splitting')
+    checkCancelled(options)
+    const { row, col, rows, cols } = options.grid
+    const sx = Math.round((col * img.naturalWidth) / cols)
+    const ex = Math.round(((col + 1) * img.naturalWidth) / cols)
+    const sy = Math.round((row * img.naturalHeight) / rows)
+    const ey = Math.round(((row + 1) * img.naturalHeight) / rows)
+    const width = Math.max(1, ex - sx)
+    const height = Math.max(1, ey - sy)
+    finalCanvas = document.createElement('canvas')
+    finalCanvas.width = width
+    finalCanvas.height = height
+    const ctx = finalCanvas.getContext('2d')
+    if (!ctx) throw new Error('无法创建 Canvas 上下文')
+    ctx.drawImage(img, sx, sy, width, height, 0, 0, width, height)
+    report(85, 'stage.splitting')
+  } else if (options?.frame) {
     finalCanvas = await renderPresetFrame(img, settings.rotate, options.frame, options, report)
   } else if (needsResize) {
     // 先按旋转后的原尺寸绘制，再用 Pica 高质量重采样到目标尺寸
@@ -860,6 +1181,21 @@ export async function processImage(
     checkCancelled(options)
     finalCanvas = drawRotated(img, settings.rotate, finalSize)
     report(85, 'stage.drawing')
+  }
+
+  // 老照片修复（在缩放完成后、抠图与调色前）
+  if (options?.restore && !isRestoreIdentity(options.restore)) {
+    report(85, 'stage.restoring')
+    checkCancelled(options)
+    finalCanvas = applyRestore(finalCanvas, options.restore)
+  }
+
+  // 本地抠图（在缩放/切图完成后、调色与水印前）
+  if (options?.cutout) {
+    report(86, 'stage.cutout')
+    checkCancelled(options)
+    const ctx = finalCanvas.getContext('2d', { willReadFrequently: true })
+    if (ctx) applyCutout(ctx, finalCanvas.width, finalCanvas.height, options.cutout)
   }
 
   // 调色（在缩放完成后、水印与导出前）
