@@ -15,6 +15,7 @@ import {
   PanelLeftOpen,
   ArrowUp,
   ImagePlus,
+  Globe,
 } from 'lucide-vue-next'
 import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
@@ -23,11 +24,13 @@ import TaskList from '@/components/TaskList.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import { useTheme } from '@/composables/useTheme'
+import { useI18n } from '@/composables/useI18n'
 import { blobToExt } from '@/utils/format'
 import { splitIcoBySize } from '@/utils/image'
 import type { ImageTask, ProcessSettings } from '@/types'
 
 const { theme, toggleTheme } = useTheme()
+const { locale, t, toggleLocale } = useI18n()
 
 /** 侧边栏是否收起 */
 const sidebarCollapsed = ref(false)
@@ -67,12 +70,12 @@ onBeforeUnmount(() => {
 
 /** 侧边栏导航项（第一项为当前可用工具，其余为后续规划） */
 const navItems = [
-  { key: 'image', label: '图片处理', icon: Images, available: true },
-  { key: 'watermark', label: '文字/图片水印', icon: Stamp, available: false },
-  { key: 'color', label: '图片调色', icon: Palette, available: false },
-  { key: 'preset', label: '社交尺寸预设', icon: Ratio, available: false },
-  { key: 'grid', label: '九宫格切图', icon: Grid3x3, available: false },
-  { key: 'cutout', label: 'AI 本地抠图', icon: Wand2, available: false },
+  { key: 'image', labelKey: 'nav.image', icon: Images, available: true },
+  { key: 'watermark', labelKey: 'nav.watermark', icon: Stamp, available: false },
+  { key: 'color', labelKey: 'nav.color', icon: Palette, available: false },
+  { key: 'preset', labelKey: 'nav.preset', icon: Ratio, available: false },
+  { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3, available: false },
+  { key: 'cutout', labelKey: 'nav.cutout', icon: Wand2, available: false },
 ]
 
 /** 当前选中项与滑动高亮块位置 */
@@ -147,7 +150,10 @@ async function onFiles(files: FileList) {
   const skipped = await addFiles(files)
   if (skipped.length) {
     showToast(
-      `已跳过 ${skipped.length} 个不支持的文件：${skipped.slice(0, 3).join('、')}${skipped.length > 3 ? '…' : ''}`,
+      t('toast.skipped', {
+        n: skipped.length,
+        names: `${skipped.slice(0, 3).join('、')}${skipped.length > 3 ? '…' : ''}`,
+      }),
       'error',
     )
   }
@@ -221,7 +227,7 @@ async function onDownload(task: ImageTask) {
         const blob = await zip.generateAsync({ type: 'blob' })
         saveAs(blob, `${task.baseName}.zip`)
       } catch (err) {
-        showToast(`打包失败：${err instanceof Error ? err.message : '未知错误'}`, 'error')
+        showToast(t('toast.zipError', { msg: err instanceof Error ? err.message : '未知错误' }), 'error')
       } finally {
         isZipping.value = false
       }
@@ -289,9 +295,9 @@ async function onDownloadAll() {
     const blob = await zip.generateAsync({ type: 'blob' })
     const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     saveAs(blob, `qingyan-${timestamp}.zip`)
-    showToast(`已打包 ${doneTasks.length} 张图片`)
+    showToast(t('toast.zipped', { n: doneTasks.length }))
   } catch (err) {
-    showToast(`打包失败：${err instanceof Error ? err.message : '未知错误'}`, 'error')
+    showToast(t('toast.zipError', { msg: err instanceof Error ? err.message : '未知错误' }), 'error')
   } finally {
     isZipping.value = false
   }
@@ -308,16 +314,30 @@ onBeforeUnmount(() => {
   >
     <!-- 顶部标题栏（全宽，吸顶） -->
     <header class="sticky top-0 z-30 bg-gray-50 select-none dark:bg-gray-950">
-      <button
-        type="button"
-        class="absolute right-4 top-4 rounded-full border border-gray-200 bg-white p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-        :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
-        :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
-        @click="toggleTheme"
-      >
-        <Sun v-if="theme === 'dark'" :size="18" />
-        <Moon v-else :size="18" />
-      </button>
+      <div class="absolute right-4 top-4 flex items-center gap-2">
+        <button
+          type="button"
+          class="rounded-full border border-gray-200 bg-white p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          :title="theme === 'dark' ? t('theme.light') : t('theme.dark')"
+          :aria-label="theme === 'dark' ? t('theme.light') : t('theme.dark')"
+          @click="toggleTheme"
+        >
+          <Sun v-if="theme === 'dark'" :size="18" />
+          <Moon v-else :size="18" />
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          :title="t('lang.switch')"
+          :aria-label="t('lang.switch')"
+          @click="toggleLocale"
+        >
+          <Globe :size="16" />
+          <span class="w-5 text-center text-xs font-semibold">
+            {{ locale === 'zh' ? 'EN' : '中' }}
+          </span>
+        </button>
+      </div>
       <div class="mx-auto max-w-5xl px-4 py-4 text-center sm:px-6 lg:px-8">
         <h1
           class="font-brand bg-gradient-to-r from-indigo-600 to-slate-700 bg-clip-text text-5xl tracking-wide text-transparent sm:text-6xl dark:from-indigo-400 dark:to-slate-300"
@@ -325,7 +345,7 @@ onBeforeUnmount(() => {
           清砚工具箱
         </h1>
         <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
-          本地离线 · 隐私安全 — 所有图片处理均在本地处理，不上传服务器
+          {{ t('subtitle') }}
         </p>
       </div>
     </header>
@@ -344,8 +364,8 @@ onBeforeUnmount(() => {
           v-if="expandVisible"
           type="button"
           class="fixed left-3 top-3 z-40 hidden rounded-full border border-gray-200 bg-white p-2 text-gray-500 shadow-sm transition hover:bg-gray-200 hover:text-gray-700 lg:inline-flex dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-          title="展开侧边栏"
-          aria-label="展开侧边栏"
+          :title="t('nav.expand')"
+          :aria-label="t('nav.expand')"
           @click="expandSidebar"
         >
           <PanelLeftOpen :size="18" />
@@ -371,7 +391,7 @@ onBeforeUnmount(() => {
           <div class="flex flex-col p-3">
             <div class="relative flex items-center justify-center">
               <p class="text-sm font-medium tracking-wider text-gray-500 dark:text-gray-400">
-                导航栏
+                {{ t('nav.title') }}
               </p>
               <button
                 type="button"
@@ -404,16 +424,16 @@ onBeforeUnmount(() => {
                     ? 'text-indigo-700 dark:text-indigo-300'
                     : 'text-gray-500 dark:text-gray-400'
                 "
-                :title="tool.available ? undefined : `${tool.label}（即将上线）`"
+                :title="tool.available ? undefined : `${t(tool.labelKey)}（${t('nav.soon')}）`"
                 @click="selectTool(tool.key, $event)"
               >
                 <component :is="tool.icon" :size="18" />
-                <span class="flex-1 truncate">{{ tool.label }}</span>
+                <span class="flex-1 truncate">{{ t(tool.labelKey) }}</span>
                 <span
                   v-if="!tool.available"
                   class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600 dark:bg-gray-800 dark:text-gray-400"
                 >
-                  即将上线
+                  {{ t('nav.soon') }}
                 </span>
               </button>
             </nav>
@@ -468,7 +488,7 @@ onBeforeUnmount(() => {
             >
               <Images :size="40" class="mb-3 text-gray-300 dark:text-gray-600" />
               <p class="text-sm text-gray-500 dark:text-gray-400">
-                把图片拖到上方区域，或点击选择文件开始。
+                {{ t('empty') }}
               </p>
             </div>
           </Transition>
@@ -479,7 +499,7 @@ onBeforeUnmount(() => {
           <span
             class="font-brand bg-gradient-to-r from-indigo-600 to-slate-700 bg-clip-text text-base text-transparent dark:from-indigo-400 dark:to-slate-300"
           >
-            清砚工具箱 · 本地处理 · 不上传 · 无水印
+            {{ t('footer') }}
           </span>
         </footer>
       </div>
@@ -505,7 +525,9 @@ onBeforeUnmount(() => {
           class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-indigo-400 bg-white/90 px-12 py-8 shadow-xl dark:border-indigo-500 dark:bg-gray-900/90"
         >
           <ImagePlus :size="40" class="text-indigo-500 dark:text-indigo-400" />
-          <p class="text-sm font-medium text-indigo-600 dark:text-indigo-300">松开鼠标，导入图片</p>
+          <p class="text-sm font-medium text-indigo-600 dark:text-indigo-300">
+            {{ t('drag.hint') }}
+          </p>
         </div>
       </div>
     </Transition>
@@ -523,8 +545,8 @@ onBeforeUnmount(() => {
         v-if="showBackToTop"
         type="button"
         class="fixed bottom-6 right-6 z-40 rounded-full border border-gray-200 bg-white p-2.5 text-gray-500 shadow-lg transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-        title="返回顶部"
-        aria-label="返回顶部"
+        :title="t('backToTop')"
+        :aria-label="t('backToTop')"
         @click="backToTop"
       >
         <ArrowUp :size="18" />

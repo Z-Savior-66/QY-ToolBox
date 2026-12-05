@@ -4,11 +4,14 @@ import { ChevronDown } from 'lucide-vue-next'
 import NumberInput from '@/components/NumberInput.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { useSelectOpen } from '@/composables/useSelectOpen'
+import { useI18n } from '@/composables/useI18n'
 import { createDefaultSettings } from '@/composables/useTaskQueue'
 import type { ProcessSettings, OutputFormat, ResizeMode } from '@/types'
 
 /** 默认参数（输入框清空后恢复用） */
 const defaults = createDefaultSettings()
+
+const { t } = useI18n()
 
 const props = defineProps<{
   settings: ProcessSettings
@@ -90,13 +93,13 @@ const isQualityEnabled = computed(
 const losslessHint = computed(() => {
   switch (props.settings.format) {
     case 'image/png':
-      return 'PNG 为无损格式'
+      return 'settings.losslessPng'
     case 'image/bmp':
-      return 'BMP 为无损格式'
+      return 'settings.losslessBmp'
     case 'image/tiff':
-      return 'TIFF 为无损格式'
+      return 'settings.losslessTiff'
     case 'image/gif':
-      return 'GIF 为 256 色调色板格式'
+      return 'settings.losslessGif'
     default:
       return ''
   }
@@ -140,8 +143,8 @@ function toggleIcoSize(size: number) {
     class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
   >
     <div class="mb-4 flex flex-wrap items-baseline gap-2">
-      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">处理参数</h2>
-      <p class="text-xs text-gray-500 dark:text-gray-400">注：导出图片自动清除 EXIF 隐私信息</p>
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ t('settings.title') }}</h2>
+      <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('settings.note') }}</p>
     </div>
 
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -151,7 +154,7 @@ function toggleIcoSize(size: number) {
           for="format-select"
           class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
         >
-          输出格式
+          {{ t('settings.format') }}
         </label>
         <div class="relative">
           <select
@@ -162,7 +165,7 @@ function toggleIcoSize(size: number) {
             v-on="formatSelect.handlers"
             @change="update('format', ($event.target as HTMLSelectElement).value as OutputFormat)"
           >
-            <option value="original">保持原格式</option>
+            <option value="original">{{ t('settings.keepFormat') }}</option>
             <option value="image/jpeg">JPG</option>
             <option value="image/png">PNG</option>
             <option value="image/webp">WebP</option>
@@ -185,7 +188,7 @@ function toggleIcoSize(size: number) {
         <label
           class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
         >
-          <span>压缩质量</span>
+          <span>{{ t('settings.quality') }}</span>
           <span class="flex items-center">
             <input
               :value="qualityPercent"
@@ -216,7 +219,7 @@ function toggleIcoSize(size: number) {
             v-if="losslessHint"
             class="pointer-events-none absolute -top-6 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:bg-gray-100 dark:text-gray-900"
           >
-            {{ losslessHint }}
+            {{ t(losslessHint) }}
           </span>
         </div>
       </div>
@@ -224,7 +227,7 @@ function toggleIcoSize(size: number) {
       <!-- 旋转（-180° ~ 180° 滑块，度数可手动编辑） -->
       <div>
         <div class="mb-1.5 flex items-center justify-between">
-          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">旋转</label>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('settings.rotate') }}</label>
           <span class="flex items-center">
             <input
               :value="settings.rotate"
@@ -261,7 +264,7 @@ function toggleIcoSize(size: number) {
           for="resize-select"
           class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
         >
-          尺寸
+          {{ t('settings.size') }}
         </label>
         <div class="relative">
           <select
@@ -272,12 +275,12 @@ function toggleIcoSize(size: number) {
             v-on="resizeSelect.handlers"
             @change="update('resizeMode', ($event.target as HTMLSelectElement).value as ResizeMode)"
           >
-            <option value="original">保持原尺寸</option>
-            <option value="percent">按比例缩放</option>
-            <option value="maxSide">最长边限制</option>
-            <option value="dimensions">指定宽高</option>
-            <option value="width">指定宽度</option>
-            <option value="height">指定高度</option>
+            <option value="original">{{ t('settings.original') }}</option>
+            <option value="percent">{{ t('settings.percent') }}</option>
+            <option value="maxSide">{{ t('settings.maxSide') }}</option>
+            <option value="dimensions">{{ t('settings.dimensions') }}</option>
+            <option value="width">{{ t('settings.width') }}</option>
+            <option value="height">{{ t('settings.height') }}</option>
           </select>
           <ChevronDown
             :size="16"
@@ -290,7 +293,7 @@ function toggleIcoSize(size: number) {
       <!-- ICO 图标尺寸（多选，仅 ICO 格式显示，跨两列） -->
       <div v-if="settings.format === 'image/x-icon'" class="sm:col-span-2">
         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-          图标尺寸
+          {{ t('settings.icoSizes') }}
         </label>
         <div class="flex h-[38px] items-center gap-1.5">
           <button
@@ -302,10 +305,10 @@ function toggleIcoSize(size: number) {
                 ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
                 : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
             "
-            title="生成完整多尺寸 ICO"
+            :title="t('settings.icoFullTitle')"
             @click="toggleIcoFull"
           >
-            全尺寸
+            {{ t('settings.icoFull') }}
           </button>
           <button
             v-for="size in ICO_SIZE_OPTIONS"
@@ -331,7 +334,7 @@ function toggleIcoSize(size: number) {
         <label
           class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
         >
-          <span>缩放比例</span>
+          <span>{{ t('settings.scale') }}</span>
           <span class="flex items-center">
             <input
               :value="settings.percent"
@@ -366,7 +369,7 @@ function toggleIcoSize(size: number) {
           for="max-side"
           class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
         >
-          最长边
+          {{ t('settings.maxSideLabel') }}
         </label>
         <NumberInput
           id="max-side"
@@ -384,7 +387,7 @@ function toggleIcoSize(size: number) {
             for="target-width"
             class="whitespace-nowrap text-sm font-medium text-gray-700 dark:text-gray-300"
           >
-            目标宽度
+            {{ t('settings.targetWidth') }}
           </label>
           <div
             class="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300"
@@ -398,7 +401,7 @@ function toggleIcoSize(size: number) {
               class="cursor-pointer select-none"
               @click="!disabled && update('lockAspect', !settings.lockAspect)"
             >
-              锁定宽高比
+              {{ t('settings.lockAspect') }}
             </span>
           </div>
         </div>
@@ -418,7 +421,7 @@ function toggleIcoSize(size: number) {
             for="target-height"
             class="whitespace-nowrap text-sm font-medium text-gray-700 dark:text-gray-300"
           >
-            目标高度
+            {{ t('settings.targetHeight') }}
           </label>
           <div
             class="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300"
@@ -432,7 +435,7 @@ function toggleIcoSize(size: number) {
               class="cursor-pointer select-none"
               @click="!disabled && update('lockAspect', !settings.lockAspect)"
             >
-              锁定宽高比
+              {{ t('settings.lockAspect') }}
             </span>
           </div>
         </div>
@@ -453,7 +456,7 @@ function toggleIcoSize(size: number) {
               for="dim-width"
               class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
             >
-              目标宽度
+              {{ t('settings.targetWidth') }}
             </label>
             <NumberInput
               id="dim-width"
@@ -469,7 +472,7 @@ function toggleIcoSize(size: number) {
               for="dim-height"
               class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
             >
-              目标高度
+              {{ t('settings.targetHeight') }}
             </label>
             <NumberInput
               id="dim-height"
@@ -495,7 +498,7 @@ function toggleIcoSize(size: number) {
             class="cursor-pointer select-none"
             @click="!disabled && update('lockAspect', !settings.lockAspect)"
           >
-            锁定宽高比
+            {{ t('settings.lockAspect') }}
           </span>
         </div>
       </div>

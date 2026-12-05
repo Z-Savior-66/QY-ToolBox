@@ -2,6 +2,9 @@
 import { computed } from 'vue'
 import { Download, LoaderCircle } from 'lucide-vue-next'
 import type { QueueStats } from '@/types'
+import { useI18n } from '@/composables/useI18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   stats: QueueStats
@@ -28,17 +31,17 @@ const hasTasks = computed(() => props.stats.total > 0)
   >
     <!-- 统计 -->
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
-      <span>
-        共 <span class="font-medium text-gray-900 dark:text-gray-100">{{ stats.total }}</span> 张
+      <span class="font-medium text-gray-900 dark:text-gray-100">
+        {{ t('toolbar.total', { n: stats.total }) }}
       </span>
-      <span v-if="stats.done > 0">
-        已完成 <span class="font-medium text-green-600 dark:text-green-400">{{ stats.done }}</span>
+      <span v-if="stats.done > 0" class="font-medium text-green-600 dark:text-green-400">
+        {{ t('toolbar.done', { n: stats.done }) }}
       </span>
-      <span v-if="stats.pending > 0">
-        待处理 <span class="font-medium">{{ stats.pending }}</span>
+      <span v-if="stats.pending > 0" class="font-medium">
+        {{ t('toolbar.pending', { n: stats.pending }) }}
       </span>
-      <span v-if="stats.error > 0">
-        失败 <span class="font-medium text-red-600 dark:text-red-400">{{ stats.error }}</span>
+      <span v-if="stats.error > 0" class="font-medium text-red-600 dark:text-red-400">
+        {{ t('toolbar.error', { n: stats.error }) }}
       </span>
     </div>
 
@@ -51,7 +54,7 @@ const hasTasks = computed(() => props.stats.total > 0)
         :disabled="isRunning"
         @click="emit('clear')"
       >
-        清空
+        {{ t('toolbar.clear') }}
       </button>
 
       <button
@@ -63,7 +66,7 @@ const hasTasks = computed(() => props.stats.total > 0)
       >
         <LoaderCircle v-if="isZipping" :size="16" class="animate-spin" />
         <Download v-else :size="16" :stroke-width="2" />
-        {{ isZipping ? '打包中…' : '下载' }}
+        {{ isZipping ? t('toolbar.zipping') : t('toolbar.download') }}
       </button>
 
       <button
@@ -74,7 +77,7 @@ const hasTasks = computed(() => props.stats.total > 0)
         @click="emit('processAll')"
       >
         <LoaderCircle v-if="isRunning" :size="16" class="animate-spin" />
-        {{ isRunning ? '处理中…' : '开始处理' }}
+        {{ isRunning ? t('toolbar.processing') : t('toolbar.start') }}
       </button>
 
       <button
@@ -83,7 +86,7 @@ const hasTasks = computed(() => props.stats.total > 0)
         class="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-red-950/40"
         @click="emit('cancel')"
       >
-        取消
+        {{ t('toolbar.cancel') }}
       </button>
 
       <button
@@ -93,7 +96,7 @@ const hasTasks = computed(() => props.stats.total > 0)
         :disabled="isRunning"
         @click="emit('reprocessAll')"
       >
-        重新处理全部
+        {{ t('toolbar.reprocess') }}
       </button>
     </div>
   </div>

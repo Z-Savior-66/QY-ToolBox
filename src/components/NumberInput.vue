@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp } from 'lucide-vue-next'
+import { useI18n } from '@/composables/useI18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   id?: string
@@ -77,7 +80,7 @@ function stepBy(delta: number) {
         tabindex="-1"
         :disabled="disabled"
         class="flex flex-1 items-center justify-center px-1.5 text-gray-500 transition hover:bg-gray-200 hover:text-gray-600 disabled:opacity-50 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-        aria-label="增加"
+        :aria-label="t('number.increase')"
         @click="stepBy(1)"
       >
         <ChevronUp :size="14" />
@@ -87,7 +90,7 @@ function stepBy(delta: number) {
         tabindex="-1"
         :disabled="disabled"
         class="flex flex-1 items-center justify-center border-t border-gray-300 px-1.5 text-gray-500 transition hover:bg-gray-200 hover:text-gray-600 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-        aria-label="减少"
+        :aria-label="t('number.decrease')"
         @click="stepBy(-1)"
       >
         <ChevronDown :size="14" />

@@ -184,7 +184,7 @@ export function useTaskQueue() {
           })
           .catch(() => {
             task.status = 'error'
-            task.error = 'HEIC 转换失败，可能文件已损坏'
+            task.error = 'task.errorHeic'
           })
           .finally(() => {
             task.converting = false
@@ -198,7 +198,7 @@ export function useTaskQueue() {
           })
           .catch(() => {
             task.status = 'error'
-            task.error = '图片解码失败，可能文件已损坏'
+            task.error = 'task.errorDecode'
           })
       }
     }
@@ -249,7 +249,7 @@ export function useTaskQueue() {
     task.error = null
     task.status = 'processing'
     task.progress = 0
-    task.stage = '解码中'
+    task.stage = 'stage.decoding'
     try {
       const img = await decodeImage(task.sourceUrl)
       if (task.sourceWidth === 0) {
@@ -289,7 +289,7 @@ export function useTaskQueue() {
         throw err
       }
       task.status = 'error'
-      task.error = err instanceof Error ? err.message : '处理失败'
+      task.error = err instanceof Error ? err.message : 'task.errorProcess'
       task.progress = 0
       task.stage = ''
     }

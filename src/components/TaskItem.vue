@@ -3,6 +3,9 @@ import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Download, LoaderCircle, Trash2 } from 'lucide-vue-next'
 import type { ImageTask } from '@/types'
 import { blobToExt, blobToLabel, compressionRatio, formatBytes } from '@/utils/format'
+import { useI18n } from '@/composables/useI18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   task: ImageTask
@@ -54,16 +57,16 @@ const emit = defineEmits<{
 }>()
 
 const statusText = computed(() => {
-  if (props.task.converting) return '转换中'
+  if (props.task.converting) return t('task.converting')
   switch (props.task.status) {
     case 'pending':
-      return '待处理'
+      return t('task.pending')
     case 'processing':
-      return '处理中…'
+      return t('task.processing')
     case 'done':
-      return '已完成'
+      return t('task.done')
     case 'error':
-      return '失败'
+      return t('task.error')
   }
 })
 
@@ -102,8 +105,8 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
       role="button"
       tabindex="0"
       class="relative h-20 w-20 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-gray-800"
-      :title="task.status === 'done' ? '预览处理后图片' : '预览原图'"
-      :aria-label="`预览 ${task.file.name}`"
+      :title="task.status === 'done' ? t('task.previewResult') : t('task.previewOriginal')"
+      :aria-label="t('task.previewLabel', { name: task.file.name })"
       @click="emit('preview', task)"
       @keydown.enter.prevent="emit('preview', task)"
       @keydown.space.prevent="emit('preview', task)"
@@ -165,7 +168,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
           </template>
         </p>
         <p v-if="task.status === 'error'" class="mt-1 text-xs text-red-600 dark:text-red-400">
-          {{ task.error }}
+          {{ task.error?.startsWith('task.error') ? t(task.error) : task.error }}
         </p>
       </div>
 
@@ -183,7 +186,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
             ></div>
           </div>
           <span class="ml-2 shrink-0 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
-            {{ task.stage }} {{ task.progress }}%
+            {{ t(task.stage) }} {{ task.progress }}%
           </span>
         </div>
       </div>
@@ -198,7 +201,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
           @click="emit('download', task)"
         >
           <Download :size="14" :stroke-width="2" />
-          下载 {{ resultFormatLabel }}
+          {{ t('task.download', { format: resultFormatLabel }) }}
         </button>
         <button
           v-if="task.status === 'error' || task.status === 'done'"
@@ -207,7 +210,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
           :disabled="disabled"
           @click="emit('retry', task.id)"
         >
-          {{ task.status === 'error' ? '重试' : '重新处理' }}
+          {{ task.status === 'error' ? t('task.retry') : t('task.reprocess') }}
         </button>
         <div class="ml-auto flex min-w-0 items-center gap-2">
           <span
@@ -223,7 +226,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
             @click="emit('remove', task.id)"
           >
             <Trash2 :size="14" />
-            删除
+            {{ t('task.delete') }}
           </button>
         </div>
       </div>

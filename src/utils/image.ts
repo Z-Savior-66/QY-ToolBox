@@ -450,7 +450,7 @@ export async function processImage(
   const report = (percent: number, stage: string) => options?.onProgress?.(percent, stage)
 
   checkCancelled(options)
-  report(5, '准备中')
+  report(5, 'stage.preparing')
 
   const rotatedSize = getRotatedSize(img.naturalWidth, img.naturalHeight, settings.rotate)
   const scaled = getScaledSize(rotatedSize.width, rotatedSize.height, settings)
@@ -461,23 +461,23 @@ export async function processImage(
   let finalCanvas: HTMLCanvasElement
   if (needsResize) {
     // 先按旋转后的原尺寸绘制，再用 Pica 高质量重采样到目标尺寸
-    report(15, '绘制中')
+    report(15, 'stage.drawing')
     checkCancelled(options)
     const rotatedOnly = drawRotated(img, settings.rotate, rotatedSize)
 
-    report(35, '缩放中')
+    report(35, 'stage.resizing')
     checkCancelled(options)
     finalCanvas = await resizeWithFallback(rotatedOnly, finalSize.width, finalSize.height)
-    report(85, '缩放完成')
+    report(85, 'stage.resizing')
   } else {
-    report(30, '绘制中')
+    report(30, 'stage.drawing')
     checkCancelled(options)
     finalCanvas = drawRotated(img, settings.rotate, finalSize)
-    report(85, '绘制完成')
+    report(85, 'stage.drawing')
   }
 
   checkCancelled(options)
-  report(90, '导出中')
+  report(90, 'stage.exporting')
   // ICO 编码尺寸：全尺寸开关优先，否则用勾选的具体尺寸
   const icoSizes = settings.icoFull
     ? ICO_SIZES
@@ -485,7 +485,7 @@ export async function processImage(
       ? settings.icoSizes
       : ICO_SIZES
   const blob = await exportCanvas(finalCanvas, settings.format, settings.quality, icoSizes)
-  report(100, '完成')
+  report(100, 'stage.done')
 
   return { blob, width: finalCanvas.width, height: finalCanvas.height }
 }

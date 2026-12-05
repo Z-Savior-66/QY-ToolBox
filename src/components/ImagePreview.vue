@@ -2,6 +2,9 @@
 import { computed, onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import { X, ChevronsLeftRight } from 'lucide-vue-next'
 import type { ImageTask } from '@/types'
+import { useI18n } from '@/composables/useI18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   /** 为 null 时关闭（保留组件以播放关闭动画） */
@@ -88,7 +91,7 @@ watch(
         v-if="task"
         role="dialog"
         aria-modal="true"
-        aria-label="图片预览"
+        :aria-label="t('preview.dialog')"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
         @click.self="emit('close')"
         @keydown.tab.prevent="closeBtnRef?.focus()"
@@ -97,7 +100,7 @@ watch(
           ref="closeBtnRef"
           type="button"
           class="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
-          aria-label="关闭预览"
+          :aria-label="t('preview.close')"
           @click="emit('close')"
         >
           <X :size="20" />
@@ -117,7 +120,7 @@ watch(
           >
             <img
               :src="task.sourceUrl"
-              :alt="`${task.file.name} 原图`"
+              :alt="`${task.file.name} ${t('preview.before')}`"
               class="pointer-events-none absolute inset-0 h-full w-full object-contain"
               draggable="false"
             />
@@ -127,7 +130,7 @@ watch(
             >
               <img
                 :src="task.resultUrl!"
-                :alt="`${task.file.name} 处理后`"
+                :alt="`${task.file.name} ${t('preview.after')}`"
                 class="pointer-events-none absolute inset-0 h-full w-full object-contain"
                 draggable="false"
               />
@@ -145,10 +148,10 @@ watch(
 
             <!-- 标签 -->
             <span class="absolute left-2 top-2 rounded bg-black/50 px-2 py-0.5 text-xs text-white">
-              原图
+              {{ t('preview.before') }}
             </span>
             <span class="absolute right-2 top-2 rounded bg-black/50 px-2 py-0.5 text-xs text-white">
-              处理后
+              {{ t('preview.after') }}
             </span>
           </div>
 
@@ -168,7 +171,7 @@ watch(
             <template v-else-if="task.sourceWidth">
               · {{ task.sourceWidth }}×{{ task.sourceHeight }}
             </template>
-            <template v-if="isCompare"> · 拖动分界线对比</template>
+            <template v-if="isCompare"> · {{ t('preview.hint') }}</template>
           </figcaption>
         </figure>
       </div>
