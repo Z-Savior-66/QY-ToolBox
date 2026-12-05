@@ -12,7 +12,7 @@ import {
   formatAudioTime,
   getAudioContext,
 } from '@/utils/audio'
-import { processDenoise } from '@/utils/audioEffects'
+import { processDenoise, processRnnoiseDenoise } from '@/utils/audioEffects'
 import {
   AUDIO_FORMAT_META,
   convertAudio,
@@ -32,6 +32,8 @@ const isExporting = ref(false)
 const isPlaying = ref(false)
 /** 降噪强度（0~100） */
 const strength = ref(50)
+/** 降噪引擎：RNNoise 更适合人声，频谱降噪适合音乐/环境噪声 */
+const engine = ref<'rnnoise' | 'spectral'>('spectral')
 const volume = ref(20)
 const format = ref<AudioOutputFormat>('mp3')
 const bitrate = ref(192)
@@ -60,6 +62,13 @@ const bitrateOptions = computed(() => [
   { value: 192, label: '192 kbps' },
   { value: 320, label: '320 kbps' },
 ])
+const engineOptions = computed(() => [
+  { value: 'rnnoise', label: t('audio.engineRnnoise') },
+  { value: 'spectral', label: t('audio.engineSpectral') },
+])
+const engineHint = computed(() =>
+  engine.value === 'rnnoise' ? t('audio.rnnoiseHint') : t('audio.denoiseHint'),
+)
 
 async function load(input: File) {
   stop()
@@ -89,14 +98,21 @@ function draw() {
 async function ensureProcessed(): Promise<AudioBuffer | null> {
   const buf = buffer.value
   if (!buf) return null
-  const key = String(strength.value)
+  const key = `${engine.value}:${strength.value}`
   if (processed.value && processedKey === key) return processed.value
   isProcessing.value = true
+  errorText.value = ''
   try {
-    const result = await processDenoise(buf, strength.value)
+    const result =
+      engine.value === 'rnnoise'
+        ? await processRnnoiseDenoise(buf, strength.value)
+        : await processDenoise(buf, strength.value)
     processed.value = markRaw(result)
     processedKey = key
     return processed.value
+  } catch {
+    errorText.value = t('audio.denoiseError')
+    return null
   } finally {
     isProcessing.value = false
   }
@@ -229,6 +245,10 @@ function onFormatChange(value: string | number) {
   format.value = value as AudioOutputFormat
 }
 
+function onEngineChange(value: string | number) {
+  engine.value = value as 'rnnoise' | 'spectral'
+}
+
 function onBitrateChange(value: string | number) {
   bitrate.value = Number(value)
 }
@@ -252,7 +272,7 @@ async function exportAudio() {
   }
 }
 
-watch(strength, () => {
+watch([strength, engine], () => {
   stop()
   processed.value = null
   processedKey = ''
@@ -305,6 +325,27 @@ onBeforeUnmount(() => {
         ></div>
       </div>
 
+      <div class="mt-4 flex flex-wrap items-end gap-4">
+        <div class="w-56">
+          <label
+            for="denoise-engine"
+            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            {{ t('audio.denoiseEngine') }}
+          </label>
+          <SelectField
+            id="denoise-engine"
+            :model-value="engine"
+            :options="engineOptions"
+            :disabled="isExporting || isProcessing"
+            @update:model-value="onEngineChange"
+          />
+        </div>
+        <p class="max-w-xl flex-1 pb-1.5 text-xs text-gray-500 dark:text-gray-400">
+          {{ engineHint }}
+        </p>
+      </div>
+
       <div class="mt-4">
         <label
           class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
@@ -337,7 +378,7 @@ onBeforeUnmount(() => {
           class="w-full accent-blue-600 disabled:opacity-50"
           @input="onStrengthSlider"
         />
-        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('audio.denoiseHint') }}</p>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('audio.strengthHint') }}</p>
       </div>
 
       <div class="mt-4 flex flex-wrap items-center gap-3">

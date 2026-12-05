@@ -271,12 +271,6 @@ onMounted(() => {
           ></div>
         </div>
 
-        <p
-          v-if="aiFaceState.status === 'ready' && aiFaceState.provider === 'wasm'"
-          class="mt-1.5 text-xs text-amber-600 dark:text-amber-400"
-        >
-          {{ t('restore.aiSlow') }}
-        </p>
         <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
           {{ t('restore.aiPreviewHint') }}
         </p>

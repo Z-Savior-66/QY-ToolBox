@@ -37,6 +37,8 @@ const format = ref<AudioOutputFormat>('mp3')
 const bitrate = ref(192)
 /** 试听音量（仅影响试听） */
 const volume = ref(20)
+/** 相邻音频交叉淡化时长（秒） */
+const crossfade = ref(0)
 const playProgress = ref(0)
 let source: AudioBufferSourceNode | null = null
 let gainNode: GainNode | null = null
@@ -59,9 +61,31 @@ const bitrateOptions = computed(() => [
   { value: 320, label: '320 kbps' },
 ])
 
+/** 每个衔接点的实际交叉时长，不超过相邻音频的一半 */
+const crossfadeOverlaps = computed(() => {
+  if (items.value.length < 2 || crossfade.value <= 0) return []
+  return items.value.slice(0, -1).map((item, index) => {
+    const next = items.value[index + 1]
+    return Math.min(crossfade.value, item.duration / 2, next.duration / 2)
+  })
+})
+
 const totalDuration = computed(() =>
-  items.value.reduce((sum, item) => sum + item.duration, 0),
+  Math.max(
+    0,
+    items.value.reduce((sum, item) => sum + item.duration, 0) -
+      crossfadeOverlaps.value.reduce((sum, overlap) => sum + overlap, 0),
+  ),
 )
+
+function setCrossfade(value: number) {
+  if (!Number.isFinite(value)) return
+  crossfade.value = Math.max(0, Math.min(3, Math.round(value * 10) / 10))
+}
+
+function onCrossfadeInput(e: Event) {
+  setCrossfade(Number((e.target as HTMLInputElement).value))
+}
 
 function stopSource() {
   cancelAnimationFrame(rafId)
@@ -112,7 +136,12 @@ async function startPlayback(offset: number) {
   const total = totalDuration.value
   if (total <= 0) return
   const from = Math.max(0, Math.min(offset, total - 0.02))
-  if (!mergedCache) mergedCache = mergeAudioBuffers(items.value.map((item) => item.buffer))
+  if (!mergedCache) {
+    mergedCache = mergeAudioBuffers(
+      items.value.map((item) => item.buffer),
+      crossfade.value,
+    )
+  }
   stopSource()
   const ctx = getAudioContext()
   if (ctx.state === 'suspended') await ctx.resume()
@@ -219,6 +248,8 @@ watch(volume, (value) => {
   if (gainNode) gainNode.gain.value = value / 100
 })
 
+watch(crossfade, invalidate)
+
 function onFormatChange(value: string | number) {
   format.value = value as AudioOutputFormat
 }
@@ -233,7 +264,10 @@ async function exportMerge() {
   stop()
   errorText.value = ''
   try {
-    const merged = mergeAudioBuffers(items.value.map((item) => item.buffer))
+    const merged = mergeAudioBuffers(
+      items.value.map((item) => item.buffer),
+      crossfade.value,
+    )
     const wav = encodeWav(merged)
     const blob = await convertAudio(wav, { format: format.value, bitrate: bitrate.value })
     saveAs(blob, `合并音频.${AUDIO_FORMAT_META[format.value].extension}`)
@@ -324,6 +358,43 @@ onBeforeUnmount(stop)
             </button>
           </div>
         </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-end gap-4">
+        <div class="w-56">
+          <label
+            class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            <span>{{ t('audio.crossfade') }}</span>
+            <span class="flex items-center">
+              <input
+                :value="crossfade"
+                type="number"
+                min="0"
+                max="3"
+                step="0.1"
+                :disabled="isExporting"
+                class="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+                @focus="($event.target as HTMLInputElement).select()"
+                @input="onCrossfadeInput"
+              />
+              <span class="text-xs text-gray-500 dark:text-gray-400">s</span>
+            </span>
+          </label>
+          <input
+            :value="crossfade"
+            type="range"
+            min="0"
+            max="3"
+            step="0.1"
+            :disabled="isExporting"
+            class="w-full accent-blue-600 disabled:opacity-50"
+            @input="onCrossfadeInput"
+          />
+        </div>
+        <p class="max-w-lg flex-1 pb-1.5 text-xs text-gray-500 dark:text-gray-400">
+          {{ t('audio.crossfadeHint') }}
+        </p>
       </div>
 
       <div class="mt-5 flex flex-wrap items-center gap-3">

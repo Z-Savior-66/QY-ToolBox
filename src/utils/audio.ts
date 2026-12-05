@@ -26,21 +26,59 @@ export function applyGain(buffer: AudioBuffer, gain: number): void {
   }
 }
 
-/** 合并多个音频缓冲区（按顺序拼接，声道数取最大值） */
-export function mergeAudioBuffers(buffers: AudioBuffer[]): AudioBuffer {
+/**
+ * 合并多个音频缓冲区（按顺序拼接，声道数取最大值）。
+ * crossfadeSeconds > 0 时，相邻音频使用等功率交叉淡化。
+ */
+export function mergeAudioBuffers(buffers: AudioBuffer[], crossfadeSeconds = 0): AudioBuffer {
   if (!buffers.length) throw new Error('没有可合并的音频')
   const sampleRate = buffers[0].sampleRate
   const channels = Math.max(1, ...buffers.map((b) => b.numberOfChannels))
-  const length = Math.max(1, buffers.reduce((sum, b) => sum + b.length, 0))
+  const fadeSamples = Math.max(0, Math.round(crossfadeSeconds * sampleRate))
+  const overlaps = buffers.slice(0, -1).map((buffer, index) => {
+    const next = buffers[index + 1]
+    return Math.min(fadeSamples, Math.floor(buffer.length / 2), Math.floor(next.length / 2))
+  })
+  const length = Math.max(
+    1,
+    buffers.reduce((sum, b) => sum + b.length, 0) -
+      overlaps.reduce((sum, overlap) => sum + overlap, 0),
+  )
   const result = getAudioContext().createBuffer(channels, length, sampleRate)
+
+  const starts: number[] = []
   let offset = 0
-  for (const buffer of buffers) {
+  for (let i = 0; i < buffers.length; i++) {
+    starts.push(offset)
+    const buffer = buffers[i]
     for (let c = 0; c < channels; c++) {
       const source = buffer.getChannelData(Math.min(c, buffer.numberOfChannels - 1))
       result.copyToChannel(source, c, offset)
     }
-    offset += buffer.length
+    offset += buffer.length - (overlaps[i] ?? 0)
   }
+
+  // 交叉区重新按等功率曲线混合
+  for (let i = 0; i < overlaps.length; i++) {
+    const overlap = overlaps[i]
+    if (overlap <= 0) continue
+    const left = buffers[i]
+    const right = buffers[i + 1]
+    const start = starts[i] + left.length - overlap
+    for (let c = 0; c < channels; c++) {
+      const leftData = left.getChannelData(Math.min(c, left.numberOfChannels - 1))
+      const rightData = right.getChannelData(Math.min(c, right.numberOfChannels - 1))
+      const output = result.getChannelData(c)
+      for (let k = 0; k < overlap; k++) {
+        const t = (k + 0.5) / overlap
+        const leftGain = Math.cos((t * Math.PI) / 2)
+        const rightGain = Math.sin((t * Math.PI) / 2)
+        output[start + k] =
+          leftData[left.length - overlap + k] * leftGain + rightData[k] * rightGain
+      }
+    }
+  }
+
   return result
 }
 

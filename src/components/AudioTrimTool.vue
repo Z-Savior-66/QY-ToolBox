@@ -5,7 +5,13 @@ import { Pause, Play } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
-import { decodeAudioFile, drawWaveform, formatAudioTime, getAudioContext } from '@/utils/audio'
+import {
+  decodeAudioFile,
+  drawWaveform,
+  encodeWav,
+  formatAudioTime,
+  getAudioContext,
+} from '@/utils/audio'
 import {
   AUDIO_FORMAT_META,
   convertAudio,
@@ -23,6 +29,9 @@ const isExporting = ref(false)
 const isPlaying = ref(false)
 const start = ref(0)
 const end = ref(0)
+/** 淡入/淡出时长（秒） */
+const fadeIn = ref(0)
+const fadeOut = ref(0)
 /** 试听音量（0 = 静音，100 = 原始音量） */
 const volume = ref(20)
 const format = ref<AudioOutputFormat>('wav')
@@ -31,6 +40,7 @@ const bitrate = ref(192)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let source: AudioBufferSourceNode | null = null
 let gainNode: GainNode | null = null
+let fadeNode: GainNode | null = null
 
 const duration = computed(() => buffer.value?.duration ?? 0)
 /** 试听进度（相对裁剪区间起点，秒） */
@@ -131,6 +141,24 @@ function selectAll() {
   end.value = duration.value
 }
 
+function setFadeIn(value: number) {
+  if (!Number.isFinite(value)) return
+  fadeIn.value = Math.max(0, Math.min(5, value))
+}
+
+function setFadeOut(value: number) {
+  if (!Number.isFinite(value)) return
+  fadeOut.value = Math.max(0, Math.min(5, value))
+}
+
+function onFadeInInput(e: Event) {
+  setFadeIn(Number((e.target as HTMLInputElement).value))
+}
+
+function onFadeOutInput(e: Event) {
+  setFadeOut(Number((e.target as HTMLInputElement).value))
+}
+
 function stopSource() {
   cancelAnimationFrame(rafId)
   rafId = 0
@@ -143,6 +171,10 @@ function stopSource() {
     }
     source.disconnect()
     source = null
+  }
+  if (fadeNode) {
+    fadeNode.disconnect()
+    fadeNode = null
   }
   if (gainNode) {
     gainNode.disconnect()
@@ -180,11 +212,41 @@ async function startPlayback(offset: number) {
   if (ctx.state === 'suspended') await ctx.resume()
   const src = ctx.createBufferSource()
   src.buffer = buf
+  const fade = ctx.createGain()
   const gain = ctx.createGain()
   gain.gain.value = volume.value / 100
-  src.connect(gain)
+  src.connect(fade)
+  fade.connect(gain)
   gain.connect(ctx.destination)
+  fadeNode = fade
   gainNode = gain
+
+  const fadeInDuration = Math.min(fadeIn.value, total / 2)
+  const fadeOutDuration = Math.min(fadeOut.value, total / 2)
+  const now = ctx.currentTime
+  const envelope = (position: number) => {
+    let value = 1
+    if (fadeInDuration > 0 && position < fadeInDuration) {
+      value = Math.min(value, Math.max(0, position / fadeInDuration))
+    }
+    if (fadeOutDuration > 0 && position > total - fadeOutDuration) {
+      value = Math.min(value, Math.max(0, (total - position) / fadeOutDuration))
+    }
+    return value
+  }
+
+  fade.gain.setValueAtTime(envelope(from), now)
+  if (fadeInDuration > 0 && from < fadeInDuration) {
+    fade.gain.linearRampToValueAtTime(1, now + (fadeInDuration - from))
+  }
+  if (fadeOutDuration > 0) {
+    const fadeOutStart = total - fadeOutDuration
+    if (from < fadeOutStart) {
+      fade.gain.setValueAtTime(1, now + (fadeOutStart - from))
+    }
+    fade.gain.linearRampToValueAtTime(0, now + (total - from))
+  }
+
   src.onended = () => {
     if (source !== src) return
     playProgress.value = 0
@@ -234,12 +296,52 @@ watch(volume, (value) => {
   if (gainNode) gainNode.gain.value = value / 100
 })
 
+watch([fadeIn, fadeOut], () => {
+  if (isPlaying.value) void startPlayback(playProgress.value)
+})
+
 function onFormatChange(value: string | number) {
   format.value = value as AudioOutputFormat
 }
 
 function onBitrateChange(value: string | number) {
   bitrate.value = Number(value)
+}
+
+/** 截取裁剪区间并应用淡入淡出，返回新的 AudioBuffer */
+function renderTrimmedBuffer(): AudioBuffer | null {
+  const buf = buffer.value
+  if (!buf) return null
+  const sampleRate = buf.sampleRate
+  const startSample = Math.max(0, Math.floor(start.value * sampleRate))
+  const endSample = Math.min(buf.length, Math.ceil(end.value * sampleRate))
+  const length = Math.max(1, endSample - startSample)
+  const ctx = getAudioContext()
+  const output = ctx.createBuffer(buf.numberOfChannels, length, sampleRate)
+  const fadeInSamples = Math.min(
+    Math.round(fadeIn.value * sampleRate),
+    Math.floor(length / 2),
+  )
+  const fadeOutSamples = Math.min(
+    Math.round(fadeOut.value * sampleRate),
+    Math.floor(length / 2),
+  )
+
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const sourceData = buf.getChannelData(c)
+    const target = output.getChannelData(c)
+    for (let i = 0; i < length; i++) {
+      let gain = 1
+      if (fadeInSamples > 0 && i < fadeInSamples) {
+        gain = Math.min(gain, i / fadeInSamples)
+      }
+      if (fadeOutSamples > 0 && i >= length - fadeOutSamples) {
+        gain = Math.min(gain, (length - i) / fadeOutSamples)
+      }
+      target[i] = sourceData[startSample + i] * gain
+    }
+  }
+  return output
 }
 
 async function exportTrim() {
@@ -250,11 +352,21 @@ async function exportTrim() {
   errorText.value = ''
   try {
     // 音量仅作用于试听，导出保持原音量
-    const blob = await convertAudio(input, {
-      format: format.value,
-      bitrate: bitrate.value,
-      trim: { start: start.value, end: end.value },
-    })
+    let blob: Blob
+    if (fadeIn.value > 0 || fadeOut.value > 0) {
+      const rendered = renderTrimmedBuffer()
+      if (!rendered) throw new Error('裁剪失败')
+      blob = await convertAudio(encodeWav(rendered), {
+        format: format.value,
+        bitrate: bitrate.value,
+      })
+    } else {
+      blob = await convertAudio(input, {
+        format: format.value,
+        bitrate: bitrate.value,
+        trim: { start: start.value, end: end.value },
+      })
+    }
     const name = getBaseName(input.name)
     saveAs(blob, `${name}-裁剪.${AUDIO_FORMAT_META[format.value].extension}`)
   } catch {
@@ -378,6 +490,73 @@ onBeforeUnmount(() => {
           />
         </div>
       </div>
+
+      <div class="mt-4 grid gap-5 sm:grid-cols-2">
+        <div>
+          <label
+            class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            <span>{{ t('audio.fadeIn') }}</span>
+            <span class="flex items-center">
+              <input
+                :value="fadeIn"
+                type="number"
+                min="0"
+                max="5"
+                step="0.1"
+                :disabled="isExporting"
+                class="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+                @focus="($event.target as HTMLInputElement).select()"
+                @input="onFadeInInput"
+              />
+              <span class="text-xs text-gray-500 dark:text-gray-400">s</span>
+            </span>
+          </label>
+          <input
+            :value="fadeIn"
+            type="range"
+            min="0"
+            max="5"
+            step="0.1"
+            :disabled="isExporting"
+            class="w-full accent-blue-600 disabled:opacity-50"
+            @input="onFadeInInput"
+          />
+        </div>
+
+        <div>
+          <label
+            class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            <span>{{ t('audio.fadeOut') }}</span>
+            <span class="flex items-center">
+              <input
+                :value="fadeOut"
+                type="number"
+                min="0"
+                max="5"
+                step="0.1"
+                :disabled="isExporting"
+                class="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+                @focus="($event.target as HTMLInputElement).select()"
+                @input="onFadeOutInput"
+              />
+              <span class="text-xs text-gray-500 dark:text-gray-400">s</span>
+            </span>
+          </label>
+          <input
+            :value="fadeOut"
+            type="range"
+            min="0"
+            max="5"
+            step="0.1"
+            :disabled="isExporting"
+            class="w-full accent-blue-600 disabled:opacity-50"
+            @input="onFadeOutInput"
+          />
+        </div>
+      </div>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('audio.fadeHint') }}</p>
 
       <div class="mt-4 flex flex-wrap items-center gap-3">
         <button

@@ -838,7 +838,12 @@ onBeforeUnmount(() => {
             v-else-if="activeTool === 'color'"
             class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
           >
-            <ColorSettings :settings="settings" :disabled="isRunning" @update="onUpdateColor" />
+            <ColorSettings
+              :settings="settings"
+              :disabled="isRunning"
+              :image-url="colorPreviewUrl"
+              @update="onUpdateColor"
+            />
             <ColorPreview :color="settings.color" :image-url="colorPreviewUrl" />
           </div>
           <div

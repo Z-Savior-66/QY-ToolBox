@@ -197,6 +197,23 @@ function onBitrateChange(value: string | number) {
   bitrate.value = Number(value)
 }
 
+/** 峰值标准化：把最大音量调整到约 -1 dBFS */
+function normalizeVolume() {
+  const buf = buffer.value
+  if (!buf) return
+  let peak = 0
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const data = buf.getChannelData(c)
+    for (let i = 0; i < data.length; i++) {
+      const value = Math.abs(data[i])
+      if (value > peak) peak = value
+    }
+  }
+  if (peak < 1e-6) return
+  const targetPeak = Math.pow(10, -1 / 20)
+  setVolume(Math.round(Math.min(2, targetPeak / peak) * 100))
+}
+
 /** 复制音频缓冲区，避免导出增益影响试听 */
 function cloneBuffer(input: AudioBuffer): AudioBuffer {
   const ctx = getAudioContext()
@@ -361,6 +378,15 @@ onBeforeUnmount(() => {
             @update:model-value="onBitrateChange"
           />
         </div>
+        <button
+          type="button"
+          :disabled="isExporting"
+          :title="t('audio.normalizeHint')"
+          class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+          @click="normalizeVolume"
+        >
+          {{ t('audio.normalize') }}
+        </button>
         <button
           type="button"
           :disabled="isExporting"

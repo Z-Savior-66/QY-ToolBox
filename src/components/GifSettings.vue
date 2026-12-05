@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import ColorPickerField from '@/components/ColorPickerField.vue'
 import SelectField from '@/components/SelectField.vue'
+import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { GifSettings } from '@/types'
 
@@ -32,6 +33,16 @@ function onWidthChange(value: string | number) {
   emit('update', { width: Number(value) })
 }
 
+const colorOptions = computed(() => [
+  { value: 256, label: t('gif.colors256') },
+  { value: 128, label: t('gif.colors128') },
+  { value: 64, label: t('gif.colors64') },
+])
+
+function onColorsChange(value: string | number) {
+  emit('update', { colors: Number(value) })
+}
+
 /** 精确输入：限制 50~2000 毫秒并强制整数 */
 function onDelayInput(e: Event) {
   const el = e.target as HTMLInputElement
@@ -58,9 +69,21 @@ function onDelayBlur(e: FocusEvent) {
   <section
     class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
   >
-    <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
-      {{ t('gif.title') }}
-    </h2>
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+        {{ t('gif.title') }}
+      </h2>
+      <div class="flex shrink-0 items-center gap-2">
+        <ToggleSwitch
+          :model-value="props.settings.loop"
+          :disabled="disabled"
+          @update:model-value="emit('update', { loop: $event })"
+        />
+        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+          {{ t('gif.loop') }}
+        </span>
+      </div>
+    </div>
 
     <div class="grid gap-5 sm:grid-cols-2">
       <!-- 帧间隔 -->
@@ -118,6 +141,23 @@ function onDelayBlur(e: FocusEvent) {
         />
       </div>
 
+      <!-- 颜色数 -->
+      <div>
+        <label
+          for="gif-colors"
+          class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
+        >
+          {{ t('gif.colors') }}
+        </label>
+        <SelectField
+          id="gif-colors"
+          :model-value="props.settings.colors"
+          :options="colorOptions"
+          :disabled="disabled"
+          @update:model-value="onColorsChange"
+        />
+      </div>
+
       <!-- 背景色 -->
       <div>
         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -129,6 +169,7 @@ function onDelayBlur(e: FocusEvent) {
           @update:model-value="emit('update', { background: $event })"
         />
       </div>
+
     </div>
   </section>
 </template>

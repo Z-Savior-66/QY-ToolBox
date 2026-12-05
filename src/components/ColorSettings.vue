@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ChevronDown, RotateCcw } from 'lucide-vue-next'
+import { ChevronDown, RotateCcw, Sparkles } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
-import { DEFAULT_COLOR_ADJUSTMENTS } from '@/utils/image'
+import { analyzeColorSettings, DEFAULT_COLOR_ADJUSTMENTS } from '@/utils/image'
 import type { ColorAdjustments, ProcessSettings } from '@/types'
 
 const props = defineProps<{
   settings: ProcessSettings
   disabled?: boolean
+  /** 用于自动调色分析的首张图片 */
+  imageUrl?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -73,6 +75,20 @@ function onNumberBlur(field: FieldDef, e: FocusEvent) {
 function reset() {
   emit('update', { ...DEFAULT_COLOR_ADJUSTMENTS })
 }
+
+const isAnalyzing = ref(false)
+
+/** 按首张图片的亮度/对比度/饱和度生成基础调色参数 */
+async function applyAuto() {
+  if (isAnalyzing.value || !props.imageUrl) return
+  isAnalyzing.value = true
+  try {
+    const analyzed = await analyzeColorSettings(props.imageUrl)
+    emit('update', analyzed)
+  } finally {
+    isAnalyzing.value = false
+  }
+}
 </script>
 
 <template>
@@ -84,6 +100,16 @@ function reset() {
         {{ t('color.title') }}
       </h2>
       <div class="flex items-center gap-2">
+        <button
+          type="button"
+          :disabled="disabled || !imageUrl || isAnalyzing"
+          :title="!imageUrl ? t('color.needImage') : undefined"
+          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          @click="applyAuto"
+        >
+          <Sparkles :size="13" />
+          {{ isAnalyzing ? t('color.analyzing') : t('color.auto') }}
+        </button>
         <button
           type="button"
           class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"

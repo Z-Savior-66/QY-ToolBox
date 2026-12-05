@@ -48,6 +48,10 @@ export interface GifSettings {
   width: number
   /** 背景色（#rrggbb） */
   background: string
+  /** 调色板颜色数（64/128/256） */
+  colors: number
+  /** 是否循环播放 */
+  loop: boolean
 }
 
 /** 老照片修复参数 */
@@ -76,6 +80,10 @@ export interface StitchSettings {
   gap: number
   /** 背景色（#rrggbb） */
   background: string
+  /** 输出格式 */
+  format: 'image/png' | 'image/jpeg' | 'image/webp'
+  /** 有损格式质量 0.01~1 */
+  quality: number
 }
 
 /** 本地抠图参数（按背景色去除相近像素） */

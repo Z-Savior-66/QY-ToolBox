@@ -68,3 +68,77 @@ export async function processDenoise(
   }
   return result
 }
+
+let rnnoisePromise: Promise<import('@shiguredo/rnnoise-wasm').Rnnoise> | null = null
+
+function getRnnoise() {
+  if (!rnnoisePromise) {
+    rnnoisePromise = import('@shiguredo/rnnoise-wasm')
+      .then((m) => m.Rnnoise.load())
+      .catch((error) => {
+        rnnoisePromise = null
+        throw error
+      })
+  }
+  return rnnoisePromise
+}
+
+/** 使用 OfflineAudioContext 重采样 */
+async function resampleBuffer(buffer: AudioBuffer, targetRate: number): Promise<AudioBuffer> {
+  if (Math.abs(buffer.sampleRate - targetRate) < 1) return buffer
+  const length = Math.max(1, Math.ceil((buffer.length * targetRate) / buffer.sampleRate))
+  const offline = new OfflineAudioContext(buffer.numberOfChannels, length, targetRate)
+  const source = offline.createBufferSource()
+  source.buffer = buffer
+  source.playbackRate.value = targetRate / buffer.sampleRate
+  source.connect(offline.destination)
+  source.start()
+  return offline.startRendering()
+}
+
+/**
+ * RNNoise 语音降噪（xiph/rnnoise 的 WASM 版本）。
+ * RNNoise 以 48kHz、16-bit PCM 帧工作，因此先重采样、逐声道处理，再混回原始采样率。
+ */
+export async function processRnnoiseDenoise(
+  buffer: AudioBuffer,
+  strength: number,
+): Promise<AudioBuffer> {
+  if (strength <= 0) return buffer
+  const rnnoise = await getRnnoise()
+  const ctx = getAudioContext()
+  const mix = Math.min(1, Math.max(0, strength / 100))
+  const working = await resampleBuffer(buffer, 48000)
+  const denoised = ctx.createBuffer(working.numberOfChannels, working.length, 48000)
+  const frameSize = rnnoise.frameSize
+
+  for (let c = 0; c < working.numberOfChannels; c++) {
+    const input = working.getChannelData(c)
+    const output = denoised.getChannelData(c)
+    const state = rnnoise.createDenoiseState()
+    const frame = new Float32Array(frameSize)
+    for (let offset = 0; offset < input.length; offset += frameSize) {
+      const count = Math.min(frameSize, input.length - offset)
+      frame.fill(0)
+      for (let i = 0; i < count; i++) frame[i] = input[offset + i] * 32768
+      state.processFrame(frame)
+      for (let i = 0; i < count; i++) {
+        output[offset + i] = Math.max(-1, Math.min(1, frame[i] / 32768))
+      }
+    }
+    state.destroy()
+  }
+
+  const restored = await resampleBuffer(denoised, buffer.sampleRate)
+  const result = ctx.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate)
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const dry = buffer.getChannelData(c)
+    const wet = restored.getChannelData(c)
+    const target = result.getChannelData(c)
+    for (let i = 0; i < target.length; i++) {
+      const clean = i < wet.length ? wet[i] : dry[i]
+      target[i] = dry[i] * (1 - mix) + clean * mix
+    }
+  }
+  return result
+}

@@ -30,17 +30,19 @@
 
 - **样式**：Tailwind CSS v4
 
-- **图片核心**：Pica（高质量缩放）、Wasm\-Vips（高级图像处理）
+- **图片核心**：Pica（高质量缩放）、Squoosh 同款 WASM 编码器（MozJPEG / OxiPNG / libwebp / AVIF）
 
 - **格式兼容**：heic2any（HEIC 解码）
 
 - **AI 修复**：ONNX Runtime Web + GFPGAN v1.4 + YuNet
 
+- **音频处理**：Mediabunny、Web Audio、RNNoise
+
 - **批量下载**：JSZip \+ FileSaver
 
 - **EXIF 处理**：exifr
 
-- **工程体验**：VueUse、ESLint、Prettier
+- **工程体验**：ESLint、Prettier
 
 - **PWA**：vite\-plugin\-pwa
 
@@ -150,7 +152,7 @@ src
 
     - 基础缩放压缩使用 Pica，轻量高效
 
-    - 高阶转换、画质处理使用 Wasm\-Vips，媲美后端 Sharp 性能
+    - JPEG / PNG / WebP / AVIF 使用 Squoosh 同款 WASM 编码器，在浏览器内获得接近专业工具的压缩率和画质
 
 4. **极致用户体验**
 

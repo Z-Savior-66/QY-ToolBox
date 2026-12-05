@@ -21,6 +21,10 @@ const errorText = ref('')
 const isConverting = ref(false)
 const outputFormat = ref<AudioOutputFormat>('mp3')
 const bitrate = ref(192)
+/** 0 = 保持原始 */
+const sampleRate = ref(0)
+/** 0 = 保持原始 */
+const channels = ref(0)
 
 const formatOptions = computed(() => [
   { value: 'mp3', label: 'MP3' },
@@ -33,6 +37,16 @@ const bitrateOptions = computed(() => [
   { value: 128, label: '128 kbps' },
   { value: 192, label: '192 kbps' },
   { value: 320, label: '320 kbps' },
+])
+const sampleRateOptions = computed(() => [
+  { value: 0, label: t('audio.keepOriginal') },
+  { value: 44100, label: '44.1 kHz' },
+  { value: 48000, label: '48 kHz' },
+])
+const channelOptions = computed(() => [
+  { value: 0, label: t('audio.keepOriginal') },
+  { value: 1, label: t('audio.mono') },
+  { value: 2, label: t('audio.stereo') },
 ])
 
 async function load(input: File) {
@@ -49,10 +63,20 @@ async function load(input: File) {
 
 function onFormatChange(value: string | number) {
   outputFormat.value = value as AudioOutputFormat
+  // Opus 在 OGG 容器中固定使用 48kHz
+  if (outputFormat.value === 'ogg') sampleRate.value = 48000
 }
 
 function onBitrateChange(value: string | number) {
   bitrate.value = Number(value)
+}
+
+function onSampleRateChange(value: string | number) {
+  sampleRate.value = Number(value)
+}
+
+function onChannelsChange(value: string | number) {
+  channels.value = Number(value)
 }
 
 const info = computed(() => {
@@ -75,6 +99,8 @@ async function convert() {
     const blob = await convertAudio(input, {
       format: outputFormat.value,
       bitrate: bitrate.value,
+      sampleRate: sampleRate.value || undefined,
+      numberOfChannels: channels.value || undefined,
     })
     const name = getBaseName(input.name)
     saveAs(blob, `${name}.${AUDIO_FORMAT_META[outputFormat.value].extension}`)
@@ -134,6 +160,7 @@ async function convert() {
             {{ t('audio.outputFormat') }}
           </label>
           <SelectField
+            id="audio-format-select"
             :model-value="outputFormat"
             :options="formatOptions"
             :disabled="isConverting"
@@ -149,6 +176,33 @@ async function convert() {
             :options="bitrateOptions"
             :disabled="isConverting"
             @update:model-value="onBitrateChange"
+          />
+        </div>
+        <div class="w-40">
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {{ t('audio.sampleRate') }}
+          </label>
+          <SelectField
+            id="audio-sample-rate"
+            :model-value="sampleRate"
+            :options="sampleRateOptions"
+            :disabled="isConverting || outputFormat === 'ogg'"
+            @update:model-value="onSampleRateChange"
+          />
+          <p v-if="outputFormat === 'ogg'" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            {{ t('audio.oggSampleRate') }}
+          </p>
+        </div>
+        <div class="w-40">
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {{ t('audio.channels') }}
+          </label>
+          <SelectField
+            id="audio-channels"
+            :model-value="channels"
+            :options="channelOptions"
+            :disabled="isConverting"
+            @update:model-value="onChannelsChange"
           />
         </div>
         <button

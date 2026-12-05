@@ -35,7 +35,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm}'],
         // AVIF 编码 WASM 体积大（约 8MB），不进预缓存，首次使用时按需加载
-        globIgnores: ['**/avif_*.wasm', '**/models/**', '**/ort/**'],
+        globIgnores: [
+          '**/avif_*.wasm',
+          '**/models/**',
+          '**/ort/**',
+          '**/rnnoise-*.js',
+        ],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         runtimeCaching: [
           {
@@ -45,6 +50,15 @@ export default defineConfig({
             options: {
               cacheName: 'qingyan-ort-assets',
               expiration: { maxEntries: 8 },
+            },
+          },
+          {
+            // RNNoise 体积较大，不预缓存；首次使用后缓存以便离线
+            urlPattern: /\/assets\/rnnoise-.*\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'qingyan-rnnoise',
+              expiration: { maxEntries: 2 },
             },
           },
         ],
@@ -57,7 +71,13 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    exclude: ['wasm-vips', '@jsquash/avif'],
+    exclude: [
+      '@jsquash/avif',
+      '@jsquash/jpeg',
+      '@jsquash/webp',
+      '@jsquash/oxipng',
+      '@shiguredo/rnnoise-wasm',
+    ],
   },
   worker: {
     format: 'es',

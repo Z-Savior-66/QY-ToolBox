@@ -20,7 +20,13 @@ interface StitchItem {
 }
 
 const SETTINGS_KEY = 'qingyan-toolbox:stitch-settings:v1'
-const DEFAULTS: StitchSettings = { direction: 'vertical', gap: 0, background: '#ffffff' }
+const DEFAULTS: StitchSettings = {
+  direction: 'vertical',
+  gap: 0,
+  background: '#ffffff',
+  format: 'image/png',
+  quality: 0.9,
+}
 
 function loadSettings(): StitchSettings {
   try {
@@ -35,6 +41,13 @@ function loadSettings(): StitchSettings {
         typeof saved.background === 'string' && /^#[0-9a-f]{6}$/i.test(saved.background)
           ? saved.background
           : '#ffffff',
+      format: ['image/png', 'image/jpeg', 'image/webp'].includes(saved.format ?? '')
+        ? saved.format!
+        : DEFAULTS.format,
+      quality:
+        typeof saved.quality === 'number'
+          ? Math.min(1, Math.max(0.01, saved.quality))
+          : DEFAULTS.quality,
     }
   } catch {
     return { ...DEFAULTS }
@@ -112,7 +125,13 @@ async function exportStitch() {
       items.value.map((item) => item.image),
       settings,
     )
-    saveAs(blob, '拼接图.png')
+    const ext =
+      settings.format === 'image/jpeg'
+        ? 'jpg'
+        : settings.format === 'image/webp'
+          ? 'webp'
+          : 'png'
+    saveAs(blob, `拼接图.${ext}`)
   } catch {
     errorText.value = t('stitch.errorExport')
   } finally {

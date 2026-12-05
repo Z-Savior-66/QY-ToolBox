@@ -20,7 +20,13 @@ interface GifItem {
 }
 
 const SETTINGS_KEY = 'qingyan-toolbox:gif-settings:v1'
-const DEFAULTS: GifSettings = { delay: 500, width: 640, background: '#ffffff' }
+const DEFAULTS: GifSettings = {
+  delay: 500,
+  width: 640,
+  background: '#ffffff',
+  colors: 256,
+  loop: true,
+}
 
 function loadSettings(): GifSettings {
   try {
@@ -40,6 +46,11 @@ function loadSettings(): GifSettings {
         typeof saved.background === 'string' && /^#[0-9a-f]{6}$/i.test(saved.background)
           ? saved.background
           : DEFAULTS.background,
+      colors:
+        typeof saved.colors === 'number' && [64, 128, 256].includes(saved.colors)
+          ? saved.colors
+          : DEFAULTS.colors,
+      loop: typeof saved.loop === 'boolean' ? saved.loop : DEFAULTS.loop,
     }
   } catch {
     return { ...DEFAULTS }

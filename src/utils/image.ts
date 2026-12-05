@@ -614,6 +614,56 @@ function applyRestoreSharpen(
   ctx.putImageData(original, 0, 0)
 }
 
+/** 分析图片并生成基础调色参数（亮度/对比度/饱和度/鲜艳度） */
+export async function analyzeColorSettings(
+  imageUrl: string,
+): Promise<Partial<ColorAdjustments>> {
+  const img = await decodeImage(imageUrl)
+  const MAX_SIDE = 320
+  const scale = Math.min(MAX_SIDE / img.naturalWidth, MAX_SIDE / img.naturalHeight, 1)
+  const width = Math.max(1, Math.round(img.naturalWidth * scale))
+  const height = Math.max(1, Math.round(img.naturalHeight * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return {}
+  ctx.drawImage(img, 0, 0, width, height)
+  const data = ctx.getImageData(0, 0, width, height).data
+
+  let sumLum = 0
+  let sumLum2 = 0
+  let sumSat = 0
+  let count = 0
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i]
+    const g = data[i + 1]
+    const b = data[i + 2]
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b
+    const max = Math.max(r, g, b)
+    const min = Math.min(r, g, b)
+    sumSat += max === 0 ? 0 : (max - min) / max
+    sumLum += lum
+    sumLum2 += lum * lum
+    count++
+  }
+  if (count === 0) return {}
+
+  const meanLum = sumLum / count
+  const stdLum = Math.sqrt(Math.max(0, sumLum2 / count - meanLum * meanLum))
+  const meanSat = sumSat / count
+  const isColor = meanSat >= 0.08
+  const clamp = (value: number, min: number, max: number) =>
+    Math.max(min, Math.min(max, value))
+
+  return {
+    brightness: clamp(Math.round(100 + (135 - meanLum) * 0.35), 90, 115),
+    contrast: clamp(Math.round(100 + (50 - stdLum) * 0.7), 100, 125),
+    saturation: isColor ? clamp(Math.round(100 + (0.3 - meanSat) * 80), 100, 115) : 100,
+    vibrance: isColor ? clamp(Math.round((0.22 - meanSat) * 80), 0, 25) : 0,
+  }
+}
+
 /** 老照片修复：降噪 → 白平衡 → 色调 → 锐化 */
 export function applyRestore(
   source: HTMLCanvasElement,
@@ -655,7 +705,10 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   return { r: (n >> 16) & 0xff, g: (n >> 8) & 0xff, b: n & 0xff }
 }
 
-/** 本地抠图：按背景色与容差去除相近像素，并做软边过渡 */
+/**
+ * 本地抠图：YCbCr 色度距离 + 软边过渡 + 边缘去溢色。
+ * 相比直接比较 RGB，YCbCr 对光照变化更稳，能减少背景残留和彩色边缘。
+ */
 export function applyCutout(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -666,17 +719,56 @@ export function applyCutout(
   if (!target) return
   const image = ctx.getImageData(0, 0, width, height)
   const data = image.data
-  const threshold = (cutout.tolerance / 100) * 255
-  const feather = (cutout.feather / 100) * 160
+
+  const targetY = 0.299 * target.r + 0.587 * target.g + 0.114 * target.b
+  const targetCb = -0.168736 * target.r - 0.331264 * target.g + 0.5 * target.b + 128
+  const targetCr = 0.5 * target.r - 0.418688 * target.g - 0.081312 * target.b + 128
+  const targetChroma = Math.hypot(targetCb - 128, targetCr - 128)
+  // 中性背景（白/灰/黑）更依赖亮度，彩色背景更依赖色度
+  const lumaWeight = targetChroma < 24 ? 0.85 : 0.25
+
+  const threshold = (cutout.tolerance / 100) * 220
+  const feather = Math.max(0.001, (cutout.feather / 100) * 90)
+  const spillStrength = targetChroma > 28 ? 0.75 : 0
+  const dominant =
+    target.r >= target.g && target.r >= target.b
+      ? 0
+      : target.g >= target.b
+        ? 1
+        : 2
+
   for (let i = 0; i < data.length; i += 4) {
-    const dr = data[i] - target.r
-    const dg = data[i + 1] - target.g
-    const db = data[i + 2] - target.b
-    const distance = Math.sqrt(dr * dr + dg * dg + db * db)
+    const r = data[i]
+    const g = data[i + 1]
+    const b = data[i + 2]
+    const y = 0.299 * r + 0.587 * g + 0.114 * b
+    const cb = -0.168736 * r - 0.331264 * g + 0.5 * b + 128
+    const cr = 0.5 * r - 0.418688 * g - 0.081312 * b + 128
+    const chromaDistance = Math.hypot(cb - targetCb, cr - targetCr)
+    const distance = Math.hypot(chromaDistance, (y - targetY) * lumaWeight)
+
     if (distance <= threshold) {
       data[i + 3] = 0
-    } else if (feather > 0 && distance < threshold + feather) {
-      data[i + 3] = Math.round((data[i + 3] * (distance - threshold)) / feather)
+      continue
+    }
+    if (distance >= threshold + feather) continue
+
+    const t = (distance - threshold) / feather
+    const soft = t * t * (3 - 2 * t)
+    data[i + 3] = Math.round(data[i + 3] * soft)
+
+    // 半透明边缘沿背景主色方向压掉溢色（类似绿幕 despill）
+    if (spillStrength > 0 && soft < 0.98) {
+      const c0 = dominant
+      const c1 = (dominant + 1) % 3
+      const c2 = (dominant + 2) % 3
+      const channels = [r, g, b]
+      const limit = Math.max(channels[c1], channels[c2])
+      if (channels[c0] > limit) {
+        const despilled = limit + (channels[c0] - limit) * (1 - spillStrength * (1 - soft))
+        channels[c0] = Math.min(channels[c0], despilled)
+        data[i + c0] = channels[c0]
+      }
     }
   }
   ctx.putImageData(image, 0, 0)
@@ -1197,33 +1289,83 @@ async function resizeWithFallback(
   }
 }
 
+/**
+ * Canvas → Blob：JPEG/WebP/PNG 使用 Squoosh 同款 WASM 编码器
+ * （MozJPEG / libwebp / OxiPNG），失败时回退到浏览器 Canvas 编码。
+ */
+async function encodeCanvasWithSquoosh(
+  canvas: HTMLCanvasElement,
+  format: string,
+  quality: number,
+): Promise<Blob | null> {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return null
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const qualityPercent = Math.max(1, Math.min(100, Math.round(quality * 100)))
+
+  if (format === 'image/jpeg') {
+    const { encode } = await import('@jsquash/jpeg')
+    const buffer = await encode(imageData, {
+      quality: qualityPercent,
+      progressive: true,
+      optimize_coding: true,
+      auto_subsample: true,
+      chroma_subsample: 2,
+    })
+    return new Blob([buffer], { type: 'image/jpeg' })
+  }
+
+  if (format === 'image/webp') {
+    const { encode } = await import('@jsquash/webp')
+    const buffer = await encode(imageData, {
+      quality: qualityPercent,
+      method: 4,
+      alpha_quality: 100,
+    })
+    return new Blob([buffer], { type: 'image/webp' })
+  }
+
+  if (format === 'image/png') {
+    const { optimise } = await import('@jsquash/oxipng')
+    const buffer = await optimise(imageData, { level: 3, optimiseAlpha: false })
+    return new Blob([buffer], { type: 'image/png' })
+  }
+
+  return null
+}
+
 /** Canvas → Blob（按目标格式与质量导出；格式不支持时降级为 JPEG） */
 function canvasToBlob(canvas: HTMLCanvasElement, format: string, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          resolve(blob)
-          return
-        }
-        // 目标格式不受支持（如部分浏览器的 WebP）时降级为 JPEG
-        if (format !== 'image/jpeg') {
-          canvas.toBlob(
-            (fallback) => {
-              if (fallback) resolve(fallback)
-              else reject(new Error('图片导出失败'))
-            },
-            'image/jpeg',
-            quality,
-          )
-        } else {
-          reject(new Error('图片导出失败'))
-        }
-      },
-      format,
-      format === 'image/png' ? undefined : quality,
-    )
-  })
+  return encodeCanvasWithSquoosh(canvas, format, quality)
+    .catch(() => null)
+    .then((encoded) => {
+      if (encoded) return encoded
+      return new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              resolve(blob)
+              return
+            }
+            // 目标格式不受支持（如部分浏览器的 WebP）时降级为 JPEG
+            if (format !== 'image/jpeg') {
+              canvas.toBlob(
+                (fallback) => {
+                  if (fallback) resolve(fallback)
+                  else reject(new Error('图片导出失败'))
+                },
+                'image/jpeg',
+                quality,
+              )
+            } else {
+              reject(new Error('图片导出失败'))
+            }
+          },
+          format,
+          format === 'image/png' ? undefined : quality,
+        )
+      })
+    })
 }
 
 /** Canvas → BMP Blob（24 位无压缩，自写编码器） */
@@ -1471,11 +1613,13 @@ export async function encodeGifImages(
     }
 
     const imageData = ctx.getImageData(0, 0, targetWidth, canvasHeight)
-    const palette = quantize(imageData.data, 256)
+    const colorCount = [64, 128, 256].includes(options.colors) ? options.colors : 256
+    const palette = quantize(imageData.data, colorCount)
     const index = applyPalette(imageData.data, palette)
     gif.writeFrame(index, targetWidth, canvasHeight, {
       palette,
       delay: Math.max(20, Math.round(options.delay)),
+      repeat: i === 0 ? (options.loop ? 0 : -1) : undefined,
     })
   }
   gif.finish()
@@ -1553,7 +1697,7 @@ export async function stitchImages(
     }
   }
 
-  const blob = await canvasToBlob(canvas, 'image/png', 1)
+  const blob = await canvasToBlob(canvas, options.format, options.quality)
   return { blob, width: canvas.width, height: canvas.height }
 }
 

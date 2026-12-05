@@ -7,6 +7,10 @@ export interface AudioConvertOptions {
   format: AudioOutputFormat
   /** 比特率（kbps，仅对有损格式生效） */
   bitrate: number
+  /** 目标采样率（为空保持原始；OGG Opus 固定 48kHz） */
+  sampleRate?: number
+  /** 目标声道数（为空保持原始） */
+  numberOfChannels?: number
   /** 可选裁剪区间（秒） */
   trim?: { start: number; end: number }
 }
@@ -80,7 +84,12 @@ export async function convertAudio(
       ...(isLossyFormat(options.format)
         ? { bitrate: Math.round(options.bitrate * 1000) }
         : {}),
-      ...(options.format === 'ogg' ? { sampleRate: 48000 } : {}),
+      ...(options.format === 'ogg'
+        ? { sampleRate: 48000 }
+        : options.sampleRate
+          ? { sampleRate: options.sampleRate }
+          : {}),
+      ...(options.numberOfChannels ? { numberOfChannels: options.numberOfChannels } : {}),
     },
     ...(options.trim ? { trim: { start: options.trim.start, end: options.trim.end } } : {}),
   })
