@@ -2,7 +2,6 @@ import {
   ArrowLeftRight,
   Barcode,
   Binary,
-  BookOpen,
   Box,
   Braces,
   Briefcase,
@@ -10,7 +9,6 @@ import {
   Calendar,
   CaseSensitive,
   Clock,
-  CloudDownload,
   Compass,
   Eraser,
   FileArchive,
@@ -27,12 +25,8 @@ import {
   KeyRound,
   Languages,
   Link,
-  Link2,
   ListOrdered,
   Lock,
-  MessageCircle,
-  MonitorPlay,
-  Music2,
   Percent,
   PlugZap,
   QrCode,
@@ -50,7 +44,6 @@ import {
   Timer,
   Type,
   Unlink,
-  Video,
   Weight,
   Zap,
 } from 'lucide-vue-next'
@@ -71,19 +64,6 @@ export interface PlaceholderGroup {
 
 /** 常用工具占位分组，后续按分组逐步实现 */
 export const PLACEHOLDER_GROUPS: PlaceholderGroup[] = [
-  {
-    key: 'extract',
-    labelKey: 'nav.extract',
-    icon: CloudDownload,
-    features: [
-      { key: 'douyin', labelKey: 'extract.douyin', icon: Music2 },
-      { key: 'kuaishou', labelKey: 'extract.kuaishou', icon: Video },
-      { key: 'bilibili', labelKey: 'extract.bilibili', icon: MonitorPlay },
-      { key: 'xiaohongshu', labelKey: 'extract.xiaohongshu', icon: BookOpen },
-      { key: 'weibo', labelKey: 'extract.weibo', icon: MessageCircle },
-      { key: 'generic', labelKey: 'extract.generic', icon: Link2 },
-    ],
-  },
   {
     key: 'office',
     labelKey: 'nav.office',

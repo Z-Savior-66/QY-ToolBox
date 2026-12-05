@@ -19,6 +19,7 @@ import {
   Sparkles,
   AudioLines,
   Clapperboard,
+  CloudDownload,
   PanelLeftClose,
   PanelLeftOpen,
   ChevronDown,
@@ -56,6 +57,7 @@ import StitchTool from '@/components/StitchTool.vue'
 import SvgToPngTool from '@/components/SvgToPngTool.vue'
 import SidebarPlaceholderGroup from '@/components/SidebarPlaceholderGroup.vue'
 import VideoTool from '@/components/VideoTool.vue'
+import VideoExtractTool from '@/components/VideoExtractTool.vue'
 import WatermarkPreview from '@/components/WatermarkPreview.vue'
 import WatermarkSettings from '@/components/WatermarkSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
@@ -64,6 +66,7 @@ import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import { AUDIO_FEATURES } from '@/utils/audioFeatures'
 import { VIDEO_FEATURES } from '@/utils/videoFeatures'
+import { EXTRACT_FEATURES, isLocalExtractPage } from '@/utils/extractFeatures'
 import { DOC_FEATURES } from '@/utils/docFeatures'
 import { CONVERT_FEATURES } from '@/utils/convertFeatures'
 import {
@@ -150,6 +153,7 @@ const activeTool = ref<
   | 'video'
   | 'doc'
   | 'convert'
+  | 'extract'
 >('image')
 /** 侧边栏图片工具下拉菜单（仅点击触发器切换展开状态） */
 const toolMenuOpen = ref(false)
@@ -168,6 +172,11 @@ const isExcelDoc = computed(() => selectedDocFeature.value?.kind === 'excel')
 /** 文档转换下拉菜单与当前转换项 */
 const convertMenuOpen = ref(false)
 const selectedConvert = ref(CONVERT_FEATURES[0].key)
+/** 视频提取下拉菜单与当前提取项 */
+const extractMenuOpen = ref(false)
+const selectedExtract = ref<string>(EXTRACT_FEATURES[0].key)
+/** 公网部署版本没有本机解析服务，视频提取分组仅展示上线预告 */
+const extractComingSoon = !isLocalExtractPage()
 /** 占位工具分组：同一时间只展开一个 */
 const placeholderMenuOpen = ref<string | null>(null)
 /** 侧边栏是否已滚动，用于让吸顶标题底部贴合内容 */
@@ -184,13 +193,15 @@ function toggleImageMenu() {
     videoMenuOpen.value = false
     docMenuOpen.value = false
     convertMenuOpen.value = false
+    extractMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到图片处理分组
     if (
       activeTool.value === 'audio' ||
       activeTool.value === 'video' ||
       activeTool.value === 'doc' ||
-      activeTool.value === 'convert'
+      activeTool.value === 'convert' ||
+      activeTool.value === 'extract'
     ) {
       previewTask.value = null
       activeTool.value = selectedTool.value as typeof activeTool.value
@@ -205,6 +216,7 @@ function toggleAudioMenu() {
     videoMenuOpen.value = false
     docMenuOpen.value = false
     convertMenuOpen.value = false
+    extractMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到音频处理分组
     if (activeTool.value !== 'audio') {
@@ -221,6 +233,7 @@ function toggleVideoMenu() {
     audioMenuOpen.value = false
     docMenuOpen.value = false
     convertMenuOpen.value = false
+    extractMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到视频处理分组
     if (activeTool.value !== 'video') {
@@ -238,6 +251,7 @@ function toggleDocMenu() {
     audioMenuOpen.value = false
     videoMenuOpen.value = false
     convertMenuOpen.value = false
+    extractMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'doc') {
       previewTask.value = null
@@ -260,6 +274,7 @@ function toggleConvertMenu() {
     audioMenuOpen.value = false
     videoMenuOpen.value = false
     docMenuOpen.value = false
+    extractMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'convert') {
       previewTask.value = null
@@ -274,6 +289,30 @@ function selectConvert(key: string) {
   activeTool.value = 'convert'
 }
 
+/** 视频提取菜单展开与项切换 */
+function toggleExtractMenu() {
+  if (extractComingSoon) return
+  extractMenuOpen.value = !extractMenuOpen.value
+  if (extractMenuOpen.value) {
+    toolMenuOpen.value = false
+    audioMenuOpen.value = false
+    videoMenuOpen.value = false
+    docMenuOpen.value = false
+    convertMenuOpen.value = false
+    placeholderMenuOpen.value = null
+    if (activeTool.value !== 'extract') {
+      previewTask.value = null
+      activeTool.value = 'extract'
+    }
+  }
+}
+
+function selectExtract(key: string) {
+  selectedExtract.value = key
+  if (activeTool.value !== 'extract') previewTask.value = null
+  activeTool.value = 'extract'
+}
+
 /** 占位分组展开时收起其它菜单，但不切换主内容 */
 function togglePlaceholderMenu(key: string) {
   placeholderMenuOpen.value = placeholderMenuOpen.value === key ? null : key
@@ -283,6 +322,7 @@ function togglePlaceholderMenu(key: string) {
     videoMenuOpen.value = false
     docMenuOpen.value = false
     convertMenuOpen.value = false
+    extractMenuOpen.value = false
   }
 }
 
@@ -383,6 +423,7 @@ const audioMenuRef = ref<HTMLElement | null>(null)
 const videoMenuRef = ref<HTMLElement | null>(null)
 const docMenuRef = ref<HTMLElement | null>(null)
 const convertMenuRef = ref<HTMLElement | null>(null)
+const extractMenuRef = ref<HTMLElement | null>(null)
 const imageHighlightTop = ref(0)
 const imageHighlightHeight = ref(36)
 const audioHighlightTop = ref(0)
@@ -393,6 +434,8 @@ const docHighlightTop = ref(0)
 const docHighlightHeight = ref(36)
 const convertHighlightTop = ref(0)
 const convertHighlightHeight = ref(36)
+const extractHighlightTop = ref(0)
+const extractHighlightHeight = ref(36)
 
 function updateMenuHighlights() {
   nextTick(() => {
@@ -414,6 +457,9 @@ function updateMenuHighlights() {
     if (convertMenuOpen.value) {
       measure(convertMenuRef.value, convertHighlightTop, convertHighlightHeight)
     }
+    if (extractMenuOpen.value) {
+      measure(extractMenuRef.value, extractHighlightTop, extractHighlightHeight)
+    }
   })
 }
 
@@ -424,11 +470,13 @@ watch(
     videoMenuOpen,
     docMenuOpen,
     convertMenuOpen,
+    extractMenuOpen,
     selectedTool,
     selectedAudio,
     selectedVideo,
     selectedDoc,
     selectedConvert,
+    selectedExtract,
     activeTool,
   ],
   updateMenuHighlights,
@@ -576,6 +624,7 @@ const excelRef = ref<InstanceType<typeof ExcelTool> | null>(null)
 const convertRef = ref<InstanceType<typeof DocConvertTool> | null>(null)
 
 async function onFiles(files: FileList) {
+  if (activeTool.value === 'extract') return
   if (activeTool.value === 'stitch') {
     await stitchRef.value?.addFiles(files)
     return
@@ -629,6 +678,7 @@ function hasFiles(e: DragEvent) {
 
 /** 全页面拖拽导入：阻止浏览器默认打开文件的行为 */
 function onWindowDragEnter(e: DragEvent) {
+  if (activeTool.value === 'extract') return
   if (!hasFiles(e)) return
   e.preventDefault()
   dragDepth++
@@ -650,6 +700,7 @@ function onWindowDragOver(e: DragEvent) {
 function onWindowDrop(e: DragEvent) {
   dragDepth = 0
   isDragOver.value = false
+  if (activeTool.value === 'extract') return
   if (!hasFiles(e)) return
   // 上传区已处理（AudioDropZone / VideoDropZone 使用 @drop.prevent）
   if (e.defaultPrevented) return
@@ -919,9 +970,11 @@ onBeforeUnmount(() => {
                   activeTool === 'video' ||
                   activeTool === 'doc' ||
                   activeTool === 'convert' ||
+                  activeTool === 'extract' ||
                   videoMenuOpen ||
                   docMenuOpen ||
                   convertMenuOpen ||
+                  extractMenuOpen ||
                   placeholderMenuOpen
                     ? 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
                     : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
@@ -1352,6 +1405,95 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
+            <!-- 视频提取下拉选择 -->
+            <div>
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+                <button
+                  type="button"
+                  :disabled="extractComingSoon"
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                  :class="
+                    activeTool === 'extract' && !placeholderMenuOpen
+                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                  "
+                  :style="{
+                    borderBottomLeftRadius: sidebarScrolled && extractMenuOpen ? '0' : undefined,
+                    borderBottomRightRadius: sidebarScrolled && extractMenuOpen ? '0' : undefined,
+                  }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="extractComingSoon ? false : extractMenuOpen"
+                  @click="toggleExtractMenu"
+                >
+                  <CloudDownload :size="18" />
+                  <span class="flex-1 truncate">{{ t('nav.extract') }}</span>
+                  <span
+                    v-if="extractComingSoon"
+                    class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                  >
+                    {{ t('nav.soon') }}
+                  </span>
+                  <ChevronDown
+                    v-else
+                    :size="16"
+                    class="shrink-0 transition-transform duration-200"
+                    :class="{ 'rotate-180': extractMenuOpen }"
+                  />
+                </button>
+              </div>
+
+              <Transition
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
+              >
+                <div v-if="extractMenuOpen && !extractComingSoon" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="extractMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    role="listbox"
+                  >
+                    <div
+                      v-if="activeTool === 'extract'"
+                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                      :style="{
+                        height: `${extractHighlightHeight}px`,
+                        transform: `translateY(${extractHighlightTop}px)`,
+                      }"
+                    ></div>
+                    <button
+                      v-for="feature in EXTRACT_FEATURES"
+                      :key="feature.key"
+                      type="button"
+                      role="option"
+                      :aria-selected="feature.key === selectedExtract && activeTool === 'extract'"
+                      :data-selected="
+                        feature.key === selectedExtract && activeTool === 'extract' ? 'true' : undefined
+                      "
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      :class="
+                        feature.key === selectedExtract && activeTool === 'extract'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                      "
+                      @click="selectExtract(feature.key)"
+                    >
+                      <component :is="feature.icon" :size="18" />
+                      <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <Check
+                        v-if="feature.key === selectedExtract && activeTool === 'extract'"
+                        :size="14"
+                        class="shrink-0"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
+
             <!-- 常用工具占位分组（音频处理之后） -->
             <SidebarPlaceholderGroup
               v-for="group in PLACEHOLDER_GROUPS_AFTER_AUDIO"
@@ -1395,6 +1537,7 @@ onBeforeUnmount(() => {
           <AudioDenoiseTool v-show="activeTool === 'audio' && selectedAudio === 'denoise'" />
           <AudioReverseTool v-show="activeTool === 'audio' && selectedAudio === 'reverse'" />
           <AudioCompressTool v-show="activeTool === 'audio' && selectedAudio === 'compress'" />
+          <VideoExtractTool v-show="activeTool === 'extract'" :feature="selectedExtract" />
           <template
             v-if="
               activeTool !== 'stitch' &&
@@ -1404,7 +1547,8 @@ onBeforeUnmount(() => {
               activeTool !== 'gifCrop' &&
               activeTool !== 'svgToPng' &&
               activeTool !== 'doc' &&
-              activeTool !== 'convert'
+              activeTool !== 'convert' &&
+              activeTool !== 'extract'
             "
           >
           <!-- 上传区 -->

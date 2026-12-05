@@ -1,0 +1,17 @@
+# 依赖与本地构建产物
+node_modules/
+dist/
+dev-dist/
+
+# 构建时由 prebuild 脚本从依赖中重新生成
+public/ort/
+public/tesseract/
+
+# 体积超过单文件限制，运行时回退到公共模型镜像
+public/models/gfpgan_v1.4_fp16.onnx
+
+# 本地配置与日志
+.env
+.env.*
+!.env.example
+*.log
