@@ -2,6 +2,7 @@ import Pica from 'pica'
 import type {
   ColorAdjustments,
   ConcreteFormat,
+  PresetFrame,
   ProcessSettings,
   WatermarkPosition,
 } from '@/types'
@@ -30,6 +31,8 @@ export interface ProcessOptions {
   watermark?: WatermarkRenderOptions | null
   /** 调色参数（为空不调色） */
   color?: ColorAdjustments | null
+  /** 常用尺寸画框（为空按普通缩放处理） */
+  frame?: PresetFrame | null
 }
 
 /** 调色默认值（保持原样） */
@@ -781,6 +784,48 @@ export interface ProcessResult {
 }
 
 /** 处理一张图片：旋转 + 缩放（Pica）→ 导出 Blob，支持进度回调与取消 */
+/** 按预设画框输出：等比缩放后裁剪填充，或完整显示并留白居中 */
+async function renderPresetFrame(
+  img: HTMLImageElement,
+  rotate: number,
+  frame: PresetFrame,
+  options: ProcessOptions | undefined,
+  report: (percent: number, stage: string) => void,
+): Promise<HTMLCanvasElement> {
+  const rotatedSize = getRotatedSize(img.naturalWidth, img.naturalHeight, rotate)
+  report(20, 'stage.drawing')
+  checkCancelled(options)
+  const rotated = drawRotated(img, rotate, rotatedSize)
+
+  const cover = frame.fit === 'cover'
+  const scale = cover
+    ? Math.max(frame.width / rotatedSize.width, frame.height / rotatedSize.height)
+    : Math.min(frame.width / rotatedSize.width, frame.height / rotatedSize.height)
+  const drawWidth = Math.max(1, Math.round(rotatedSize.width * scale))
+  const drawHeight = Math.max(1, Math.round(rotatedSize.height * scale))
+
+  report(40, 'stage.resizing')
+  checkCancelled(options)
+  const scaled = await resizeWithFallback(rotated, drawWidth, drawHeight)
+  report(85, 'stage.resizing')
+
+  const canvas = document.createElement('canvas')
+  canvas.width = frame.width
+  canvas.height = frame.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('无法创建 Canvas 上下文')
+  if (!cover) {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, frame.width, frame.height)
+  }
+  ctx.drawImage(
+    scaled,
+    Math.round((frame.width - drawWidth) / 2),
+    Math.round((frame.height - drawHeight) / 2),
+  )
+  return canvas
+}
+
 export async function processImage(
   img: HTMLImageElement,
   settings: ResolvedSettings,
@@ -798,7 +843,9 @@ export async function processImage(
     finalSize.width !== rotatedSize.width || finalSize.height !== rotatedSize.height
 
   let finalCanvas: HTMLCanvasElement
-  if (needsResize) {
+  if (options?.frame) {
+    finalCanvas = await renderPresetFrame(img, settings.rotate, options.frame, options, report)
+  } else if (needsResize) {
     // 先按旋转后的原尺寸绘制，再用 Pica 高质量重采样到目标尺寸
     report(15, 'stage.drawing')
     checkCancelled(options)

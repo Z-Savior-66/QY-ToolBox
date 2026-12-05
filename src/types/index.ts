@@ -40,6 +40,18 @@ export type WatermarkPosition =
   | 'bottom-center-right'
   | 'bottom-right'
 
+/** 常用尺寸预设画框 */
+export interface PresetFrame {
+  /** 预设 ID */
+  id: string
+  /** 目标宽度 */
+  width: number
+  /** 目标高度 */
+  height: number
+  /** 适配方式：cover 裁剪填充 / contain 完整显示（白边） */
+  fit: 'cover' | 'contain'
+}
+
 /** 调色参数（100 / 0 表示保持原样） */
 export interface ColorAdjustments {
   /** 亮度百分比（0~200，100 = 原样） */
@@ -116,6 +128,8 @@ export interface ProcessSettings {
   watermark: WatermarkSettings
   /** 调色参数（图片调色工具使用） */
   color: ColorAdjustments
+  /** 常用尺寸预设（常用尺寸工具使用） */
+  preset: PresetFrame
 }
 
 /** 单个图片任务 */

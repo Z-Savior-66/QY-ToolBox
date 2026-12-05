@@ -56,6 +56,12 @@ export function createDefaultSettings(): ProcessSettings {
       rotation: -45,
     },
     color: { ...DEFAULT_COLOR_ADJUSTMENTS },
+    preset: {
+      id: 'moments',
+      width: 1080,
+      height: 1080,
+      fit: 'contain',
+    },
   }
 }
 
@@ -206,6 +212,19 @@ function loadSavedSettings(settingsKey: string, defaults: ProcessSettings): Proc
         merged.color.blur = Math.min(100, Math.max(0, Math.round(cl.blur)))
       }
     }
+
+    // 常用尺寸预设校验
+    const pf = saved.preset
+    if (pf && typeof pf === 'object') {
+      if (typeof pf.id === 'string') merged.preset.id = pf.id.slice(0, 50)
+      if (typeof pf.width === 'number') {
+        merged.preset.width = Math.min(12000, Math.max(1, Math.round(pf.width)))
+      }
+      if (typeof pf.height === 'number') {
+        merged.preset.height = Math.min(12000, Math.max(1, Math.round(pf.height)))
+      }
+      if (pf.fit === 'cover' || pf.fit === 'contain') merged.preset.fit = pf.fit
+    }
     return merged
   } catch {
     return defaults
@@ -221,6 +240,8 @@ export interface TaskQueueOptions {
   alwaysWatermark?: boolean
   /** 是否应用调色参数（图片调色工具专用） */
   applyColor?: boolean
+  /** 是否应用常用尺寸画框（常用尺寸工具专用） */
+  presetFrame?: boolean
 }
 
 export function useTaskQueue(options: TaskQueueOptions = {}) {
@@ -434,6 +455,7 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
             ? { ...settings.watermark, image: watermarkImage.value }
             : null,
           color: options.applyColor ? settings.color : null,
+          frame: options.presetFrame ? settings.preset : null,
         },
       )
       // 取消请求可能落在最后的长阶段（如缩放）期间，完成前再检查一次

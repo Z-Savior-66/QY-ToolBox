@@ -21,6 +21,8 @@ import DropZone from '@/components/DropZone.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import ColorPreview from '@/components/ColorPreview.vue'
 import ColorSettings from '@/components/ColorSettings.vue'
+import PresetPreview from '@/components/PresetPreview.vue'
+import PresetSettings from '@/components/PresetSettings.vue'
 import WatermarkPreview from '@/components/WatermarkPreview.vue'
 import WatermarkSettings from '@/components/WatermarkSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
@@ -77,7 +79,7 @@ const navItems = [
   { key: 'image', labelKey: 'nav.image', icon: Images, available: true },
   { key: 'watermark', labelKey: 'nav.watermark', icon: Stamp, available: true },
   { key: 'color', labelKey: 'nav.color', icon: Palette, available: true },
-  { key: 'preset', labelKey: 'nav.preset', icon: Ratio, available: false },
+  { key: 'preset', labelKey: 'nav.preset', icon: Ratio, available: true },
   { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3, available: false },
   { key: 'cutout', labelKey: 'nav.cutout', icon: Wand2, available: false },
 ]
@@ -85,7 +87,7 @@ const navItems = [
 /** 当前选中项与滑动高亮块位置 */
 const selectedTool = ref('image')
 /** 当前激活的工具面板 */
-const activeTool = ref<'image' | 'watermark' | 'color'>('image')
+const activeTool = ref<'image' | 'watermark' | 'color' | 'preset'>('image')
 const highlightTop = ref(0)
 const highlightHeight = ref(36)
 
@@ -94,7 +96,7 @@ function selectTool(key: string, event: MouseEvent) {
   const item = navItems.find((t) => t.key === key)
   if (!item?.available) return
   selectedTool.value = key
-  if (key === 'image' || key === 'watermark' || key === 'color') {
+  if (key === 'image' || key === 'watermark' || key === 'color' || key === 'preset') {
     if (activeTool.value !== key) previewTask.value = null
     activeTool.value = key
   }
@@ -115,13 +117,20 @@ const colorQueue = useTaskQueue({
   defaults: { format: 'original', quality: 1 },
   applyColor: true,
 })
+const presetQueue = useTaskQueue({
+  settingsKey: 'qingyan-toolbox:preset-settings:v2',
+  defaults: { format: 'original', quality: 1 },
+  presetFrame: true,
+})
 
 const activeQueue = computed(() =>
   activeTool.value === 'watermark'
     ? watermarkQueue
     : activeTool.value === 'color'
       ? colorQueue
-      : imageQueue,
+      : activeTool.value === 'preset'
+        ? presetQueue
+        : imageQueue,
 )
 const tasks = computed(() => activeQueue.value.tasks.value)
 const settings = computed(() => activeQueue.value.settings)
@@ -132,6 +141,8 @@ const watermarkImageUrl = computed(() => activeQueue.value.watermarkImageUrl.val
 const watermarkPreviewUrl = computed(() => watermarkQueue.tasks.value[0]?.sourceUrl ?? null)
 /** 调色预览底图：调色队列中的第一张图片 */
 const colorPreviewUrl = computed(() => colorQueue.tasks.value[0]?.sourceUrl ?? null)
+/** 常用尺寸预览底图：尺寸队列中的第一张图片 */
+const presetPreviewUrl = computed(() => presetQueue.tasks.value[0]?.sourceUrl ?? null)
 
 function removeTask(id: string) {
   activeQueue.value.removeTask(id)
@@ -259,6 +270,10 @@ function onUpdateWatermark(patch: Partial<ProcessSettings['watermark']>) {
 
 function onUpdateColor(patch: Partial<ProcessSettings['color']>) {
   Object.assign(activeQueue.value.settings.color, patch)
+}
+
+function onUpdatePreset(patch: Partial<ProcessSettings['preset']>) {
+  Object.assign(activeQueue.value.settings.preset, patch)
 }
 
 async function onUploadWatermark(file: File) {
@@ -552,9 +567,16 @@ onBeforeUnmount(() => {
               :watermark-image-url="watermarkImageUrl"
             />
           </div>
-          <div v-else class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div
+            v-else-if="activeTool === 'color'"
+            class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
+          >
             <ColorSettings :settings="settings" :disabled="isRunning" @update="onUpdateColor" />
             <ColorPreview :color="settings.color" :image-url="colorPreviewUrl" />
+          </div>
+          <div v-else class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <PresetSettings :settings="settings" :disabled="isRunning" @update="onUpdatePreset" />
+            <PresetPreview :frame="settings.preset" :image-url="presetPreviewUrl" />
           </div>
 
           <!-- 工具栏 + 任务列表 / 空状态（交叉淡化切换） -->
