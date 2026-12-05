@@ -24,8 +24,9 @@ import {
   Globe,
 } from 'lucide-vue-next'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
+import AudioDenoiseTool from '@/components/AudioDenoiseTool.vue'
 import AudioMergeTool from '@/components/AudioMergeTool.vue'
-import AudioTool from '@/components/AudioTool.vue'
+import AudioSpeedPitchTool from '@/components/AudioSpeedPitchTool.vue'
 import AudioTrimTool from '@/components/AudioTrimTool.vue'
 import AudioVolumeTool from '@/components/AudioVolumeTool.vue'
 import DropZone from '@/components/DropZone.vue'
@@ -101,8 +102,8 @@ const navItems = [
   { key: 'preset', labelKey: 'nav.preset', icon: Ratio, available: true },
   { key: 'cutout', labelKey: 'nav.cutout', icon: Wand2, available: true },
   { key: 'stitch', labelKey: 'nav.stitch', icon: Combine, available: true },
-  { key: 'gif', labelKey: 'nav.gif', icon: Film, available: true },
   { key: 'restore', labelKey: 'nav.restore', icon: Sparkles, available: true },
+  { key: 'gif', labelKey: 'nav.gif', icon: Film, available: true },
   { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3, available: true },
 ]
 
@@ -261,6 +262,8 @@ const presetPreviewUrl = computed(() => presetQueue.tasks.value[0]?.sourceUrl ??
 const cutoutPreviewUrl = computed(() => cutoutQueue.tasks.value[0]?.sourceUrl ?? null)
 /** 修复预览底图：修复队列中的第一张图片 */
 const restorePreviewUrl = computed(() => restoreQueue.tasks.value[0]?.sourceUrl ?? null)
+/** 修复队列是否已有图片（自动修复需要图片） */
+const restoreHasImage = computed(() => restoreQueue.tasks.value.length > 0)
 
 function removeTask(id: string) {
   activeQueue.value.removeTask(id)
@@ -798,13 +801,8 @@ onBeforeUnmount(() => {
           <AudioTrimTool v-show="activeTool === 'audio' && selectedAudio === 'trim'" />
           <AudioMergeTool v-show="activeTool === 'audio' && selectedAudio === 'merge'" />
           <AudioVolumeTool v-show="activeTool === 'audio' && selectedAudio === 'volume'" />
-          <AudioTool
-            v-show="
-              activeTool === 'audio' &&
-              !['format', 'trim', 'merge', 'volume'].includes(selectedAudio)
-            "
-            :selected-key="selectedAudio"
-          />
+          <AudioSpeedPitchTool v-show="activeTool === 'audio' && selectedAudio === 'speed'" />
+          <AudioDenoiseTool v-show="activeTool === 'audio' && selectedAudio === 'denoise'" />
           <template
             v-if="activeTool !== 'stitch' && activeTool !== 'gif' && activeTool !== 'audio'"
           >
@@ -838,14 +836,14 @@ onBeforeUnmount(() => {
           </div>
           <div
             v-else-if="activeTool === 'color'"
-            class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
+            class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
           >
             <ColorSettings :settings="settings" :disabled="isRunning" @update="onUpdateColor" />
             <ColorPreview :color="settings.color" :image-url="colorPreviewUrl" />
           </div>
           <div
             v-else-if="activeTool === 'preset'"
-            class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
+            class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
           >
             <PresetSettings :settings="settings" :disabled="isRunning" @update="onUpdatePreset" />
             <PresetPreview :frame="settings.preset" :image-url="presetPreviewUrl" />
@@ -853,12 +851,18 @@ onBeforeUnmount(() => {
           <GridSettings v-else-if="activeTool === 'grid'" />
           <div
             v-else-if="activeTool === 'restore'"
-            class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
+            class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
           >
-            <RestoreSettings :settings="settings" :disabled="isRunning" @update="onUpdateRestore" />
+            <RestoreSettings
+              :settings="settings"
+              :disabled="isRunning"
+              :has-image="restoreHasImage"
+              :image-url="restorePreviewUrl"
+              @update="onUpdateRestore"
+            />
             <RestorePreview :restore="settings.restore" :image-url="restorePreviewUrl" />
           </div>
-          <div v-else class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div v-else class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
             <CutoutSettings :settings="settings" :disabled="isRunning" @update="onUpdateCutout" />
             <CutoutPreview :cutout="settings.cutout" :image-url="cutoutPreviewUrl" />
           </div>

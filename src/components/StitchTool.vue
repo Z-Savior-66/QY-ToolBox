@@ -129,7 +129,7 @@ defineExpose({ addFiles })
   <div class="space-y-5">
     <DropZone @files="addFiles" />
 
-    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <StitchSettingsPanel :settings="settings" :disabled="isExporting" @update="onUpdate" />
       <StitchPreview :images="previewImages" :settings="settings" />
     </div>

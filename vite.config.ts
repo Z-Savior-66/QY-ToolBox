@@ -35,8 +35,19 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm}'],
         // AVIF 编码 WASM 体积大（约 8MB），不进预缓存，首次使用时按需加载
-        globIgnores: ['**/avif_*.wasm'],
+        globIgnores: ['**/avif_*.wasm', '**/models/**', '**/ort/**'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            // ONNX Runtime 的 JS/WASM 首次使用时缓存，之后可离线加载
+            urlPattern: /\/ort\/.*\.(?:wasm|mjs)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'qingyan-ort-assets',
+              expiration: { maxEntries: 8 },
+            },
+          },
+        ],
       },
     }),
   ],

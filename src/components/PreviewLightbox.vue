@@ -34,12 +34,30 @@ function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && props.src) emit('close')
 }
 
+/** 预览打开时锁定页面滚动，避免背景滚动条出现 */
+let bodyLocked = false
+let previousBodyOverflow = ''
+function setBodyLock(locked: boolean) {
+  if (locked === bodyLocked) return
+  if (locked) {
+    previousBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+  } else {
+    document.body.style.overflow = previousBodyOverflow
+  }
+  bodyLocked = locked
+}
+
 onMounted(() => document.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKeydown)
+  setBodyLock(false)
+})
 
 watch(
   () => props.src,
   async (src) => {
+    setBodyLock(Boolean(src))
     if (src) {
       scale.value = 1
       rotation.value = 0
@@ -62,7 +80,7 @@ watch(
     >
       <div
         v-if="src"
-        class="fixed inset-0 z-[60] overflow-auto bg-black/70"
+        class="scrollbar-none fixed inset-0 z-[60] overflow-auto bg-black/70"
         role="dialog"
         aria-modal="true"
         :aria-label="label ?? t('preview.dialog')"

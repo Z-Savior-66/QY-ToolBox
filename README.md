@@ -20,7 +20,9 @@
 
 - **深色/浅色双主题**，完美适配电脑、手机
 
-- **PWA 离线可用**：可添加桌面、无网也能使用
+- **PWA 离线可用**：可添加桌面、无网也能使用（AI 模型首次使用需联网下载）
+
+- **AI 人脸修复**：GFPGAN + YuNet 本地重建老照片人脸，可选启用
 
 ## 🛠️ 技术栈
 
@@ -31,6 +33,8 @@
 - **图片核心**：Pica（高质量缩放）、Wasm\-Vips（高级图像处理）
 
 - **格式兼容**：heic2any（HEIC 解码）
+
+- **AI 修复**：ONNX Runtime Web + GFPGAN v1.4 + YuNet
 
 - **批量下载**：JSZip \+ FileSaver
 
@@ -82,12 +86,17 @@
 
 - 完善错误提示、空状态、加载状态
 
+- AI 人脸修复（GFPGAN + YuNet，按需下载模型，支持 WebGPU/WASM）
+
 ## 🚀 快速运行
 
 ### 安装依赖
 
 ```Bash
 npm install
+
+# 可选：把 AI 模型下载到 public/models（推荐部署前执行，便于自托管）
+npm run fetch-models
 ```
 
 ### 本地开发
@@ -158,6 +167,17 @@ src
 - 图片九宫格切图、长图拼接
 
 - 图片超清放大（WASM 本地模型）
+
+## 🤖 AI 人脸修复
+
+图片修复工具内置可选的 AI 人脸修复，使用 **GFPGAN v1.4 + YuNet**，通过 ONNX Runtime Web 在浏览器本地推理。
+
+- 首次使用需下载约 200MB 模型与运行时，之后可离线使用
+- 只重建检测到的人脸，背景细节仍由降噪/锐化参数控制
+- 优先使用 WebGPU，浏览器不支持时自动回退 WASM
+- 模型与运行时不会进入 PWA 预缓存，不影响普通功能的安装体积
+
+部署、模型缓存与离线说明见 [docs/ai-face-restore.md](docs/ai-face-restore.md)。
 
 ## 📄 开源协议
 

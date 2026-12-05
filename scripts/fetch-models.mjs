@@ -1,0 +1,31 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+
+const base = 'https://huggingface.co/cgb/photo-restore-onnx/resolve/main'
+const models = [
+  { name: 'yunet_2023mar.onnx', url: `${base}/yunet_2023mar.onnx?download=true` },
+  { name: 'gfpgan_v1.4_fp16.onnx', url: `${base}/gfpgan_v1.4_fp16.onnx?download=true` },
+]
+
+const outDir = path.resolve('public/models')
+fs.mkdirSync(outDir, { recursive: true })
+
+for (const model of models) {
+  const dest = path.join(outDir, model.name)
+  if (fs.existsSync(dest) && fs.statSync(dest).size > 0) {
+    console.log(`已存在 ${model.name}`)
+    continue
+  }
+  console.log(`下载 ${model.name} ...`)
+  const response = await fetch(model.url, {
+    headers: { 'User-Agent': 'qingyan-toolbox' },
+    redirect: 'follow',
+  })
+  if (!response.ok || !response.body) {
+    throw new Error(`下载失败：${response.status} ${response.statusText}`)
+  }
+  await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(dest))
+  console.log(`完成 ${model.name}`)
+}

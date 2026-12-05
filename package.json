@@ -5,9 +5,12 @@
   "type": "module",
   "description": "清砚工具箱：纯前端、本地离线、隐私安全的图片批量处理工具箱",
   "scripts": {
+    "predev": "node scripts/copy-ort.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-ort.mjs",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
+    "fetch-models": "node scripts/fetch-models.mjs",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts",
     "lint:fix": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix",
@@ -15,6 +18,8 @@
     "format:check": "prettier --check \"src/**/*.{vue,ts,tsx,css,scss,md}\""
   },
   "dependencies": {
+    "@audio/denoise": "^0.13.0",
+    "@audio/shift-pvoc": "^1.2.1",
     "@jsquash/avif": "^2.1.1",
     "@mediabunny/aac-encoder": "^1.66.5",
     "@mediabunny/flac-encoder": "^1.66.5",
@@ -27,7 +32,9 @@
     "jszip": "^3.10.1",
     "lucide-vue-next": "^1.0.0",
     "mediabunny": "^1.66.5",
+    "onnxruntime-web": "^1.31.1",
     "pica": "^9.0.1",
+    "soundtouchjs": "^0.3.0",
     "utif": "^3.1.0",
     "vue": "^3.5.13",
     "wasm-vips": "^0.0.11"

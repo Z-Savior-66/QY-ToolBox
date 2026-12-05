@@ -64,6 +64,8 @@ export interface RestoreSettings {
   contrast: number
   /** 饱和度 0~200，100 原样 */
   saturation: number
+  /** 是否启用 AI 人脸修复 */
+  ai: boolean
 }
 
 /** 图片拼接设置 */
@@ -212,6 +214,8 @@ export interface ImageTask {
   resultBlob: Blob | null
   /** 处理结果预览 URL（object URL） */
   resultUrl: string | null
+  /** 九宫格切片预览 URL（处理前展示对应切片，object URL） */
+  gridPreviewUrl: string | null
   /** 处理结果宽度 */
   resultWidth: number
   /** 处理结果高度 */

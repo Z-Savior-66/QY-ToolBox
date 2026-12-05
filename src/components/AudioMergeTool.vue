@@ -36,7 +36,7 @@ const isPlaying = ref(false)
 const format = ref<AudioOutputFormat>('mp3')
 const bitrate = ref(192)
 /** 试听音量（仅影响试听） */
-const volume = ref(100)
+const volume = ref(20)
 const playProgress = ref(0)
 let source: AudioBufferSourceNode | null = null
 let gainNode: GainNode | null = null

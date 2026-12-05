@@ -44,6 +44,12 @@ export interface ProcessOptions {
   cutout?: CutoutSettings | null
   /** 老照片修复参数（为空不修复） */
   restore?: RestoreSettings | null
+  /** AI 人脸修复（为空跳过） */
+  aiFaceRestore?: (
+    canvas: HTMLCanvasElement,
+    onProgress: (fraction: number) => void,
+    shouldCancel: () => boolean,
+  ) => Promise<HTMLCanvasElement>
 }
 
 /** 老照片修复默认值（保持原样） */
@@ -54,6 +60,7 @@ export const DEFAULT_RESTORE_SETTINGS: RestoreSettings = {
   brightness: 100,
   contrast: 100,
   saturation: 100,
+  ai: false,
 }
 
 /** 是否与原图一致（无需修复） */
@@ -68,7 +75,546 @@ export function isRestoreIdentity(restore: RestoreSettings): boolean {
   )
 }
 
-/** 老照片修复：降噪 → 白平衡 → 锐化 → 亮度/对比度/饱和度 */
+/**
+ * 分析图片并生成自适应修复参数：
+ * - 白平衡按低饱和像素的色偏、亮度按平均亮度、对比度按亮度标准差
+ * - 饱和度按平均饱和度、锐化按边缘强度、降噪按高频残差中位数
+ */
+export async function analyzeRestoreSettings(imageUrl: string): Promise<Partial<RestoreSettings>> {
+  const img = await decodeImage(imageUrl)
+  const MAX_SIDE = 320
+  const scale = Math.min(MAX_SIDE / img.naturalWidth, MAX_SIDE / img.naturalHeight, 1)
+  const width = Math.max(1, Math.round(img.naturalWidth * scale))
+  const height = Math.max(1, Math.round(img.naturalHeight * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return {}
+  ctx.drawImage(img, 0, 0, width, height)
+  const data = ctx.getImageData(0, 0, width, height).data
+
+  let sumLum = 0
+  let sumLum2 = 0
+  let sumSat = 0
+  let neutralR = 0
+  let neutralG = 0
+  let neutralB = 0
+  let neutralCount = 0
+  let count = 0
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i]
+    const g = data[i + 1]
+    const b = data[i + 2]
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b
+    const max = Math.max(r, g, b)
+    const min = Math.min(r, g, b)
+    const sat = max === 0 ? 0 : (max - min) / max
+    sumSat += sat
+    // 仅低饱和像素参与色偏估计，避免把本身色彩丰富的画面误判为偏色
+    if (max > 0 && sat < 0.25) {
+      neutralR += r
+      neutralG += g
+      neutralB += b
+      neutralCount++
+    }
+    sumLum += lum
+    sumLum2 += lum * lum
+    count++
+  }
+
+  const meanLum = sumLum / count
+  const stdLum = Math.sqrt(Math.max(0, sumLum2 / count - meanLum * meanLum))
+  const meanSat = sumSat / count
+
+  // 缩略图会把噪点抹平，噪声与锐度必须在原始分辨率上估计
+  const cropSize = Math.min(512, img.naturalWidth, img.naturalHeight)
+  const cropCanvas = document.createElement('canvas')
+  cropCanvas.width = cropSize
+  cropCanvas.height = cropSize
+  const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true })
+  let edge = 0
+  let noise = 0
+  if (cropCtx) {
+    const cropX = Math.floor((img.naturalWidth - cropSize) / 2)
+    const cropY = Math.floor((img.naturalHeight - cropSize) / 2)
+    cropCtx.drawImage(img, cropX, cropY, cropSize, cropSize, 0, 0, cropSize, cropSize)
+    const cropData = cropCtx.getImageData(0, 0, cropSize, cropSize).data
+    const cropLuma = new Float32Array(cropSize * cropSize)
+    for (let p = 0; p < cropLuma.length; p++) {
+      cropLuma[p] = getLuma(cropData, p * 4)
+    }
+
+    // 先做 3×3 平滑再统计梯度，避免把噪点误判成细节
+    const smoothLuma = new Float32Array(cropSize * cropSize)
+    for (let y = 0; y < cropSize; y++) {
+      const y0 = Math.max(0, y - 1)
+      const y1 = Math.min(cropSize - 1, y + 1)
+      for (let x = 0; x < cropSize; x++) {
+        const x0 = Math.max(0, x - 1)
+        const x1 = Math.min(cropSize - 1, x + 1)
+        let sum = 0
+        for (let sy = y0; sy <= y1; sy++) {
+          const row = sy * cropSize
+          for (let sx = x0; sx <= x1; sx++) sum += cropLuma[row + sx]
+        }
+        smoothLuma[y * cropSize + x] = sum / ((y1 - y0 + 1) * (x1 - x0 + 1))
+      }
+    }
+
+    let edgeSum = 0
+    let edgeCount = 0
+    for (let y = 0; y < cropSize - 1; y++) {
+      for (let x = 0; x < cropSize - 1; x++) {
+        const p = y * cropSize + x
+        edgeSum +=
+          Math.abs(smoothLuma[p] - smoothLuma[p + 1]) +
+          Math.abs(smoothLuma[p] - smoothLuma[p + cropSize])
+        edgeCount++
+      }
+    }
+    edge = edgeCount > 0 ? edgeSum / edgeCount : 0
+
+    const residuals: number[] = []
+    for (let y = 1; y < cropSize - 1; y += 2) {
+      for (let x = 1; x < cropSize - 1; x += 2) {
+        let sum = 0
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            sum += cropLuma[(y + dy) * cropSize + (x + dx)]
+          }
+        }
+        residuals.push(Math.abs(cropLuma[y * cropSize + x] - sum / 9))
+      }
+    }
+    residuals.sort((a, b) => a - b)
+    noise = residuals.length > 0 ? residuals[Math.floor(residuals.length / 2)] : 0
+  }
+
+  const clamp = (value: number, min: number, max: number) =>
+    Math.max(min, Math.min(max, value))
+  // 低饱和像素过少时不足以判断色偏，只保留轻微校正
+  const hasNeutral = neutralCount >= Math.max(16, count * 0.01)
+  const neutralMeanR = neutralCount > 0 ? neutralR / neutralCount : 0
+  const neutralMeanG = neutralCount > 0 ? neutralG / neutralCount : 0
+  const neutralMeanB = neutralCount > 0 ? neutralB / neutralCount : 0
+  const cast = hasNeutral
+    ? (Math.max(neutralMeanR, neutralMeanG, neutralMeanB) -
+        Math.min(neutralMeanR, neutralMeanG, neutralMeanB)) /
+      255
+    : 0
+
+  // 绝大多数像素接近中性灰时，视为黑白/泛黄老照片，不做饱和度增强
+  const isMonochrome = neutralCount / count > 0.6 && meanSat < 0.2
+
+  return {
+    denoise: clamp(Math.round(noise * 8), 10, 70),
+    sharpen: clamp(Math.round(60 - edge * 3 - noise * 0.5), 20, 60),
+    whiteBalance: clamp(Math.round(cast * (isMonochrome ? 600 : 400)), 20, 80),
+    brightness: clamp(Math.round(100 + (150 - meanLum) * 0.5), 85, 135),
+    contrast: clamp(Math.round(100 + (55 - stdLum) * 2), 100, 180),
+    saturation:
+      isMonochrome || meanSat < 0.08
+        ? 100
+        : clamp(Math.round(100 + (0.35 - meanSat) * 120), 100, 130),
+  }
+}
+
+/** 单像素亮度 */
+function getLuma(data: Uint8ClampedArray, i: number): number {
+  return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+}
+
+/** 可分离滑动窗口盒式滤波，边界按最近像素延伸 */
+function boxFilterStrip(
+  src: Float32Array,
+  dst: Float32Array,
+  temp: Float32Array,
+  width: number,
+  height: number,
+  radius: number,
+): void {
+  const window = radius * 2 + 1
+  const inv = 1 / window
+
+  for (let y = 0; y < height; y++) {
+    const row = y * width
+    let sum = 0
+    for (let x = -radius; x <= radius; x++) {
+      sum += src[row + Math.min(width - 1, Math.max(0, x))]
+    }
+    for (let x = 0; x < width; x++) {
+      temp[row + x] = sum * inv
+      const add = Math.min(width - 1, x + radius + 1)
+      const sub = Math.max(0, x - radius)
+      sum += src[row + add] - src[row + sub]
+    }
+  }
+
+  for (let x = 0; x < width; x++) {
+    let sum = 0
+    for (let y = -radius; y <= radius; y++) {
+      sum += temp[Math.min(height - 1, Math.max(0, y)) * width + x]
+    }
+    for (let y = 0; y < height; y++) {
+      dst[y * width + x] = sum * inv
+      const add = Math.min(height - 1, y + radius + 1)
+      const sub = Math.max(0, y - radius)
+      sum += temp[add * width + x] - temp[sub * width + x]
+    }
+  }
+}
+
+/**
+ * 导向滤波降噪（He et al. self-guided filter）：
+ * 用局部均值与方差判断平坦/边缘区域，平坦处强力平滑、边缘处保持原值。
+ * 按水平条带处理，避免整图多份浮点缓冲造成内存峰值。
+ */
+function guidedFilterLuma(
+  luma: Float32Array,
+  width: number,
+  height: number,
+  radius: number,
+  eps: number,
+  blend: number,
+): Float32Array {
+  const out = new Float32Array(width * height)
+  const stripH = 256
+  const maxSubH = stripH + radius * 2
+  const size = width * maxSubH
+  const input = new Float32Array(size)
+  const meanI = new Float32Array(size)
+  const meanII = new Float32Array(size)
+  const a = new Float32Array(size)
+  const b = new Float32Array(size)
+  const temp = new Float32Array(size)
+
+  for (let y0 = 0; y0 < height; y0 += stripH) {
+    const y1 = Math.min(height, y0 + stripH)
+    const top = Math.max(0, y0 - radius)
+    const bottom = Math.min(height, y1 + radius)
+    const subH = bottom - top
+    const count = width * subH
+    input.set(luma.subarray(top * width, bottom * width), 0)
+
+    boxFilterStrip(input, meanI, temp, width, subH, radius)
+    for (let i = 0; i < count; i++) {
+      meanII[i] = input[i] * input[i]
+    }
+    boxFilterStrip(meanII, a, temp, width, subH, radius)
+    for (let i = 0; i < count; i++) {
+      const variance = Math.max(0, a[i] - meanI[i] * meanI[i])
+      const ai = variance / (variance + eps)
+      meanII[i] = ai
+      b[i] = meanI[i] * (1 - ai)
+    }
+    boxFilterStrip(meanII, a, temp, width, subH, radius)
+    boxFilterStrip(b, meanII, temp, width, subH, radius)
+
+    for (let y = y0; y < y1; y++) {
+      const localRow = (y - top) * width
+      const globalRow = y * width
+      for (let x = 0; x < width; x++) {
+        const i = localRow + x
+        const filtered = a[i] * input[i] + meanII[i]
+        const original = luma[globalRow + x]
+        out[globalRow + x] = original + (filtered - original) * blend
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * 边缘保留降噪：对亮度做导向滤波，再把明暗变化叠加回 RGB，
+ * 黑白老照片能有效去颗粒，彩色照片不会出现通道错位。
+ */
+function denoiseRestore(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  strength: number,
+): void {
+  const s = Math.min(1, strength / 100)
+  // 滤波半径随分辨率变化，让预览图与最终输出的观感接近
+  const radius = Math.max(2, Math.min(6, Math.round(Math.min(width, height) / 500) + 1))
+  const eps = (6 + s * 40) ** 2
+  const blend = 0.6 + s * 0.4
+  const luma = new Float32Array(width * height)
+  for (let p = 0; p < luma.length; p++) {
+    luma[p] = getLuma(data, p * 4)
+  }
+  const filtered = guidedFilterLuma(luma, width, height, radius, eps, blend)
+
+  for (let p = 0; p < luma.length; p++) {
+    const delta = filtered[p] - luma[p]
+    if (delta === 0) continue
+    const i = p * 4
+    data[i] += delta
+    data[i + 1] += delta
+    data[i + 2] += delta
+  }
+}
+
+/** 灰度世界白平衡，按强度在原始通道与均衡结果之间过渡 */
+function applyRestoreWhiteBalance(data: Uint8ClampedArray, strength: number): void {
+  let sumR = 0
+  let sumG = 0
+  let sumB = 0
+  let count = 0
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue
+    sumR += data[i]
+    sumG += data[i + 1]
+    sumB += data[i + 2]
+    count++
+  }
+  if (count === 0) return
+  const meanR = sumR / count
+  const meanG = sumG / count
+  const meanB = sumB / count
+  const avg = (meanR + meanG + meanB) / 3
+  const s = strength / 100
+  const scale = (mean: number) => (mean > 0 ? 1 + (avg / mean - 1) * s : 1)
+  const sr = scale(meanR)
+  const sg = scale(meanG)
+  const sb = scale(meanB)
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] *= sr
+    data[i + 1] *= sg
+    data[i + 2] *= sb
+  }
+}
+
+/**
+ * CLAHE（限制对比度的自适应直方图均衡，OpenCV 同类实现）：
+ * 分块统计直方图并裁剪峰值，再对相邻分块做双线性插值，
+ * 提升旧照片局部层次，同时避免整图均衡造成的噪点放大。
+ */
+function applyClahe(
+  luma: Float32Array,
+  width: number,
+  height: number,
+  clipFactor: number,
+): Float32Array {
+  const tilesX = 8
+  const tilesY = 8
+  const tileW = width / tilesX
+  const tileH = height / tilesY
+  const luts = new Uint8ClampedArray(tilesX * tilesY * 256)
+  const bins = new Uint32Array(256)
+
+  for (let ty = 0; ty < tilesY; ty++) {
+    const y0 = Math.floor(ty * tileH)
+    const y1 = ty === tilesY - 1 ? height : Math.floor((ty + 1) * tileH)
+    for (let tx = 0; tx < tilesX; tx++) {
+      const x0 = Math.floor(tx * tileW)
+      const x1 = tx === tilesX - 1 ? width : Math.floor((tx + 1) * tileW)
+      bins.fill(0)
+      let total = 0
+      for (let y = y0; y < y1; y++) {
+        const row = y * width
+        for (let x = x0; x < x1; x++) {
+          const v = Math.max(0, Math.min(255, Math.round(luma[row + x])))
+          bins[v]++
+          total++
+        }
+      }
+
+      const base = (ty * tilesX + tx) * 256
+      if (total === 0) {
+        for (let v = 0; v < 256; v++) luts[base + v] = v
+        continue
+      }
+
+      const clipLimit = Math.max(1, Math.round((total / 256) * clipFactor))
+      let excess = 0
+      for (let v = 0; v < 256; v++) {
+        if (bins[v] > clipLimit) {
+          excess += bins[v] - clipLimit
+          bins[v] = clipLimit
+        }
+      }
+      const perBin = excess / 256
+      let acc = 0
+      for (let v = 0; v < 256; v++) {
+        acc += bins[v] + perBin
+        luts[base + v] = Math.round((acc / total) * 255)
+      }
+    }
+  }
+
+  const out = new Float32Array(width * height)
+  for (let y = 0; y < height; y++) {
+    const gy = Math.max(0, Math.min(tilesY - 1, y / tileH - 0.5))
+    const ty0 = Math.floor(gy)
+    const ty1 = Math.min(tilesY - 1, ty0 + 1)
+    const wy = gy - ty0
+    const row = y * width
+    for (let x = 0; x < width; x++) {
+      const gx = Math.max(0, Math.min(tilesX - 1, x / tileW - 0.5))
+      const tx0 = Math.floor(gx)
+      const tx1 = Math.min(tilesX - 1, tx0 + 1)
+      const wx = gx - tx0
+      const v = Math.max(0, Math.min(255, Math.round(luma[row + x])))
+      const top =
+        luts[(ty0 * tilesX + tx0) * 256 + v] * (1 - wx) +
+        luts[(ty0 * tilesX + tx1) * 256 + v] * wx
+      const bottom =
+        luts[(ty1 * tilesX + tx0) * 256 + v] * (1 - wx) +
+        luts[(ty1 * tilesX + tx1) * 256 + v] * wx
+      out[row + x] = top * (1 - wy) + bottom * wy
+    }
+  }
+  return out
+}
+
+/** 估计亮度图的残余噪声（3×3 邻域残差中位数） */
+function estimateLumaNoise(luma: Float32Array, width: number, height: number): number {
+  const step = width * height > 2_000_000 ? 4 : 2
+  const residuals: number[] = []
+  for (let y = 1; y < height - 1; y += step) {
+    for (let x = 1; x < width - 1; x += step) {
+      let sum = 0
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          sum += luma[(y + dy) * width + (x + dx)]
+        }
+      }
+      residuals.push(Math.abs(luma[y * width + x] - sum / 9))
+    }
+  }
+  residuals.sort((a, b) => a - b)
+  return residuals.length > 0 ? residuals[Math.floor(residuals.length / 2)] : 0
+}
+
+/** 估计 RGBA 数据中的亮度噪声 */
+function estimateRgbaNoise(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+): number {
+  const step = width * height > 2_000_000 ? 4 : 2
+  const residuals: number[] = []
+  for (let y = 1; y < height - 1; y += step) {
+    for (let x = 1; x < width - 1; x += step) {
+      const center = getLuma(data, (y * width + x) * 4)
+      let sum = 0
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          sum += getLuma(data, ((y + dy) * width + (x + dx)) * 4)
+        }
+      }
+      residuals.push(Math.abs(center - sum / 9))
+    }
+  }
+  residuals.sort((a, b) => a - b)
+  return residuals.length > 0 ? residuals[Math.floor(residuals.length / 2)] : 0
+}
+
+/**
+ * 色调处理：
+ * - 对比度 > 100 时，用 CLAHE 增强局部层次（残留噪声越大，增强越克制）
+ * - 对比度 < 100 时，向中灰压缩
+ * - 亮度用 gamma 曲线，保留高光而非直接乘法
+ * - 饱和度最后处理，黑白图不会受影响
+ */
+function applyRestoreTone(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  settings: RestoreSettings,
+): void {
+  const { brightness, contrast, saturation } = settings
+  const count = width * height
+  const luma = new Float32Array(count)
+  for (let p = 0; p < count; p++) {
+    luma[p] = getLuma(data, p * 4)
+  }
+
+  // 平坦区域的残留噪声会被 CLAHE 放大，按噪声水平衰减局部对比度
+  const noiseGuard = Math.max(0.35, Math.min(1, 1 - estimateLumaNoise(luma, width, height) / 18))
+  const contrastStrength = Math.max(0, Math.min(1, (contrast - 100) / 50)) * noiseGuard
+  const clahe =
+    contrastStrength > 0 ? applyClahe(luma, width, height, 1 + contrastStrength * 2.5) : null
+  const flatten = contrast < 100 ? contrast / 100 : 1
+  const gammaExponent = brightness > 0 ? 100 / brightness : 100
+  const satFactor = saturation / 100
+
+  for (let p = 0; p < count; p++) {
+    const i = p * 4
+    const oldLuma = luma[p]
+    let target = oldLuma
+    if (clahe) {
+      target = oldLuma + (clahe[p] - oldLuma) * contrastStrength
+    } else if (contrast < 100) {
+      target = 128 + (oldLuma - 128) * flatten
+    }
+
+    if (brightness <= 0) {
+      target = 0
+    } else if (brightness !== 100) {
+      target = 255 * Math.pow(Math.max(0, target) / 255, gammaExponent)
+    }
+
+    // 用亮度增益而非加法，彩色照片的色相和饱和度不会被冲淡
+    const gain = oldLuma > 1 ? Math.max(0, Math.min(3.5, target / oldLuma)) : 1
+    let r = data[i] * gain
+    let g = data[i + 1] * gain
+    let b = data[i + 2] * gain
+
+    if (saturation !== 100) {
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b
+      r = lum + (r - lum) * satFactor
+      g = lum + (g - lum) * satFactor
+      b = lum + (b - lum) * satFactor
+    }
+
+    data[i] = r
+    data[i + 1] = g
+    data[i + 2] = b
+  }
+}
+
+/** 阈值化 USM 锐化（同 OpenCV/Photoshop 反锐化掩模）：半径随图片尺寸增大，只增强有效边缘 */
+function applyRestoreSharpen(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  strength: number,
+): void {
+  const width = canvas.width
+  const height = canvas.height
+  const radius = Math.max(1, Math.min(3, Math.round(Math.min(width, height) / 1500) + 1))
+  const temp = document.createElement('canvas')
+  temp.width = width
+  temp.height = height
+  const tctx = temp.getContext('2d', { willReadFrequently: true })
+  if (!tctx) return
+  tctx.filter = `blur(${radius}px)`
+  tctx.drawImage(canvas, 0, 0)
+
+  const original = ctx.getImageData(0, 0, width, height)
+  const blurred = tctx.getImageData(0, 0, width, height)
+  const data = original.data
+  const blurData = blurred.data
+  // 阈值随噪声提高，避免把颗粒也当成细节锐化
+  const noise = estimateRgbaNoise(data, width, height)
+  const amount = (strength / 100) * 1.8 * Math.max(0.45, Math.min(1, 1 - noise / 24))
+  const threshold = Math.max(2.5, noise * 1.3)
+
+  for (let i = 0; i < data.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const diff = data[i + c] - blurData[i + c]
+      if (Math.abs(diff) > threshold) {
+        data[i + c] = data[i + c] + diff * amount
+      }
+    }
+  }
+  ctx.putImageData(original, 0, 0)
+}
+
+/** 老照片修复：降噪 → 白平衡 → 色调 → 锐化 */
 export function applyRestore(
   source: HTMLCanvasElement,
   settings: RestoreSettings,
@@ -81,97 +627,21 @@ export function applyRestore(
   if (!ctx) return source
   ctx.drawImage(source, 0, 0)
 
-  // 降噪：模糊层叠加在清晰图之上，避免边缘透明
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const data = image.data
+
   if (settings.denoise > 0) {
-    const blurPx = Math.max(0.4, (settings.denoise / 100) * Math.max(1, canvas.width * 0.0015))
-    const temp = document.createElement('canvas')
-    temp.width = canvas.width
-    temp.height = canvas.height
-    const tctx = temp.getContext('2d')
-    if (tctx) {
-      tctx.filter = `blur(${blurPx}px)`
-      tctx.drawImage(canvas, 0, 0)
-      ctx.drawImage(temp, 0, 0)
-    }
+    denoiseRestore(data, canvas.width, canvas.height, settings.denoise)
   }
-
-  // 白平衡 + 锐化（单次像素读写）
-  if (settings.whiteBalance > 0 || settings.sharpen > 0) {
-    const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const data = image.data
-
-    if (settings.whiteBalance > 0) {
-      let sumR = 0
-      let sumG = 0
-      let sumB = 0
-      let count = 0
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] === 0) continue
-        sumR += data[i]
-        sumG += data[i + 1]
-        sumB += data[i + 2]
-        count++
-      }
-      if (count > 0) {
-        const meanR = sumR / count
-        const meanG = sumG / count
-        const meanB = sumB / count
-        const avg = (meanR + meanG + meanB) / 3
-        const strength = settings.whiteBalance / 100
-        const scale = (mean: number) => (mean > 0 ? 1 + (avg / mean - 1) * strength : 1)
-        const sr = scale(meanR)
-        const sg = scale(meanG)
-        const sb = scale(meanB)
-        for (let i = 0; i < data.length; i += 4) {
-          data[i] *= sr
-          data[i + 1] *= sg
-          data[i + 2] *= sb
-        }
-      }
-    }
-
-    if (settings.sharpen > 0) {
-      const original = new Uint8ClampedArray(data)
-      const width = canvas.width
-      const height = canvas.height
-      const amount = (settings.sharpen / 100) * 0.6
-      for (let y = 0; y < height; y++) {
-        const row = y * width
-        const rowUp = Math.max(0, y - 1) * width
-        const rowDown = Math.min(height - 1, y + 1) * width
-        for (let x = 0; x < width; x++) {
-          const i = (row + x) * 4
-          const iL = (row + Math.max(0, x - 1)) * 4
-          const iR = (row + Math.min(width - 1, x + 1)) * 4
-          const iT = (rowUp + x) * 4
-          const iB = (rowDown + x) * 4
-          for (let c = 0; c < 3; c++) {
-            data[i + c] =
-              original[i + c] * (1 + 4 * amount) -
-              amount * (original[iL + c] + original[iR + c] + original[iT + c] + original[iB + c])
-          }
-        }
-      }
-    }
-    ctx.putImageData(image, 0, 0)
+  if (settings.whiteBalance > 0) {
+    applyRestoreWhiteBalance(data, settings.whiteBalance)
   }
+  applyRestoreTone(data, canvas.width, canvas.height, settings)
 
-  // 亮度/对比度/饱和度
-  const parts: string[] = []
-  if (settings.brightness !== 100) parts.push(`brightness(${settings.brightness}%)`)
-  if (settings.contrast !== 100) parts.push(`contrast(${settings.contrast}%)`)
-  if (settings.saturation !== 100) parts.push(`saturate(${settings.saturation}%)`)
-  if (parts.length) {
-    const temp = document.createElement('canvas')
-    temp.width = canvas.width
-    temp.height = canvas.height
-    const tctx = temp.getContext('2d')
-    if (tctx) {
-      tctx.filter = parts.join(' ')
-      tctx.drawImage(canvas, 0, 0)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.drawImage(temp, 0, 0)
-    }
+  ctx.putImageData(image, 0, 0)
+
+  if (settings.sharpen > 0) {
+    applyRestoreSharpen(canvas, ctx, settings.sharpen)
   }
 
   return canvas
@@ -1188,6 +1658,17 @@ export async function processImage(
     report(85, 'stage.restoring')
     checkCancelled(options)
     finalCanvas = applyRestore(finalCanvas, options.restore)
+  }
+
+  // AI 人脸修复（只重建人脸，放在调色与水印前）
+  if (options?.aiFaceRestore) {
+    report(86, 'stage.aiRestore')
+    checkCancelled(options)
+    finalCanvas = await options.aiFaceRestore(
+      finalCanvas,
+      (fraction) => report(86 + fraction * 2, 'stage.aiRestore'),
+      () => Boolean(options?.shouldCancel?.()),
+    )
   }
 
   // 本地抠图（在缩放/切图完成后、调色与水印前）

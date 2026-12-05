@@ -14,8 +14,6 @@ const props = defineProps<{
 
 const infoRef = ref<HTMLElement | null>(null)
 const nameRef = ref<HTMLElement | null>(null)
-/** 缩略图是否已加载完成（加载后淡入） */
-const thumbLoaded = ref(false)
 /** 进度条容器的左偏移：文件名过长时右移避让 */
 const barLeft = ref(0)
 
@@ -30,13 +28,28 @@ const sourceBytes = computed(() => {
   return grid ? props.task.file.size / (grid.rows * grid.cols) : props.task.file.size
 })
 
+/** 缩略图地址：切片任务在预览就绪前不回退到整张原图 */
+const thumbSrc = computed(() => {
+  const task = props.task
+  if (task.resultUrl) return task.resultUrl
+  if (task.grid) return task.gridPreviewUrl
+  return task.sourceUrl
+})
+
+/** 切片缩略图完整显示，避免与打开后的切片内容不一致 */
+const thumbFit = computed(() => (props.task.grid ? 'object-contain' : 'object-cover'))
+
 /** 网格切片展示切片对应的源图尺寸 */
 const sourceDims = computed(() => {
   const task = props.task
   if (!task.sourceWidth) return ''
   const grid = task.grid
   if (!grid) return `${task.sourceWidth}×${task.sourceHeight}`
-  return `${Math.round(task.sourceWidth / grid.cols)}×${Math.round(task.sourceHeight / grid.rows)}`
+  const sx = Math.round((grid.col * task.sourceWidth) / grid.cols)
+  const ex = Math.round(((grid.col + 1) * task.sourceWidth) / grid.cols)
+  const sy = Math.round((grid.row * task.sourceHeight) / grid.rows)
+  const ey = Math.round(((grid.row + 1) * task.sourceHeight) / grid.rows)
+  return `${Math.max(1, ex - sx)}×${Math.max(1, ey - sy)}`
 })
 
 /** 测量文件名实际宽度，超过信息区 40% 时将进度条区域右移 */
@@ -125,19 +138,31 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
       role="button"
       tabindex="0"
       class="relative h-20 w-20 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-gray-800"
-      :title="task.status === 'done' ? t('task.previewResult') : t('task.previewOriginal')"
+      :title="
+        task.status === 'done'
+          ? t('task.previewResult')
+          : task.grid
+            ? t('task.previewSlice')
+            : t('task.previewOriginal')
+      "
       :aria-label="t('task.previewLabel', { name: displayName })"
       @click="emit('preview', task)"
       @keydown.enter.prevent="emit('preview', task)"
       @keydown.space.prevent="emit('preview', task)"
     >
       <img
-        :src="task.resultUrl ?? task.sourceUrl"
+        v-if="thumbSrc"
+        :src="thumbSrc"
         :alt="displayName"
-        class="h-full w-full object-cover transition duration-300 hover:scale-105"
-        :class="{ 'opacity-0': !thumbLoaded || task.converting }"
-        @load="thumbLoaded = true"
+        class="h-full w-full transition duration-300 hover:scale-105"
+        :class="thumbFit"
       />
+      <div
+        v-else
+        class="flex h-full w-full items-center justify-center text-gray-400 dark:text-gray-500"
+      >
+        <LoaderCircle :size="18" class="animate-spin" />
+      </div>
       <div
         v-if="task.status === 'processing' || task.converting"
         class="absolute inset-0 flex items-center justify-center bg-black/40"

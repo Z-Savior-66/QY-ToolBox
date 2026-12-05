@@ -21,6 +21,7 @@ import {
   isSupportedImage,
   resolveOutputFormat,
 } from '@/utils/format'
+import { ensureAiFaceReady, restoreFacesOnCanvas } from '@/utils/aiFaceRestore'
 
 const SETTINGS_KEY = 'qingyan-toolbox:settings'
 
@@ -274,6 +275,9 @@ function loadSavedSettings(settingsKey: string, defaults: ProcessSettings): Proc
       if (typeof rs.saturation === 'number') {
         merged.restore.saturation = Math.min(200, Math.max(0, Math.round(rs.saturation)))
       }
+      if (typeof rs.ai === 'boolean') {
+        merged.restore.ai = rs.ai
+      }
     }
     return merged
   } catch {
@@ -391,6 +395,7 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
       status: 'pending',
       resultBlob: null,
       resultUrl: null,
+      gridPreviewUrl: null,
       resultWidth: 0,
       resultHeight: 0,
       error: null,
@@ -402,7 +407,64 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
       createdAt: Date.now(),
     }
     tasks.value.push(task)
-    return task
+    // 返回响应式代理，后续异步回填尺寸/切片预览才能触发界面更新
+    return tasks.value[tasks.value.length - 1]!
+  }
+
+  /** 九宫格切片预览上限，处理前预览不需要原图分辨率 */
+  const GRID_PREVIEW_MAX = 1024
+
+  /** 为九宫格任务生成对应切片的预览图 */
+  async function createGridPreviews(list: ImageTask[], img: HTMLImageElement) {
+    const gridTasks = list.filter((task) => task.grid)
+    if (gridTasks.length === 0) return
+    const W = img.naturalWidth
+    const H = img.naturalHeight
+
+    for (const task of gridTasks) {
+      try {
+        const grid = task.grid
+        if (!grid) continue
+        const sx = Math.round((grid.col * W) / grid.cols)
+        const ex = Math.round(((grid.col + 1) * W) / grid.cols)
+        const sy = Math.round((grid.row * H) / grid.rows)
+        const ey = Math.round(((grid.row + 1) * H) / grid.rows)
+        const sw = Math.max(1, ex - sx)
+        const sh = Math.max(1, ey - sy)
+        const scale = Math.min(1, GRID_PREVIEW_MAX / Math.max(sw, sh))
+        const width = Math.max(1, Math.round(sw * scale))
+        const height = Math.max(1, Math.round(sh * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) continue
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height)
+
+        let blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/webp', 0.85),
+        )
+        if (!blob) {
+          blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, 'image/png'),
+          )
+        }
+        let url: string | null = null
+        if (blob) url = URL.createObjectURL(blob)
+        else {
+          try {
+            url = canvas.toDataURL('image/png')
+          } catch {
+            url = null
+          }
+        }
+        if (!url) continue
+        if (task.gridPreviewUrl) URL.revokeObjectURL(task.gridPreviewUrl)
+        task.gridPreviewUrl = url
+      } catch {
+        // 单张切片的预览生成失败不影响其余切片
+      }
+    }
   }
 
   /** 普通图片：解码一次并回填所有关联任务的尺寸 */
@@ -413,6 +475,7 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
           t.sourceWidth = img.naturalWidth
           t.sourceHeight = img.naturalHeight
         }
+        void createGridPreviews(list, img).catch(() => {})
       })
       .catch(() => {
         for (const t of list) {
@@ -436,6 +499,7 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
             t.sourceWidth = img.naturalWidth
             t.sourceHeight = img.naturalHeight
           }
+          void createGridPreviews(list, img).catch(() => {})
         } finally {
           URL.revokeObjectURL(decodeUrl)
         }
@@ -503,6 +567,7 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
     const t = tasks.value[idx]
     conversions.delete(id)
     URL.revokeObjectURL(t.sourceUrl)
+    if (t.gridPreviewUrl) URL.revokeObjectURL(t.gridPreviewUrl)
     if (t.resultUrl) URL.revokeObjectURL(t.resultUrl)
     tasks.value.splice(idx, 1)
   }
@@ -513,6 +578,7 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
     conversions.clear()
     for (const t of tasks.value) {
       URL.revokeObjectURL(t.sourceUrl)
+      if (t.gridPreviewUrl) URL.revokeObjectURL(t.gridPreviewUrl)
       if (t.resultUrl) URL.revokeObjectURL(t.resultUrl)
     }
     tasks.value = []
@@ -552,6 +618,16 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
         settings.format,
         task.isHeic ? 'image/jpeg' : task.file.type || `image/${task.ext}`,
       )
+      const aiEnabled = Boolean(options.applyRestore && settings.restore.ai)
+      if (aiEnabled) {
+        task.stage = 'stage.aiModel'
+        task.progress = 2
+        await ensureAiFaceReady((fraction) => {
+          task.progress = 2 + Math.min(3, fraction * 3)
+          task.stage = 'stage.aiModel'
+        })
+        if (cancelRequested.value) throw new ProcessCancelledError()
+      }
       const { blob, width, height } = await processImage(
         img,
         { ...settings, format: outFormat },
@@ -569,6 +645,13 @@ export function useTaskQueue(options: TaskQueueOptions = {}) {
           grid: task.grid,
           cutout: options.applyCutout ? settings.cutout : null,
           restore: options.applyRestore ? settings.restore : null,
+          aiFaceRestore: aiEnabled
+            ? async (canvas, onProgress, shouldCancel) => {
+                if (shouldCancel()) throw new ProcessCancelledError()
+                const result = await restoreFacesOnCanvas(canvas, onProgress, shouldCancel)
+                return result.canvas
+              }
+            : undefined,
         },
       )
       // 取消请求可能落在最后的长阶段（如缩放）期间，完成前再检查一次

@@ -93,13 +93,13 @@ onBeforeUnmount(() => {
 
 <template>
   <section
-    class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+    class="flex h-full flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
   >
     <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
       {{ t('color.previewTitle') }}
     </h2>
     <div
-      class="flex h-[152px] items-center justify-center rounded-md bg-gray-100 p-3 dark:bg-gray-800/60"
+      class="flex min-h-[152px] flex-1 items-center justify-center rounded-md bg-gray-100 p-3 dark:bg-gray-800/60"
     >
       <canvas
         v-show="hasImage"
