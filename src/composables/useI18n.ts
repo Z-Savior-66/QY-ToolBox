@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { officeEn, officeZh } from './officeI18n'
 
 export type Locale = 'zh' | 'en'
 
@@ -91,10 +92,10 @@ const zh = {
   'doc.excelToMarkdown': 'Excel 转 Markdown',
   'doc.markdownToHtml': 'Markdown 转 HTML',
   'doc.dropPdf': '拖拽 PDF 文件导入，或点击选择',
-  'doc.dropPdfHint': '支持 PDF，可多选',
+  'doc.dropPdfHint': '支持 PDF，支持多选',
   'doc.dropPdfSingleHint': '支持 PDF',
   'doc.dropExcel': '拖拽 Excel 文件导入，或点击选择',
-  'doc.dropExcelHint': '支持 XLSX / XLSM，可多选',
+  'doc.dropExcelHint': '支持 XLSX / XLSM，支持多选',
   'doc.dropExcelSingleHint': '支持 XLSX / XLSM',
   'doc.unsupportedPdf': '仅支持 PDF 文件',
   'doc.unsupportedExcel': '仅支持 XLSX / XLSM 文件',
@@ -409,7 +410,7 @@ const zh = {
 
   'dropzone.drag': '拖拽图片导入，或',
   'dropzone.click': '点击选择',
-  'dropzone.hint': '支持 JPG / PNG / WebP / GIF / BMP / AVIF / HEIC，可多选',
+  'dropzone.hint': '支持 JPG / PNG / WebP / GIF / BMP / AVIF / HEIC，支持多选',
 
   'settings.title': '处理参数',
   'settings.note': '注：导出图片自动清除 EXIF 隐私信息',
@@ -609,7 +610,7 @@ const zh = {
   'gif.previewEmpty': '添加 GIF 后在此预览动图效果',
   'gif.listTitle': 'GIF 顺序',
   'gif.drag': '拖拽 GIF 导入，或',
-  'gif.uploadHint': '仅支持 GIF 文件，可多选',
+  'gif.uploadHint': '仅支持 GIF 文件，支持多选',
   'gif.unsupported': '仅支持 GIF 文件',
   'gif.clear': '清空',
   'gif.export': '导出 GIF',
@@ -867,6 +868,8 @@ const zh = {
   'toast.skipped': '已跳过 {n} 个不支持的文件：{names}',
   'toast.zipped': '已打包 {n} 张图片',
   'toast.zipError': '打包失败：{msg}',
+
+  ...officeZh,
 }
 
 export type MessageKey = keyof typeof zh
@@ -957,10 +960,10 @@ const en: Record<MessageKey, string> = {
   'doc.excelToMarkdown': 'Excel to Markdown',
   'doc.markdownToHtml': 'Markdown to HTML',
   'doc.dropPdf': 'Drag a PDF here, or click to choose',
-  'doc.dropPdfHint': 'PDF files; multi-select',
+  'doc.dropPdfHint': 'PDF files; multiple files supported',
   'doc.dropPdfSingleHint': 'PDF files',
   'doc.dropExcel': 'Drag an Excel file here, or click to choose',
-  'doc.dropExcelHint': 'XLSX / XLSM files; multi-select',
+  'doc.dropExcelHint': 'XLSX / XLSM files; multiple files supported',
   'doc.dropExcelSingleHint': 'XLSX / XLSM files',
   'doc.unsupportedPdf': 'PDF files only',
   'doc.unsupportedExcel': 'XLSX / XLSM files only',
@@ -1275,7 +1278,7 @@ const en: Record<MessageKey, string> = {
 
   'dropzone.drag': 'Drag images here, or ',
   'dropzone.click': 'click to choose',
-  'dropzone.hint': 'Supports JPG / PNG / WebP / GIF / BMP / AVIF / HEIC, multi-select',
+  'dropzone.hint': 'Supports JPG / PNG / WebP / GIF / BMP / AVIF / HEIC, multiple files supported',
 
   'settings.title': 'Processing Settings',
   'settings.note': 'Note: EXIF metadata is removed automatically on export',
@@ -1475,7 +1478,7 @@ const en: Record<MessageKey, string> = {
   'gif.previewEmpty': 'Add GIFs to preview the animation here',
   'gif.listTitle': 'Frame Order',
   'gif.drag': 'Drag GIFs here, or ',
-  'gif.uploadHint': 'GIF files only, multi-select',
+  'gif.uploadHint': 'GIF files only, multiple files supported',
   'gif.unsupported': 'GIF files only',
   'gif.clear': 'Clear',
   'gif.export': 'Export GIF',
@@ -1736,6 +1739,8 @@ const en: Record<MessageKey, string> = {
   'toast.skipped': 'Skipped {n} unsupported file(s): {names}',
   'toast.zipped': 'Packed {n} images',
   'toast.zipError': 'Packing failed: {msg}',
+
+  ...officeEn,
 }
 
 const messages: Record<Locale, Record<MessageKey, string>> = { zh, en }

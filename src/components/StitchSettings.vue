@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ColorPickerField from '@/components/ColorPickerField.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { StitchSettings } from '@/types'
@@ -17,7 +18,13 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const DEFAULT_GAP = 0
-const DIRECTIONS: StitchSettings['direction'][] = ['vertical', 'horizontal']
+
+const directionOptions = computed<
+  { value: StitchSettings['direction']; label: string }[]
+>(() => [
+  { value: 'vertical', label: t('stitch.vertical') },
+  { value: 'horizontal', label: t('stitch.horizontal') },
+])
 
 const formatOptions = computed(() => [
   { value: 'image/png', label: 'PNG' },
@@ -72,22 +79,13 @@ function onGapBlur(e: FocusEvent) {
         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
           {{ t('stitch.direction') }}
         </label>
-        <div class="flex h-[38px] items-center gap-1">
-          <button
-            v-for="direction in DIRECTIONS"
-            :key="direction"
-            type="button"
+        <div class="flex h-[38px] items-center">
+          <SegmentedControl
+            :model-value="props.settings.direction"
+            :options="directionOptions"
             :disabled="disabled"
-            class="flex-1 rounded-md border px-2 py-2 text-sm font-medium transition disabled:opacity-50"
-            :class="
-              props.settings.direction === direction
-                ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
-                : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-            "
-            @click="emit('update', { direction })"
-          >
-            {{ direction === 'vertical' ? t('stitch.vertical') : t('stitch.horizontal') }}
-          </button>
+            @update:model-value="(direction) => emit('update', { direction })"
+          />
         </div>
       </div>
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import { useI18n } from '@/composables/useI18n'
 import { SIZE_PRESETS } from '@/utils/presets'
 import type { PresetFrame, ProcessSettings } from '@/types'
@@ -14,7 +16,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const FITS: PresetFrame['fit'][] = ['contain', 'cover']
+const fitOptions = computed<{ value: PresetFrame['fit']; label: string; title: string }[]>(() => [
+  { value: 'contain', label: t('preset.contain'), title: t('preset.containTitle') },
+  { value: 'cover', label: t('preset.cover'), title: t('preset.coverTitle') },
+])
 
 function selectPreset(preset: { id: string; width: number; height: number }) {
   emit('update', { id: preset.id, width: preset.width, height: preset.height })
@@ -69,23 +74,13 @@ function setFit(fit: PresetFrame['fit']) {
       <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
         {{ t('preset.fit') }}
       </label>
-      <div class="flex h-[38px] items-center gap-1">
-        <button
-          v-for="fit in FITS"
-          :key="fit"
-          type="button"
+      <div class="flex h-[38px] items-center">
+        <SegmentedControl
+          :model-value="props.settings.preset.fit"
+          :options="fitOptions"
           :disabled="disabled"
-          class="flex-1 rounded-md border px-2 py-2 text-sm font-medium transition disabled:opacity-50"
-          :class="
-            props.settings.preset.fit === fit
-              ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
-              : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-          "
-          :title="fit === 'cover' ? t('preset.coverTitle') : t('preset.containTitle')"
-          @click="setFit(fit)"
-        >
-          {{ fit === 'cover' ? t('preset.cover') : t('preset.contain') }}
-        </button>
+          @update:model-value="setFit"
+        />
       </div>
     </div>
   </section>

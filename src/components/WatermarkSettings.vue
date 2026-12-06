@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { ImageUp, X } from 'lucide-vue-next'
 import ColorPickerField from '@/components/ColorPickerField.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { ProcessSettings, WatermarkPosition, WatermarkType } from '@/types'
@@ -22,6 +23,11 @@ const { t } = useI18n()
 
 const wm = computed(() => props.settings.watermark)
 const controlsDisabled = computed(() => props.disabled)
+
+const typeOptions = computed<{ value: WatermarkType; label: string }[]>(() => [
+  { value: 'text', label: t('watermark.typeText') },
+  { value: 'image', label: t('watermark.typeImage') },
+])
 
 const POSITIONS: WatermarkPosition[] = [
   'top-left',
@@ -138,22 +144,13 @@ function onRotationBlur(e: FocusEvent) {
         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
           {{ t('watermark.typeText') }} / {{ t('watermark.typeImage') }}
         </label>
-        <div class="flex h-[38px] items-center gap-1">
-          <button
-            v-for="type in ['text', 'image'] as WatermarkType[]"
-            :key="type"
-            type="button"
+        <div class="flex h-[38px] items-center">
+          <SegmentedControl
+            :model-value="wm.type"
+            :options="typeOptions"
             :disabled="controlsDisabled"
-            class="flex-1 rounded-md border px-2 py-2 text-sm font-medium transition disabled:opacity-50"
-            :class="
-              wm.type === type
-                ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
-                : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-            "
-            @click="emit('update', { type })"
-          >
-            {{ type === 'text' ? t('watermark.typeText') : t('watermark.typeImage') }}
-          </button>
+            @update:model-value="(type) => emit('update', { type })"
+          />
         </div>
       </div>
 
