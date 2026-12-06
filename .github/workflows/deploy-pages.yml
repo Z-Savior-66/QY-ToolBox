@@ -29,6 +29,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # OCR 依赖同源语言包，构建前下载；AI 模型体积大，仍由运行时按需获取
+      - name: Download OCR language packs
+        run: node scripts/fetch-models.mjs --ocr-only
       - name: Build
         run: npm run build
         env:

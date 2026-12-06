@@ -2,7 +2,7 @@
 
 一款 **本地优先、隐私安全** 的在线工具箱，覆盖图片、音视频、文档、办公、数字计算、加密编码与单位换算。
 
-绝大多数功能**在浏览器本地完成，不上传服务器**，无水印、无次数限制。仅两个例外：站点建议会跳转到 GitHub Issue 提交页；「视频提取」需要在本机运行轻量解析服务，用于访问平台公开页面。
+绝大多数功能**在浏览器本地完成，不上传服务器**，无水印、无次数限制。仅两个例外：站点建议会跳转到 GitHub Issue 提交页；「视频解析」需要在本机运行轻量解析服务，用于访问平台公开页面。
 
 线上地址：<https://z-savior-66.github.io/QY-ToolBox/>
 
@@ -60,11 +60,11 @@ MD5、SHA-1、SHA-256、SHA-512、MD2 摘要，Base64 编解码，URL 编解码�
 
 双向实时换算，并列出同类全部单位的对照结果。
 
-### ⬇️ 视频提取（6 个平台）
+### ⬇️ 视频解析（6 个平台）
 
 抖音、快手、B 站、小红书、微博、通用链接，可下载视频、音频、封面与图集
 
-需要在本机运行解析服务，公网部署版本显示「即将上线」并禁用。
+需要在本机运行解析服务，公网部署版本显示「敬请期待」并禁用。
 
 ## 🛠️ 技术栈
 
@@ -79,7 +79,7 @@ MD5、SHA-1、SHA-256、SHA-512、MD2 摘要，Base64 编解码，URL 编解码�
 - **加密编码**：Web Crypto API（SHA-1 / SHA-256 / SHA-512、AES-GCM、PBKDF2），MD5 / MD2 纯 JS 实现
 - **AI 修复**：ONNX Runtime Web + GFPGAN v1.4 + YuNet
 - **格式兼容**：heic2any（HEIC 解码）、utif（TIFF 编码）
-- **视频提取**：Node 本地服务 + wujunwei928/parse-video（Go，MIT）
+- **视频解析**：Node 本地服务 + wujunwei928/parse-video（Go，MIT）
 - **PWA**：vite-plugin-pwa
 - **工程体验**：ESLint、Prettier、vue-tsc
 
@@ -105,7 +105,7 @@ npm run fetch-models
 npm run dev
 ```
 
-开发服务器会同时启动 Vite 与视频提取本地服务；解析引擎未安装时只提示，不影响其它功能。
+开发服务器会同时启动 Vite 与视频解析本地服务；解析引擎未安装时只提示，不影响其它功能。
 
 ### 构建与预览
 
@@ -122,7 +122,7 @@ npm run lint         # ESLint
 npm run format       # Prettier 格式化
 ```
 
-### 视频提取（需要本地解析服务）
+### 视频解析（需要本地解析服务）
 
 ```bash
 # 仅首次：安装解析引擎（会复用或下载 Go 工具链并构建）
@@ -132,7 +132,7 @@ npm run extract:setup
 npm run extract
 ```
 
-`npm run dev` 会自动启动解析服务，无需另外执行 `npm run extract`。公网部署版本不提供解析服务，侧边栏的「视频提取」会显示「即将上线」并禁用；需要在本机运行工具箱使用。解析引擎基于固定提交的开源项目构建，链接与 Cookie 只在本机与平台之间传递。
+`npm run dev` 会自动启动解析服务，无需另外执行 `npm run extract`。公网部署版本不提供解析服务，侧边栏的「视频解析」会显示「敬请期待」并禁用；需要在本机运行工具箱使用。解析引擎基于固定提交的开源项目构建，链接与 Cookie 只在本机与平台之间传递。
 
 ## 📁 项目结构
 
@@ -201,7 +201,7 @@ npm run extract
 - [文档处理](docs/document-processing.md)：PDF / Excel 功能的实现与限制
 - [文档转换](docs/doc-convert.md)：各格式转换的实现方式
 - [视频处理](docs/video-processing.md)：编码管线与格式支持
-- [视频提取](docs/video-extract.md)：安装、隐私说明、Cookie 与本地服务配置
+- [视频解析](docs/video-extract.md)：安装、隐私说明、Cookie 与本地服务配置
 
 ## ☁️ 部署
 
@@ -214,11 +214,11 @@ npm run build
 - 推送到 `main` 后由 `.github/workflows/deploy-pages.yml` 自动构建并发布，站点位于 `https://z-savior-66.github.io/QY-ToolBox/`
 - 项目站点位于 `/<仓库名>/` 下，工作流通过 `PAGES_BASE` 传入仓库名；本地验证可执行 `PAGES_BASE=QY-ToolBox npm run build`，再运行 `PAGES_BASE=QY-ToolBox npm run preview`
 - GitHub Pages 为纯静态托管，站点建议会跳转到 GitHub Issue 提交页（需要 GitHub 账号）
-- `public/ort`、`public/tesseract` 由构建前脚本生成，不纳入 Git；AI 模型不随仓库发布，运行时回退到公共镜像
+- `public/ort`、`public/tesseract` 由构建前脚本生成，不纳入 Git；OCR 语言包在构建时下载并随站点发布，AI 模型不随仓库发布，运行时回退到公共镜像
 - 仍可部署到 Vercel：保留 `api/feedback.js`，并配置 `FEEDBACK_EMAIL` 环境变量
 
 ## 📄 开源协议
 
 本项目基于 [MIT License](LICENSE) 开源，免费学习、商用、二次修改均可，使用时请保留版权声明。
 
-项目内集成的第三方组件遵循各自协议：AI 修复模型 GFPGAN 采用 Apache-2.0，YuNet 与 ONNX Runtime 采用 MIT；视频提取解析引擎 wujunwei928/parse-video 采用 MIT。
+项目内集成的第三方组件遵循各自协议：AI 修复模型 GFPGAN 采用 Apache-2.0，YuNet 与 ONNX Runtime 采用 MIT；视频解析所用的 wujunwei928/parse-video 采用 MIT。

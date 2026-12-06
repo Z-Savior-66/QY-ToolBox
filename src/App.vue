@@ -236,7 +236,7 @@ const isExcelDoc = computed(() => selectedDocFeature.value?.kind === 'excel')
 /** 文档转换下拉菜单与当前转换项 */
 const convertMenuOpen = ref(false)
 const selectedConvert = ref(CONVERT_FEATURES[0].key)
-/** 视频提取下拉菜单与当前提取项 */
+/** 视频解析下拉菜单与当前解析项 */
 const extractMenuOpen = ref(false)
 const selectedExtract = ref<string>(EXTRACT_FEATURES[0].key)
 /** 办公辅助下拉菜单与当前工具项 */
@@ -252,7 +252,7 @@ const selectedSecurity = ref<string>(SECURITY_FEATURES[0].key)
 const unitMenuOpen = ref(false)
 const selectedUnit = ref<string>(UNIT_FEATURES[0].key)
 
-/** 主区域顶部的功能主标题；办公辅助与视频提取自带标题，不在此重复 */
+/** 主区域顶部的功能主标题；办公辅助与视频解析自带标题，不在此重复 */
 const activeModuleHeader = computed<{ icon: Component; title: string } | null>(() => {
   const nav = navItems.find((item) => item.key === selectedTool.value)
   if (nav && activeTool.value === nav.key) return { icon: nav.icon, title: t(nav.labelKey) }
@@ -275,7 +275,7 @@ const activeModuleHeader = computed<{ icon: Component; title: string } | null>((
   }
   return null
 })
-/** 公网部署版本没有本机解析服务，视频提取分组仅展示上线预告 */
+/** 公网部署版本没有本机解析服务，视频解析分组仅展示上线预告 */
 const extractComingSoon = !isLocalExtractPage()
 /** 占位工具分组：同一时间只展开一个 */
 const placeholderMenuOpen = ref<string | null>(null)
@@ -415,7 +415,7 @@ function selectConvert(key: string) {
   closeMobileSidebar()
 }
 
-/** 视频提取菜单展开与项切换 */
+/** 视频解析菜单展开与项切换 */
 function toggleExtractMenu() {
   if (extractComingSoon) return
   extractMenuOpen.value = !extractMenuOpen.value
@@ -1778,7 +1778,7 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
-            <!-- 视频提取下拉选择 -->
+            <!-- 视频解析下拉选择 -->
             <div>
               <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
                 <button

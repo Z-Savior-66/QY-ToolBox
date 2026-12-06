@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 视频提取本地服务
+ * 视频解析本地服务
  *
  * 浏览器无法直接跨域请求抖音、快手、B 站等平台，本脚本在本机启动
  * wujunwei928/parse-video 解析引擎，并代理媒体下载。链接、Cookie 和
@@ -148,11 +148,11 @@ function cookieFlags() {
 }
 
 function log(message) {
-  process.stdout.write(`[视频提取] ${message}\n`)
+  process.stdout.write(`[视频解析] ${message}\n`)
 }
 
 function logError(message) {
-  process.stderr.write(`[视频提取] ${message}\n`)
+  process.stderr.write(`[视频解析] ${message}\n`)
 }
 
 function freePort(start) {
@@ -1032,7 +1032,7 @@ async function main() {
     log(`服务地址：${PUBLIC_BASE}`)
     log(`解析引擎：${binary}`)
     log(`已配置 Cookie：${enabled.length ? enabled.join(' / ') : '无（公开内容无需登录）'}`)
-    log('在工具箱中打开「视频提取」即可使用，按 Ctrl+C 停止。')
+    log('在工具箱中打开「视频解析」即可使用，按 Ctrl+C 停止。')
   })
 }
 

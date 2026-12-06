@@ -51,7 +51,7 @@ public/tesseract/
 # 本地 issue 追踪（mattpocock-skills）
 .scratch/
 
-# 视频提取本地服务
+# 视频解析本地服务
 extract-config.json
 tools/parse-video/
 

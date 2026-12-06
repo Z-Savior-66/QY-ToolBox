@@ -24,7 +24,13 @@ const models = [
   },
 ]
 
-for (const model of models) {
+// CI 只需要 OCR 语言包，避免把体积较大的 AI 模型一并部署到静态站点
+const ocrOnly = process.argv.includes('--ocr-only')
+const selected = ocrOnly
+  ? models.filter((model) => model.dir === 'public/models/tesseract')
+  : models
+
+for (const model of selected) {
   fs.mkdirSync(model.dir, { recursive: true })
   const dest = path.join(model.dir, model.name)
   if (fs.existsSync(dest) && fs.statSync(dest).size > 0) {

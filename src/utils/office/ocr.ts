@@ -28,7 +28,29 @@ const REMOTE_LANG_PATH = 'https://tessdata.projectnaptha.com/4.0.0'
 
 export function needsRemoteLanguage(langs: string[]): boolean {
   const local = new Set(OCR_LANGUAGES.filter((item) => !item.remote).map((item) => item.code))
-  return langs.some((code) => !local.has(code))
+  return langs.some((code) => code.split('+').some((part) => !local.has(part)))
+}
+
+/**
+ * 选择 OCR 语言包来源。
+ * tesseract.js 在语言包请求失败时不会 reject createWorker，因此先探测本地文件，
+ * 缺失时再使用公共语言包，避免界面一直停在加载中。
+ */
+export async function resolveOcrLangPath(langs: string[], prefix: string): Promise<string> {
+  if (needsRemoteLanguage(langs)) return REMOTE_LANG_PATH
+  const codes = [...new Set(langs.flatMap((lang) => lang.split('+')).filter(Boolean))]
+  const localBase = `${prefix}models/tesseract`
+  const available = await Promise.all(
+    codes.map(async (code) => {
+      try {
+        const response = await fetch(`${localBase}/${code}.traineddata.gz`, { method: 'HEAD' })
+        return response.ok
+      } catch {
+        return false
+      }
+    }),
+  )
+  return available.length > 0 && available.every(Boolean) ? localBase : REMOTE_LANG_PATH
 }
 
 export async function createOcrWorker(
@@ -40,25 +62,29 @@ export async function createOcrWorker(
   const prefix = import.meta.env.BASE_URL || '/'
   // 传入普通数组，Vue 响应式代理无法被 Worker 结构化克隆
   const languageList = [...langs]
-  const remote = needsRemoteLanguage(languageList)
-  return Tesseract.createWorker(languageList, 1, {
-    workerPath: `${prefix}tesseract/worker.min.js`,
-    corePath: `${prefix}tesseract`,
-    langPath: remote ? REMOTE_LANG_PATH : `${prefix}models/tesseract`,
-    gzip: true,
-    logger: (message) => {
-      if (!onProgress) return
-      const progress = Math.max(0, Math.min(1, message.progress || 0))
-      if (message.status === 'recognizing text') {
-        onProgress({ stage: 'recognizing', progress })
-      } else if (
-        message.status === 'loading language traineddata' ||
-        message.status === 'initializing api'
-      ) {
-        onProgress({ stage: 'loading', progress })
-      }
-    },
-  })
+  const langPath = await resolveOcrLangPath(languageList, prefix)
+
+  const createWorker = () =>
+    Tesseract.createWorker(languageList, 1, {
+      workerPath: `${prefix}tesseract/worker.min.js`,
+      corePath: `${prefix}tesseract`,
+      langPath,
+      gzip: true,
+      logger: (message) => {
+        if (!onProgress) return
+        const progress = Math.max(0, Math.min(1, message.progress || 0))
+        if (message.status === 'recognizing text') {
+          onProgress({ stage: 'recognizing', progress })
+        } else if (
+          message.status === 'loading language traineddata' ||
+          message.status === 'initializing api'
+        ) {
+          onProgress({ stage: 'loading', progress })
+        }
+      },
+    })
+
+  return createWorker()
 }
 
 export interface OcrResult {

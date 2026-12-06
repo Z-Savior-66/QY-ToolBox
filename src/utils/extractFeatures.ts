@@ -15,7 +15,7 @@ export interface ExtractFeature {
   icon: Component
 }
 
-/** 视频提取侧边栏项，顺序与占位分组保持一致 */
+/** 视频解析侧边栏项，顺序与占位分组保持一致 */
 export const EXTRACT_FEATURES: ExtractFeature[] = [
   { key: 'douyin', labelKey: 'extract.douyin', icon: Music2 },
   { key: 'kuaishou', labelKey: 'extract.kuaishou', icon: Video },
@@ -37,7 +37,7 @@ export function featureByKey(key: string): ExtractFeature {
   return EXTRACT_FEATURES.find((item) => item.key === key) ?? EXTRACT_FEATURES[5]
 }
 
-/** 解析服务只随本机工具箱启动，公网部署版本暂不开放视频提取 */
+/** 解析服务只随本机工具箱启动，公网部署版本暂不开放视频解析 */
 export function isLocalExtractPage(): boolean {
   if (typeof window === 'undefined') return false
   const host = window.location.hostname.toLowerCase()

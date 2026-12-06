@@ -9,7 +9,16 @@ export default [
   },
   {
     name: 'app/files-to-ignore',
-    ignores: ['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/node_modules/**'],
+    ignores: [
+      '**/dist/**',
+      '**/dist-ssr/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      // 构建前从依赖复制或下载的运行时资源，不参与源码检查
+      'public/ort/**',
+      'public/tesseract/**',
+      'public/models/**',
+    ],
   },
   ...pluginVue.configs['flat/recommended'],
   ...vueTsEslintConfig(),

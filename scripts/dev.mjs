@@ -2,7 +2,7 @@
 /**
  * 开发服务器启动器
  *
- * Vite 与视频提取本地服务一起启动；解析服务已运行或未安装时不会阻塞开发。
+ * Vite 与视频解析本地服务一起启动；解析服务已运行或未安装时不会阻塞开发。
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
@@ -98,15 +98,15 @@ async function main() {
   })
 
   if (await serviceRunning()) {
-    log(`视频提取服务已在运行：${SERVICE_URL}`)
+    log(`视频解析服务已在运行：${SERVICE_URL}`)
   } else if (!findEngine()) {
-    log('未找到视频提取解析引擎，已跳过启动；需要时运行 npm run extract:setup')
+    log('未找到视频解析解析引擎，已跳过启动；需要时运行 npm run extract:setup')
   } else {
     service = spawn(process.execPath, [EXTRACT_SCRIPT], { cwd: ROOT, stdio: 'inherit' })
     serviceStarted = true
     service.on('exit', (code, signal) => {
       if (!shuttingDown) {
-        log(`视频提取服务已退出（code=${code ?? 'null'}, signal=${signal ?? 'null'}）`)
+        log(`视频解析服务已退出（code=${code ?? 'null'}, signal=${signal ?? 'null'}）`)
       }
     })
   }

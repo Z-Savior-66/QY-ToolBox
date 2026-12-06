@@ -157,7 +157,7 @@ async function fetchModel(
     }
   }
 
-  throw new Error('AI 模型下载失败，请检查网络或 public/models 目录')
+  throw new Error('AI 模型下载失败，请检查网络后重试')
 }
 
 async function createSession(buffer: ArrayBuffer): Promise<OrtNamespace.InferenceSession> {

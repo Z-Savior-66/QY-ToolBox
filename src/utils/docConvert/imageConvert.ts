@@ -1,5 +1,6 @@
 /** 图片转换：图片合成 PDF、图片 OCR 转 Excel */
 import { getFileExt } from '@/utils/format'
+import { resolveOcrLangPath } from '@/utils/office/ocr'
 import {
   CanvasPdfBuilder,
   ConvertError,
@@ -293,12 +294,13 @@ export async function imageToExcel(
   const Tesseract = mod.default ?? mod
   const prefix = import.meta.env.BASE_URL || '/'
   let worker: Awaited<ReturnType<TesseractModule['createWorker']>> | null = null
+  const langPath = await resolveOcrLangPath([options.language ?? 'chi_sim+eng'], prefix)
   try {
     try {
       worker = await Tesseract.createWorker(options.language ?? 'chi_sim+eng', 1, {
         workerPath: `${prefix}tesseract/worker.min.js`,
         corePath: `${prefix}tesseract`,
-        langPath: `${prefix}models/tesseract`,
+        langPath,
         gzip: true,
         logger: (message) => {
           if (message.status === 'recognizing text') {
