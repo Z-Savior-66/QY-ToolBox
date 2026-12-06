@@ -91,12 +91,15 @@ async function resolveShortLink(target: URL): Promise<URL> {
 }
 
 function restrictionHint(finalUrl: string, html: string): string {
+  // 「当前网络存在风险」是小红书对服务端出口 IP 的风控，与笔记本身无关，提示需区分
+  if (html.includes('当前网络存在风险')) {
+    return '小红书判定当前解析服务网络存在风险，请稍后重试，或更换平台、解析工具'
+  }
   if (
     /\/404(?:[/?]|$)|website-login\/error/.test(finalUrl) ||
-    html.includes('当前笔记暂时无法浏览') ||
-    html.includes('当前网络存在风险')
+    html.includes('当前笔记暂时无法浏览')
   ) {
-    return '该笔记被小红书限制访问（暂时无法浏览或当前网络存在风险），请确认链接在浏览器中可以打开'
+    return '该笔记被小红书限制访问（暂时无法浏览），请确认链接在浏览器中可以打开'
   }
   if (/website-login/.test(finalUrl)) {
     return '该笔记需要登录后才能查看，请在本机版配置 Cookie 后重试'

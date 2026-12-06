@@ -50,8 +50,12 @@ function firstMediaUrl(value: unknown): string {
   return ''
 }
 
+/**
+ * 快手作品 ID 只出现在 /short-video/ 与 /fw/photo/ 等路径中。
+ * /f/<code> 是分享短码而非作品 ID，必须跟随跳转才能拿到真实 ID。
+ */
 function photoIdFromPath(pathname: string): string {
-  const match = pathname.match(/\/(?:short-video|fw\/photo|fw\/long-video|f)\/([^/]+)\/?$/)
+  const match = pathname.match(/\/(?:short-video|fw\/photo|fw\/long-video)\/([^/]+)\/?$/)
   return match ? match[1] : ''
 }
 

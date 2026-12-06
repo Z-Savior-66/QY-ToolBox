@@ -1,8 +1,9 @@
 /**
  * 哔哩哔哩公开视频解析
  *
- * 先取 view 接口的标题、封面与第一个分页的 cid，再取 html5 播放接口的
- * 合并流地址（匿名最高 720P）。b23.tv 短链逐跳读取 Location 展开。
+ * 普通视频先取 view 接口的标题、封面与第一个分页的 cid，再取 html5 播放接口的
+ * 合并流地址（匿名最高 720P）。番剧（/bangumi/play/ep 与 /ss）走 PGC 接口，
+ * 匿名可获取免费集与 PV 的 720P 合并流。b23.tv 短链逐跳读取 Location 展开。
  */
 
 import {
@@ -40,6 +41,43 @@ interface BiliPlayResponse {
   message?: string
   data?: {
     durl?: { url?: string }[]
+  }
+}
+
+interface BiliPgcEpisode {
+  ep_id?: number
+  id?: number
+  title?: string
+  long_title?: string
+  bvid?: string
+  cid?: number
+  cover?: string
+  link?: string
+  is_view_hide?: boolean
+  rights?: { area_limit?: number }
+}
+
+interface BiliPgcSeasonResponse {
+  code?: number
+  message?: string
+  result?: {
+    season_title?: string
+    title?: string
+    cover?: string
+    up_info?: { mid?: number; uname?: string; avatar?: string }
+    episodes?: BiliPgcEpisode[]
+    section?: { episodes?: BiliPgcEpisode[] }[]
+  }
+}
+
+interface BiliPgcPlayResponse {
+  code?: number
+  message?: string
+  result?: {
+    durl?: { url?: string }[]
+    quality?: number
+    is_preview?: number
+    timelength?: number
   }
 }
 
@@ -93,12 +131,22 @@ function videoIdFromUrl(target: URL): { bvid: string; aid: string; page: number 
   return { bvid: '', aid: '', page }
 }
 
-/** b23.tv 短链只跟随跳转，直到落到作品页 */
+/** 番剧页只给出 ep 或 ss，具体分集信息需再查 PGC 接口 */
+function bangumiIdFromUrl(target: URL): { epId: string; seasonId: string } {
+  const ep = target.pathname.match(/\/bangumi\/play\/ep(\d+)/i)
+  if (ep) return { epId: ep[1], seasonId: '' }
+  const ss = target.pathname.match(/\/bangumi\/play\/ss(\d+)/i)
+  if (ss) return { epId: '', seasonId: ss[1] }
+  return { epId: '', seasonId: '' }
+}
+
+/** b23.tv 短链只跟随跳转，直到落到作品页或番剧页 */
 async function resolveShortLink(target: URL): Promise<URL> {
   let current = target
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const id = videoIdFromUrl(current)
-    if (id.bvid || id.aid) return current
+    const bangumi = bangumiIdFromUrl(current)
+    if (id.bvid || id.aid || bangumi.epId || bangumi.seasonId) return current
     if (!matchHost(current.hostname, ['b23.tv'])) break
 
     let response: Response
@@ -119,6 +167,81 @@ async function resolveShortLink(target: URL): Promise<URL> {
   throw new ExtractError('未能从链接中识别 B 站视频，请确认链接完整', 'INVALID_LINK')
 }
 
+function episodeId(episode: BiliPgcEpisode): string {
+  return String(episode.ep_id ?? episode.id ?? '')
+}
+
+/** 正片在 episodes，PV/花絮在 section，查找目标分集时需合并两者 */
+function findEpisode(season: BiliPgcSeasonResponse['result'], epId: string): BiliPgcEpisode | null {
+  if (!season) return null
+  const all = [
+    ...(season.episodes ?? []),
+    ...(season.section ?? []).flatMap((item) => item.episodes ?? []),
+  ]
+  if (epId) return all.find((episode) => episodeId(episode) === epId) ?? null
+  return (
+    all.find(
+      (episode) => !episode.is_view_hide && episode.rights?.area_limit !== 1,
+    ) ?? null
+  )
+}
+
+async function parseBangumi(
+  epId: string,
+  seasonId: string,
+): Promise<ParsedMedia> {
+  const seasonQuery = epId
+    ? `ep_id=${encodeURIComponent(epId)}`
+    : `season_id=${encodeURIComponent(seasonId)}`
+  const season = await biliJson<BiliPgcSeasonResponse>(
+    `https://api.bilibili.com/pgc/view/web/season?${seasonQuery}`,
+  )
+  const seasonCode = Number(season.code ?? 0)
+  if (seasonCode !== 0) throw biliFailure(seasonCode, season.message)
+
+  const episode = findEpisode(season.result, epId)
+  if (!episode) throw new ExtractError('未在番剧信息中找到该分集，可能已下架')
+
+  const targetEpId = episodeId(episode)
+  if (!targetEpId) throw new ExtractError('未能获取该分集的标识')
+
+  const play = await biliJson<BiliPgcPlayResponse>(
+    'https://api.bilibili.com/pgc/player/web/playurl' +
+      `?ep_id=${encodeURIComponent(targetEpId)}` +
+      '&qn=80&fnver=0&fnval=0&fourk=1&platform=html5&high_quality=1',
+  )
+  const playCode = Number(play.code ?? 0)
+  if (playCode !== 0) throw biliFailure(playCode, play.message)
+
+  const videoUrl = normalizeUrl(play.result?.durl?.[0]?.url)
+  if (!videoUrl) {
+    throw new ExtractError('未能获取播放地址，该集可能需要大会员或不在当前地区开放')
+  }
+
+  const titleParts = [
+    season.result?.season_title,
+    episode.title,
+    episode.long_title,
+  ]
+    .map((part) => String(part ?? '').trim())
+    .filter((part, index, list) => part && list.indexOf(part) === index)
+
+  return {
+    canonicalUrl: `https://www.bilibili.com/bangumi/play/ep${targetEpId}`,
+    title: titleParts.join(' '),
+    video_url: videoUrl,
+    music_url: '',
+    cover_url: normalizeUrl(episode.cover ?? season.result?.cover),
+    images: [],
+    author: {
+      uid: season.result?.up_info?.mid ? String(season.result.up_info.mid) : '',
+      name: String(season.result?.up_info?.uname || ''),
+      avatar: normalizeUrl(season.result?.up_info?.avatar),
+    },
+    referer: REFERER,
+  }
+}
+
 export async function parseBilibili(input: string): Promise<ParsedMedia> {
   const target = extractUrl(input)
   if (!isBilibiliHost(target.hostname)) {
@@ -126,6 +249,11 @@ export async function parseBilibili(input: string): Promise<ParsedMedia> {
   }
 
   const resolved = await resolveShortLink(target)
+  const bangumi = bangumiIdFromUrl(resolved)
+  if (bangumi.epId || bangumi.seasonId) {
+    return parseBangumi(bangumi.epId, bangumi.seasonId)
+  }
+
   const { bvid, aid, page } = videoIdFromUrl(resolved)
 
   const viewQuery = bvid
