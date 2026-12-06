@@ -54,3 +54,6 @@ public/tesseract/
 # 视频提取本地服务
 extract-config.json
 tools/parse-video/
+
+# Vercel 本地链接信息
+.vercel
