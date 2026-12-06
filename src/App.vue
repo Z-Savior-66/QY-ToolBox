@@ -1075,7 +1075,7 @@ onBeforeUnmount(() => {
       </Transition>
 
       <!-- 左侧占位：始终保留宽度，收起/展开不影响主内容位置 -->
-      <div class="ml-3 hidden w-56 shrink-0 lg:block" aria-hidden="true"></div>
+      <div class="ml-3 hidden w-[240px] shrink-0 lg:block" aria-hidden="true"></div>
 
       <!-- 移动端抽屉遮罩 -->
       <Transition
@@ -1106,7 +1106,7 @@ onBeforeUnmount(() => {
         <div
           v-if="sidebarVisible"
           id="toolbox-sidebar"
-          class="fixed bottom-3 left-3 top-3 z-40 flex w-56 flex-col rounded-2xl border border-gray-200 bg-white shadow-lg shadow-gray-200/60 select-none dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/30"
+          class="fixed bottom-3 left-3 top-3 z-40 flex w-[240px] flex-col rounded-2xl border border-gray-200 bg-white shadow-lg shadow-gray-200/60 select-none dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/30"
         >
           <div class="flex min-h-0 flex-1 flex-col p-3">
             <div class="relative flex items-center justify-center">
@@ -1938,7 +1938,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- 右侧对称占位：让主内容在整页居中，且不受侧边栏展开/收起影响 -->
-      <div class="mr-3 hidden w-56 shrink-0 lg:block" aria-hidden="true"></div>
+      <div class="mr-3 hidden w-[240px] shrink-0 lg:block" aria-hidden="true"></div>
     </div>
 
     <!-- 拖拽导入提示遮罩 -->
