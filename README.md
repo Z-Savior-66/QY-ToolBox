@@ -2,9 +2,9 @@
 
 一款 **本地优先、隐私安全** 的在线工具箱，覆盖图片、音视频、文档、办公、数字计算、加密编码与单位换算。
 
-绝大多数功能**在浏览器本地完成，不上传服务器**，无水印、无次数限制。仅两个例外：站点建议需要经服务端转发；「视频提取」需要在本机运行轻量解析服务，用于访问平台公开页面。
+绝大多数功能**在浏览器本地完成，不上传服务器**，无水印、无次数限制。仅两个例外：站点建议会跳转到 GitHub Issue 提交页；「视频提取」需要在本机运行轻量解析服务，用于访问平台公开页面。
 
-线上地址：<https://qy-toolbox.vercel.app>
+线上地址：<https://z-gxfjnb-35.github.io/QY-ToolBox/>
 
 ## ✨ 项目亮点
 
@@ -138,6 +138,8 @@ npm run extract
 
 ```text
 清砚工具箱
+├── .github/
+│   └── workflows/deploy-pages.yml   # GitHub Pages 自动部署
 ├── api/
 │   └── feedback.js          # Vercel 函数：转发站点建议
 ├── docs/                    # 功能实现与部署说明
@@ -203,16 +205,17 @@ npm run extract
 
 ## ☁️ 部署
 
-项目按 Vite 构建，可直接部署到 Vercel：
+项目按 Vite 构建，默认部署到 GitHub Pages：
 
 ```bash
 npm run build
 ```
 
-- 输出目录：`dist`
-- 站点建议接口为 `api/feedback.js`，需在环境变量中配置 `FEEDBACK_EMAIL`（收件邮箱），未配置时接口返回 `NOT_CONFIGURED`
-- `public/ort`、`public/tesseract` 由构建前脚本生成，已加入 `.vercelignore`
-- 超过单文件体积限制的模型不随仓库发布，运行时回退到公共镜像
+- 推送到 `main` 后由 `.github/workflows/deploy-pages.yml` 自动构建并发布，站点位于 `https://z-gxfjnb-35.github.io/QY-ToolBox/`
+- 项目站点位于 `/<仓库名>/` 下，工作流通过 `PAGES_BASE` 传入仓库名；本地验证可执行 `PAGES_BASE=QY-ToolBox npm run build`，再运行 `PAGES_BASE=QY-ToolBox npm run preview`
+- GitHub Pages 为纯静态托管，站点建议会跳转到 GitHub Issue 提交页（需要 GitHub 账号）
+- `public/ort`、`public/tesseract` 由构建前脚本生成，不纳入 Git；AI 模型不随仓库发布，运行时回退到公共镜像
+- 仍可部署到 Vercel：保留 `api/feedback.js`，并配置 `FEEDBACK_EMAIL` 环境变量
 
 ## 📄 开源协议
 

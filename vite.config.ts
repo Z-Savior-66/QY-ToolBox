@@ -12,7 +12,12 @@ const FEEDBACK_PROXY = {
   },
 }
 
+// GitHub Pages 项目站点位于 /<仓库名>/，构建时通过 PAGES_BASE 传入仓库名
+const baseName = (process.env.PAGES_BASE || '').trim().replace(/^\/+|\/+$/g, '')
+const base = baseName ? `/${baseName}/` : '/'
+
 export default defineConfig({
+  base,
   server: {
     proxy: FEEDBACK_PROXY,
   },

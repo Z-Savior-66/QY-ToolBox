@@ -13,6 +13,10 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 
+// GitHub Pages 是纯静态托管，没有 /api/feedback，改为跳转 GitHub Issue 提交
+const isGitHubPages = import.meta.env.BASE_URL !== '/'
+const GITHUB_ISSUE_URL = 'https://github.com/Z-Savior-66/QY-ToolBox/issues/new'
+
 const message = ref('')
 const contact = ref('')
 /** 隐藏的蜜罐字段，正常用户不会填写 */
@@ -20,6 +24,7 @@ const website = ref('')
 const submitting = ref(false)
 const sent = ref(false)
 const error = ref('')
+const issueUrl = ref('')
 const messageRef = ref<HTMLTextAreaElement | null>(null)
 
 let bodyLocked = false
@@ -52,6 +57,7 @@ watch(
     if (open) {
       sent.value = false
       error.value = ''
+      issueUrl.value = ''
       await nextTick()
       messageRef.value?.focus()
     }
@@ -63,6 +69,24 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
   setBodyLock(false)
 })
+
+/** 静态托管下把建议预填到 GitHub Issue，避免公开联系邮箱 */
+function openGitHubIssue(text: string) {
+  // 中文经 URL 编码后体积约为三倍，限制正文长度避免超过 GitHub 的查询串上限
+  const maxBody = 600
+  const bodyText = text.length > maxBody ? `${text.slice(0, maxBody)}…` : text
+  const params = new URLSearchParams({
+    title: locale.value === 'en' ? 'Toolbox feedback' : '工具箱建议',
+    body: bodyText,
+  })
+  const url = `${GITHUB_ISSUE_URL}?${params.toString()}`
+  issueUrl.value = url
+  window.open(url, '_blank', 'noopener,noreferrer')
+  sent.value = true
+  message.value = ''
+  contact.value = ''
+  website.value = ''
+}
 
 async function submit() {
   if (submitting.value) return
@@ -78,6 +102,11 @@ async function submit() {
   const reply = contact.value.trim()
   if (reply && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reply)) {
     error.value = t('feedback.invalidEmail')
+    return
+  }
+
+  if (isGitHubPages) {
+    openGitHubIssue(text)
     return
   }
 
@@ -142,7 +171,7 @@ async function submit() {
                 {{ t('feedback.title') }}
               </h2>
               <p class="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                {{ t('feedback.description') }}
+                {{ isGitHubPages ? t('feedback.githubDescription') : t('feedback.description') }}
               </p>
             </div>
           </div>
@@ -153,8 +182,17 @@ async function submit() {
           >
             <CheckCircle2 :size="36" class="text-emerald-500 dark:text-emerald-400" />
             <p class="mt-3 text-sm font-medium text-gray-800 dark:text-gray-200">
-              {{ t('feedback.success') }}
+              {{ isGitHubPages ? t('feedback.githubSuccess') : t('feedback.success') }}
             </p>
+            <a
+              v-if="isGitHubPages && issueUrl"
+              :href="issueUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-3 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              {{ t('feedback.githubLink') }}
+            </a>
             <button
               type="button"
               class="mt-5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
@@ -187,7 +225,7 @@ async function submit() {
               </div>
             </div>
 
-            <div>
+            <div v-if="!isGitHubPages">
               <label
                 for="feedback-contact"
                 class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
@@ -240,7 +278,7 @@ async function submit() {
               >
                 <LoaderCircle v-if="submitting" :size="14" class="animate-spin" />
                 <Send v-else :size="14" />
-                {{ submitting ? t('feedback.sending') : t('feedback.submit') }}
+                {{ submitting ? t('feedback.sending') : isGitHubPages ? t('feedback.githubSubmit') : t('feedback.submit') }}
               </button>
             </div>
           </form>

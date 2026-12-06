@@ -16,6 +16,10 @@ const zh = {
   'feedback.button': '建议',
   'feedback.title': '提交建议',
   'feedback.description': '遇到问题或有功能建议？欢迎告诉我们。',
+  'feedback.githubDescription': '将跳转到 GitHub Issue 页面提交，需要 GitHub 账号。',
+  'feedback.githubSubmit': '前往 GitHub 提交',
+  'feedback.githubSuccess': '已在新窗口打开 GitHub 提交页面，请确认提交。',
+  'feedback.githubLink': '重新打开提交页面',
   'feedback.messageLabel': '建议内容',
   'feedback.messagePlaceholder': '请描述你遇到的问题或想要的功能…',
   'feedback.contactLabel': '联系邮箱（选填）',
@@ -887,6 +891,12 @@ const en: Record<MessageKey, string> = {
   'feedback.button': 'Feedback',
   'feedback.title': 'Send feedback',
   'feedback.description': 'Found a problem or have an idea? Let us know.',
+  'feedback.githubDescription':
+    'You will be taken to a GitHub issue page; a GitHub account is required.',
+  'feedback.githubSubmit': 'Continue on GitHub',
+  'feedback.githubSuccess':
+    'A GitHub issue page has been opened in a new tab. Please confirm the submission there.',
+  'feedback.githubLink': 'Reopen the submission page',
   'feedback.messageLabel': 'Your feedback',
   'feedback.messagePlaceholder': 'Describe the issue or the feature you would like…',
   'feedback.contactLabel': 'Contact email (optional)',
