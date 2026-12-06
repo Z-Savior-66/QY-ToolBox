@@ -545,7 +545,7 @@ onBeforeUnmount(() => {
               {{ detectedText }}
             </span>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="ml-auto flex items-center gap-2">
             <button
               v-if="input"
               type="button"
