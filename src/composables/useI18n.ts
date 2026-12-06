@@ -50,6 +50,8 @@ const zh = {
   'nav.soon': '即将上线',
   'nav.collapse': '收起侧边栏',
   'nav.expand': '展开侧边栏',
+  'nav.menu': '打开导航栏',
+  'nav.close': '关闭导航栏',
 
   'doc.pdfMerge': 'PDF 合并',
   'doc.pdfSplit': 'PDF 拆分',
@@ -914,6 +916,8 @@ const en: Record<MessageKey, string> = {
   'nav.soon': 'Soon',
   'nav.collapse': 'Collapse sidebar',
   'nav.expand': 'Expand sidebar',
+  'nav.menu': 'Open navigation',
+  'nav.close': 'Close navigation',
 
   'doc.pdfMerge': 'Merge PDF',
   'doc.pdfSplit': 'Split PDF',

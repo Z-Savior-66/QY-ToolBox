@@ -28,6 +28,7 @@ import {
   ImagePlus,
   ArrowLeftRight,
   Lightbulb,
+  Menu,
 } from 'lucide-vue-next'
 import AudioCompressTool from '@/components/AudioCompressTool.vue'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
@@ -105,12 +106,52 @@ function expandSidebar() {
   sidebarCollapsed.value = false
 }
 
+/** 桌面断点：侧边栏在此宽度以上为固定栏，以下为抽屉 */
+const desktopQuery = window.matchMedia('(min-width: 1024px)')
+const isDesktop = ref(desktopQuery.matches)
+/** 移动端侧边栏抽屉是否展开 */
+const mobileSidebarOpen = ref(false)
+/** 侧边栏可见性：桌面端跟随收起状态，移动端跟随抽屉开关 */
+const sidebarVisible = computed(() =>
+  isDesktop.value ? !sidebarCollapsed.value : mobileSidebarOpen.value,
+)
+
+function openMobileSidebar() {
+  mobileSidebarOpen.value = true
+}
+
+function closeMobileSidebar() {
+  mobileSidebarOpen.value = false
+}
+
+/** 侧边栏收起按钮：桌面端折叠侧栏，移动端关闭抽屉 */
+function closeSidebar() {
+  if (isDesktop.value) collapseSidebar()
+  else closeMobileSidebar()
+}
+
+function onDesktopChange(event: MediaQueryListEvent) {
+  isDesktop.value = event.matches
+  if (event.matches) mobileSidebarOpen.value = false
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && mobileSidebarOpen.value) closeMobileSidebar()
+}
+
+// 抽屉展开时锁定页面滚动，避免背景跟随滑动
+watch(mobileSidebarOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
 onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('dragenter', onWindowDragEnter)
   window.addEventListener('dragleave', onWindowDragLeave)
   window.addEventListener('dragover', onWindowDragOver)
   window.addEventListener('drop', onWindowDrop)
+  window.addEventListener('keydown', onKeydown)
+  desktopQuery.addEventListener('change', onDesktopChange)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
@@ -118,6 +159,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('dragleave', onWindowDragLeave)
   window.removeEventListener('dragover', onWindowDragOver)
   window.removeEventListener('drop', onWindowDrop)
+  window.removeEventListener('keydown', onKeydown)
+  desktopQuery.removeEventListener('change', onDesktopChange)
+  document.body.style.overflow = ''
   if (expandTimer) clearTimeout(expandTimer)
 })
 
@@ -266,6 +310,7 @@ function selectDoc(key: string) {
   selectedDoc.value = key
   if (activeTool.value !== 'doc') previewTask.value = null
   activeTool.value = 'doc'
+  closeMobileSidebar()
 }
 
 /** 文档转换菜单展开与项切换 */
@@ -289,6 +334,7 @@ function selectConvert(key: string) {
   selectedConvert.value = key
   if (activeTool.value !== 'convert') previewTask.value = null
   activeTool.value = 'convert'
+  closeMobileSidebar()
 }
 
 /** 视频提取菜单展开与项切换 */
@@ -313,6 +359,7 @@ function selectExtract(key: string) {
   selectedExtract.value = key
   if (activeTool.value !== 'extract') previewTask.value = null
   activeTool.value = 'extract'
+  closeMobileSidebar()
 }
 
 /** 占位分组展开时收起其它菜单，但不切换主内容 */
@@ -393,6 +440,7 @@ function selectTool(key: string) {
   selectedTool.value = key
   if (activeTool.value !== key) previewTask.value = null
   activeTool.value = key as typeof activeTool.value
+  closeMobileSidebar()
 }
 
 /** 切换音频处理项（下拉菜单保持展开） */
@@ -405,6 +453,7 @@ function selectAudio(key: string) {
   selectedAudio.value = key
   if (activeTool.value !== 'audio') previewTask.value = null
   activeTool.value = 'audio'
+  closeMobileSidebar()
 }
 
 /** 切换视频处理项（下拉菜单保持展开） */
@@ -417,6 +466,7 @@ function selectVideo(key: string) {
   selectedVideo.value = key
   if (activeTool.value !== 'video') previewTask.value = null
   activeTool.value = 'video'
+  closeMobileSidebar()
 }
 
 /** 菜单内选中高亮块（切换时滑行） */
@@ -869,8 +919,19 @@ onBeforeUnmount(() => {
     <!-- 顶部标题栏（全宽，吸顶） -->
     <header class="sticky top-0 z-30 bg-gray-50 select-none dark:bg-gray-950">
       <div
-        class="flex items-center justify-end gap-2 px-4 pt-4 sm:absolute sm:right-4 sm:top-4 sm:px-0 sm:pt-0"
+        class="flex items-center justify-end gap-2 px-4 pt-4 lg:absolute lg:right-4 lg:top-4 lg:px-0 lg:pt-0"
       >
+        <button
+          type="button"
+          class="mr-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 lg:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          :title="t('nav.menu')"
+          :aria-label="t('nav.menu')"
+          aria-controls="toolbox-sidebar"
+          :aria-expanded="mobileSidebarOpen"
+          @click="openMobileSidebar"
+        >
+          <Menu :size="18" />
+        </button>
         <button
           type="button"
           class="rounded-full border border-gray-200 bg-white p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
@@ -937,7 +998,24 @@ onBeforeUnmount(() => {
       <!-- 左侧占位：始终保留宽度，收起/展开不影响主内容位置 -->
       <div class="ml-3 hidden w-56 shrink-0 lg:block" aria-hidden="true"></div>
 
-      <!-- 侧边栏：固定悬浮卡片（页面顶部到底部，覆盖顶栏左侧空白区） -->
+      <!-- 移动端抽屉遮罩 -->
+      <Transition
+        enter-active-class="transition-opacity duration-200 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-200 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="mobileSidebarOpen && !isDesktop"
+          class="fixed inset-0 z-30 bg-gray-950/40"
+          aria-hidden="true"
+          @click="closeMobileSidebar"
+        ></div>
+      </Transition>
+
+      <!-- 侧边栏：桌面端为固定悬浮卡片，移动端为抽屉 -->
       <Transition
         enter-active-class="transition-transform duration-300 ease-out"
         enter-from-class="-translate-x-full"
@@ -947,8 +1025,9 @@ onBeforeUnmount(() => {
         leave-to-class="-translate-x-full"
       >
         <div
-          v-if="!sidebarCollapsed"
-          class="fixed bottom-3 left-3 top-3 z-40 hidden w-56 flex-col rounded-2xl border border-gray-200 bg-white shadow-lg shadow-gray-200/60 select-none lg:flex dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/30"
+          v-if="sidebarVisible"
+          id="toolbox-sidebar"
+          class="fixed bottom-3 left-3 top-3 z-40 flex w-56 flex-col rounded-2xl border border-gray-200 bg-white shadow-lg shadow-gray-200/60 select-none dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/30"
         >
           <div class="flex min-h-0 flex-1 flex-col p-3">
             <div class="relative flex items-center justify-center">
@@ -958,9 +1037,9 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-500 transition hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
-                title="收起侧边栏"
-                aria-label="收起侧边栏"
-                @click="collapseSidebar"
+                :title="isDesktop ? t('nav.collapse') : t('nav.close')"
+                :aria-label="isDesktop ? t('nav.collapse') : t('nav.close')"
+                @click="closeSidebar"
               >
                 <PanelLeftClose :size="16" />
               </button>
