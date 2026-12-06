@@ -256,12 +256,19 @@ function extensionFromUrl(rawUrl: string, fallback: string): string {
   return fallback
 }
 
+/**
+ * B 站部分视频（如超长分 P）会把播放地址下发到 Akamai 镜像 upos-*.akamaized.net，
+ * 该域名同时承载其他站点资源，因此只放行 upos- 前缀的主机。
+ */
+const BILIBILI_AKAMAI_HOST = /^upos-[a-z0-9-]+\.akamaized\.net$/
+
 function mediaUrlAllowed(rawUrl: string, allowGeneric: boolean): boolean {
   try {
     const parsed = new URL(rawUrl)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
     if (allowGeneric) return !isBlockedHost(parsed.hostname)
     const host = parsed.hostname.toLowerCase()
+    if (BILIBILI_AKAMAI_HOST.test(host)) return true
     return MEDIA_HOST_SUFFIXES.some(
       (suffix) => host === suffix || host.endsWith(`.${suffix}`),
     )

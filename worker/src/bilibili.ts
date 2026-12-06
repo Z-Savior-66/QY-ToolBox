@@ -16,7 +16,6 @@ import {
 } from './shared'
 
 const HOSTS = ['bilibili.com', 'b23.tv']
-const REFERER = 'https://www.bilibili.com/'
 const MAX_REDIRECTS = 5
 const GRPC_HOST = 'https://grpc.biliapi.net/'
 const APP_UA =
@@ -339,6 +338,7 @@ export async function parseBilibili(input: string): Promise<ParsedMedia> {
     cover_url: meta.cover,
     images: [],
     author: meta.author,
-    referer: REFERER,
+    // 直链按 platform=android 签名，带上网页 Referer 会被 CDN 判定为盗链并返回 403
+    referer: '',
   }
 }
