@@ -1,232 +1,221 @@
-# 🖼️ 清砚工具箱｜本地离线图片、音频与视频处理工具
+# 🧰 清砚工具箱
 
-一款 **本地优先、隐私安全** 的媒体处理工具箱。  
+一款 **本地优先、隐私安全** 的在线工具箱，覆盖图片、音视频、文档、办公、数字计算、加密编码与单位换算。
 
-图片、音频、视频、文档与办公处理**全程在浏览器本地完成，不上传服务器**，无水印、无压缩次数限制、保护用户隐私。仅「视频提取」需要在本机运行轻量解析服务，用于访问平台公开页面。
+绝大多数功能**在浏览器本地完成，不上传服务器**，无水印、无次数限制。仅两个例外：站点建议需要经服务端转发；「视频提取」需要在本机运行轻量解析服务，用于访问平台公开页面。
 
-适合：图片压缩、格式转换、尺寸修改、批量处理、隐私脱敏、日常修图，以及音频转换、裁剪、合并、降噪和常用视频处理。
+线上地址：<https://qy-toolbox.vercel.app>
 
 ## ✨ 项目亮点
 
-- **100% 本地处理**：图片不上传、不泄露、保护隐私
+- **本地处理**：文件与输入内容不离开设备，保护隐私
+- **开箱即用**：10 个功能分组、124 项工具，无需安装客户端
+- **批量处理**：多文件批量导入、任务队列、实时进度与取消
+- **专业算法**：Squoosh 同款 WASM 编码器、qpdf、Mediabunny、ONNX Runtime
+- **双主题双语言**：深色 / 浅色主题，中文 / English 界面
+- **多端适配**：桌面悬浮侧栏与移动端抽屉导航，手机可用
+- **PWA 离线可用**：可添加到桌面，断网也能打开（AI 模型与 OCR 语言包首次使用需联网下载）
 
-- **批量高速处理**：支持多文件并行、队列管理、实时进度
+## 📦 功能一览
 
-- **高质量压缩算法**：不失真压缩，比在线网站画质更好
+### 🖼️ 图片处理（11 项）
 
-- **全格式支持**：JPG / PNG / WebP / HEIC 解码转换
+图片压缩与格式转换（支持 HEIC 解码，可输出 JPG / PNG / WebP / AVIF / GIF / BMP / TIFF / ICO）、图片水印、图片调色、常用尺寸预设、本地抠图、图片拼接、图片修复（AI 人脸修复）、GIF 合并、GIF 裁剪、SVG 转 PNG、九宫格切图
 
-- **EXIF 隐私清除**：一键删除定位、相机、时间等隐私信息
+支持拖拽批量导入、原图对比预览、导出时自动清除 EXIF、单张下载与 ZIP 打包。
 
-- **深色/浅色双主题**，完美适配电脑、手机
+### 🎬 视频处理（10 项）
 
-- **PWA 离线可用**：可添加桌面、无网也能使用（AI 模型首次使用需联网下载）
+格式转换、视频压缩、视频裁剪、提取音频、添加音频、视频合并、调整尺寸、添加水印（支持平滑随机移动）、视频去水印、视频转 GIF
 
-- **AI 人脸修复**：GFPGAN + YuNet 本地重建老照片人脸，可选启用
+### 🎧 音频处理（8 项）
 
-- **视频处理**：格式转换、压缩、裁剪、提取/添加音频、合并、调整尺寸、文字水印（支持平滑随机移动）、视频去水印、视频转 GIF
+格式转换、音频裁剪、音频合并、音量调整、变速变调、音频降噪、音频倒放、音频压缩
 
-- **音频处理**：格式转换、裁剪、合并、音量调整、变速变调、降噪、倒放、压缩
+### 📄 文档处理（11 项）
 
-- **图片处理**：压缩、调色、水印、裁剪、拼接、GIF 裁剪、SVG 转 PNG 等
+PDF 合并、PDF 拆分、PDF 压缩、PDF 提取、PDF 删除、PDF 解锁、PDF 加密、PDF 添加水印、PDF 页面管理、Excel 合并、Excel 分割
 
-- **文档处理**：PDF 合并、拆分、压缩、提取、删除、解锁、添加水印、加密、页面管理，以及 Excel 合并、分割
+### 🔄 文档转换（26 项）
 
-- **办公辅助**：二维码 / 条形码生成解析、发票助手、图片 OCR、多语言 OCR、文本对比、字数统计、大小写转换、文本去重、文字转图片、Markdown 编辑器、在线压缩解压、随机密码生成、JSON 编辑器
+PDF 转 Word / Excel / PPT / 文本 / 图片，Word 转 PDF / TXT / HTML / Markdown，Excel 转 PDF / JSON / CSV / HTML / TXT / Markdown，PPT 转 PDF，JSON 转 Excel，图片转 PDF / Excel，CSV 转 Excel，HTML 转 Word / Markdown，Markdown 转 HTML，以及 PDF / Word / Excel 的格式转换
 
-- **视频提取**：解析抖音、快手、B 站、小红书、微博等平台链接，下载视频、音频、封面与图集，支持直链媒体
+### 🧾 办公辅助（17 项）
+
+二维码生成与解析、条形码生成与解析、文本对比、字数统计、大小写转换、文本去重、发票助手、图片 OCR、多语言 OCR、文字转图片、Markdown 编辑器、在线压缩、在线解压、随机密码生成、JSON 编辑器
+
+### 🔢 数字工具（8 项）
+
+时间戳转换、进制转换、随机数生成、日期计算、百分比计算、人民币大写、进制转文本、文本转进制
+
+### 🔐 加密工具（12 项）
+
+MD5、SHA-1、SHA-256、SHA-512、MD2 摘要，Base64 编解码，URL 编解码，UTF-8 编解码，AES 加密解密
+
+摘要支持文本与文件两种输入，可输出十六进制或 Base64；AES 使用 AES-GCM 256 + PBKDF2-SHA256，密文自带盐与 IV，并兼容 OpenSSL / crypto-js 格式。
+
+### 📏 单位转换（15 类）
+
+长度、面积、体积、质量、温度、速度、存储、时间、角度、能量、压力、电流、配速、频率、电压
+
+双向实时换算，并列出同类全部单位的对照结果。
+
+### ⬇️ 视频提取（6 个平台）
+
+抖音、快手、B 站、小红书、微博、通用链接，可下载视频、音频、封面与图集
+
+需要在本机运行解析服务，公网部署版本显示「即将上线」并禁用。
 
 ## 🛠️ 技术栈
 
-- **框架**：Vue3 \+ Vite \+ TypeScript
-
+- **框架**：Vue 3.5 + Vite 6 + TypeScript 5.7（`<script setup>`）
 - **样式**：Tailwind CSS v4
-
 - **图片核心**：Pica（高质量缩放）、Squoosh 同款 WASM 编码器（MozJPEG / OxiPNG / libwebp / AVIF）
-
 - **GIF 处理**：gifuct-js 解码、gifenc 编码
-
-- **文档处理**：pdf-lib、qpdf WebAssembly、ExcelJS、JSZip
-
-- **办公辅助**：qrcode、jsQR、ZXing、JsBarcode、Tesseract.js、diff、marked、DOMPurify
-
-- **格式兼容**：heic2any（HEIC 解码）
-
+- **音视频**：Mediabunny、WebCodecs、Web Audio、RNNoise
+- **文档处理**：pdf-lib、pdfjs-dist、qpdf WebAssembly、@silurus/ooxml、ExcelJS、SheetJS、docx、pptxgenjs、mammoth、html-to-docx
+- **批量下载**：JSZip 打包、file-saver 保存
+- **办公辅助**：qrcode、jsQR、ZXing、JsBarcode、Tesseract.js、diff、marked、turndown、DOMPurify
+- **加密编码**：Web Crypto API（SHA-1 / SHA-256 / SHA-512、AES-GCM、PBKDF2），MD5 / MD2 纯 JS 实现
 - **AI 修复**：ONNX Runtime Web + GFPGAN v1.4 + YuNet
+- **格式兼容**：heic2any（HEIC 解码）、utif（TIFF 编码）
+- **视频提取**：Node 本地服务 + wujunwei928/parse-video（Go，MIT）
+- **PWA**：vite-plugin-pwa
+- **工程体验**：ESLint、Prettier、vue-tsc
 
-- **音视频处理**：Mediabunny、WebCodecs、Web Audio、RNNoise
+## 🚀 快速开始
 
-- **视频提取**：Node 本地服务 \+ wujunwei928/parse-video（Go，MIT）
-
-- **批量下载**：JSZip \+ FileSaver
-
-- **EXIF 处理**：exifr
-
-- **工程体验**：ESLint、Prettier
-
-- **PWA**：vite\-plugin\-pwa
-
-## 📦 功能列表
-
-### ✅ 基础功能（MVP）
-
-- 拖拽 / 点击批量上传图片
-
-- 图片预览、删除、清空队列
-
-- 高质量图片压缩（质量自定义）
-
-- 图片尺寸缩放、比例锁定
-
-- 图片旋转、基础裁剪
-
-- 格式互转：JPG、PNG、WebP
-
-- 一键清除 EXIF 隐私信息
-
-- 单图下载 / 批量 ZIP 打包下载
-
-### ✅ 进阶功能
-
-- HEIC 手机照片在线解析转换
-
-- 原图/处理后对比预览
-
-- 实时处理进度、任务取消
-
-- 超大图内存优化、容错处理
-
-- 记忆用户上次配置
-
-### ✅ 产品化功能
-
-- 深色 / 浅色主题切换
-
-- 移动端自适应
-
-- PWA 离线访问、桌面快捷方式
-
-- 完善错误提示、空状态、加载状态
-
-- AI 人脸修复（GFPGAN + YuNet，按需下载模型，支持 WebGPU/WASM）
-
-- 视频处理：格式转换、压缩、裁剪、提取/添加音频、合并、调整尺寸、文字水印、视频去水印、视频转 GIF
-
-- 文档处理：PDF 合并、拆分、压缩、提取、删除、解锁、添加水印、加密、页面管理，以及 Excel 合并、分割
-
-- 办公辅助：二维码 / 条形码、发票助手、OCR、文本对比与处理、Markdown 编辑器、在线压缩解压、随机密码、JSON 编辑器
-
-- 视频提取：抖音、快手、B 站、小红书、微博等平台链接解析，视频 / 音频 / 封面 / 图集下载，支持直链媒体
-
-## 🚀 快速运行
+建议使用 Node.js 20 或更高版本。
 
 ### 安装依赖
 
-```Bash
+```bash
 npm install
+```
 
-# 可选：把 AI 模型与 OCR 中英文语言包下载到 public/models（推荐部署前执行，便于自托管）
+可选：把 AI 模型与 OCR 语言包下载到 `public/models`，便于自托管（不执行时使用公共镜像）：
+
+```bash
 npm run fetch-models
 ```
 
 ### 本地开发
 
-```Bash
+```bash
 npm run dev
 ```
 
 开发服务器会同时启动 Vite 与视频提取本地服务；解析引擎未安装时只提示，不影响其它功能。
 
-### 项目打包
+### 构建与预览
 
-```Bash
-npm run build
+```bash
+npm run build     # 类型检查 + 打包，产物在 dist/
+npm run preview   # 预览打包结果
 ```
 
-### 预览打包产物
+### 其它脚本
 
-```Bash
-npm run preview
+```bash
+npm run typecheck    # 仅做类型检查
+npm run lint         # ESLint
+npm run format       # Prettier 格式化
 ```
 
 ### 视频提取（需要本地解析服务）
 
-```Bash
+```bash
 # 仅首次：安装解析引擎（会复用或下载 Go 工具链并构建）
 npm run extract:setup
 
-# 使用 npm run preview 或单独调试页面时：启动本地解析服务并保持终端运行
+# 使用 npm run preview 或单独调试页面时：启动解析服务并保持终端运行
 npm run extract
 ```
 
-运行 `npm run dev` 时会自动启动解析服务，无需另外执行 `npm run extract`。公网部署版本暂不提供解析服务，侧边栏的「视频提取」会显示「即将上线」并禁用；需要在本机运行工具箱使用。解析引擎基于固定提交的开源项目构建，链接与 Cookie 只在本机与平台之间传递。详细说明、Cookie 配置与常见问题见 [docs/video-extract.md](docs/video-extract.md)。
+`npm run dev` 会自动启动解析服务，无需另外执行 `npm run extract`。公网部署版本不提供解析服务，侧边栏的「视频提取」会显示「即将上线」并禁用；需要在本机运行工具箱使用。解析引擎基于固定提交的开源项目构建，链接与 Cookie 只在本机与平台之间传递。
 
 ## 📁 项目结构
 
-```Plain Text
-src
-├── components           // 页面组件
-│   ├── DropZone         // 拖拽上传区域
-│   ├── FileList         // 图片任务队列
-│   ├── ImageSetting     // 处理参数配置
-│   └── ResultList       // 结果预览与下载
-├── composables          // 组合式核心逻辑
-│   ├── useImageProcess  // 图片处理核心
-│   └── useTaskQueue     // 任务队列管理
-├── utils                // 工具函数
-│   ├── exif.ts          // EXIF 读写与清除
-│   └── format.ts        // 文件格式处理
-├── App.vue
-└── main.ts
+```text
+清砚工具箱
+├── api/
+│   └── feedback.js          # Vercel 函数：转发站点建议
+├── docs/                    # 功能实现与部署说明
+├── public/                  # 图标、AI 模型、OCR 语言包、ORT 运行时
+├── scripts/
+│   ├── dev.mjs              # 同时启动 Vite 与本地解析服务
+│   ├── extract-setup.mjs    # 安装视频解析引擎
+│   ├── extract-service.mjs  # 视频解析本地服务
+│   ├── extract/             # 解析引擎补丁与平台适配
+│   ├── fetch-models.mjs     # 下载 AI / OCR 资源
+│   └── copy-ort.mjs / copy-tesseract.mjs   # 构建前拷贝运行时
+├── src/
+│   ├── components/
+│   │   ├── digital/         # 数字工具
+│   │   ├── office/          # 办公辅助
+│   │   ├── security/        # 加密工具
+│   │   ├── unit/            # 单位转换
+│   │   └── *.vue            # 图片 / 音视频 / 文档工具与通用组件
+│   ├── composables/
+│   │   ├── useI18n.ts       # 中英文文案与切换
+│   │   ├── *I18n.ts         # 各模块文案分片
+│   │   ├── useTaskQueue.ts  # 图片批量任务队列
+│   │   ├── useTheme.ts      # 深浅色主题
+│   │   └── useCopyFeedback.ts
+│   ├── types/               # 类型定义
+│   ├── utils/
+│   │   ├── *Features.ts     # 各分组的功能描述符
+│   │   ├── security/  digital/  unit/  office/  docConvert/
+│   │   ├── image.ts  video.ts  audio.ts  pdf.ts  excel.ts ...
+│   │   └── format.ts  presets.ts  aiFaceRestore.ts
+│   ├── workers/             # Web Worker（AI 修复、qpdf）
+│   ├── App.vue              # 侧边栏、工具面板与全局布局
+│   └── main.ts
+├── vite.config.ts
+└── vercel.json
 ```
 
-## 🧩 核心设计思路
+## 🧩 核心设计
 
 1. **纯前端本地计算**
 
-所有图像处理基于浏览器 Canvas \+ WASM 完成，**零服务端参与**，保证隐私安全、无服务器成本。
+   图像基于 Canvas + WASM，音视频基于 WebCodecs，文档基于 WASM 与纯 JS 库，均不经过服务器。计算密集任务放入 Web Worker，避免阻塞界面。
 
-2. **任务队列机制**
+2. **功能描述符驱动**
 
-采用串行任务队列，防止大图批量处理造成页面卡顿、内存溢出，体验稳定流畅。
+   每个分组由 `src/utils/*Features.ts` 中的描述符数组定义，`App.vue` 据此渲染侧边栏并挂载对应面板组件。新增工具只需补充描述符、组件与文案，不必改动导航逻辑。
 
-3. **分层图像处理**
+3. **任务队列**
 
-    - 基础缩放压缩使用 Pica，轻量高效
+   图片批量处理采用串行队列，逐张处理并支持取消，避免大文件批量处理导致卡顿或内存溢出。
 
-    - JPEG / PNG / WebP / AVIF 使用 Squoosh 同款 WASM 编码器，在浏览器内获得接近专业工具的压缩率和画质
+4. **按需加载**
 
-4. **极致用户体验**
+   AI 模型、OCR 语言包与解析引擎按需加载，不进入 PWA 预缓存，保证普通功能的安装体积。
 
-全程进度反馈、可随时取消任务、错误兜底、自适应多端、主题切换。
+## 📚 详细文档
 
-## 💡 后续迭代规划
+- [AI 人脸修复](docs/ai-face-restore.md)：模型、推理运行时与离线缓存
+- [文档处理](docs/document-processing.md)：PDF / Excel 功能的实现与限制
+- [文档转换](docs/doc-convert.md)：各格式转换的实现方式
+- [视频处理](docs/video-processing.md)：编码管线与格式支持
+- [视频提取](docs/video-extract.md)：安装、隐私说明、Cookie 与本地服务配置
 
-- 文字 / 图片水印功能
+## ☁️ 部署
 
-- 图片调色：亮度、对比度、饱和度、模糊
+项目按 Vite 构建，可直接部署到 Vercel：
 
-- 社交尺寸预设：头像、封面、电商主图
+```bash
+npm run build
+```
 
-- 图片九宫格切图、长图拼接
-
-- 图片超清放大（WASM 本地模型）
-
-## 🤖 AI 人脸修复
-
-图片修复工具内置可选的 AI 人脸修复，使用 **GFPGAN v1.4 + YuNet**，通过 ONNX Runtime Web 在浏览器本地推理。
-
-- 首次使用需下载约 200MB 模型与运行时，之后可离线使用
-- 只重建检测到的人脸，背景细节仍由降噪/锐化参数控制
-- 优先使用 WebGPU，浏览器不支持时自动回退 WASM
-- 模型与运行时不会进入 PWA 预缓存，不影响普通功能的安装体积
-
-部署、模型缓存与离线说明见 [docs/ai-face-restore.md](docs/ai-face-restore.md)。
-
-文档处理的功能、依赖与限制见 [docs/document-processing.md](docs/document-processing.md)。
-
-视频提取的安装、隐私说明、Cookie 与本地服务配置见 [docs/video-extract.md](docs/video-extract.md)。
+- 输出目录：`dist`
+- 站点建议接口为 `api/feedback.js`，需在环境变量中配置 `FEEDBACK_EMAIL`（收件邮箱），未配置时接口返回 `NOT_CONFIGURED`
+- `public/ort`、`public/tesseract` 由构建前脚本生成，已加入 `.vercelignore`
+- 超过单文件体积限制的模型不随仓库发布，运行时回退到公共镜像
 
 ## 📄 开源协议
 
-MIT License · 免费学习、商用、二次修改均可
+本项目基于 [MIT License](LICENSE) 开源，免费学习、商用、二次修改均可，使用时请保留版权声明。
+
+项目内集成的第三方组件遵循各自协议：AI 修复模型 GFPGAN 采用 Apache-2.0，YuNet 与 ONNX Runtime 采用 MIT；视频提取解析引擎 wujunwei928/parse-video 采用 MIT。

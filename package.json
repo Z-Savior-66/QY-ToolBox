@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "清砚工具箱：本地优先、隐私安全的图片、音视频与文档处理工具箱",
+  "license": "MIT",
   "scripts": {
     "predev": "node scripts/copy-ort.mjs && node scripts/copy-tesseract.mjs",
     "dev": "node scripts/dev.mjs",
