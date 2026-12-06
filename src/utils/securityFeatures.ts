@@ -1,0 +1,34 @@
+import {
+  FileCode,
+  FileCode2,
+  Hash,
+  Link,
+  Lock,
+  Shield,
+  ShieldCheck,
+  Text,
+  Type,
+  Unlink,
+} from 'lucide-vue-next'
+import type { Component } from 'vue'
+
+export interface SecurityFeature {
+  key: string
+  labelKey: string
+  icon: Component
+}
+
+export const SECURITY_FEATURES: SecurityFeature[] = [
+  { key: 'md5', labelKey: 'security.md5', icon: Hash },
+  { key: 'sha256', labelKey: 'security.sha256', icon: ShieldCheck },
+  { key: 'base64', labelKey: 'security.base64', icon: FileCode },
+  { key: 'url', labelKey: 'security.url', icon: Link },
+  { key: 'aes', labelKey: 'security.aes', icon: Lock },
+  { key: 'base64Decode', labelKey: 'security.base64Decode', icon: FileCode2 },
+  { key: 'urlDecode', labelKey: 'security.urlDecode', icon: Unlink },
+  { key: 'utf8Encode', labelKey: 'security.utf8Encode', icon: Type },
+  { key: 'utf8Decode', labelKey: 'security.utf8Decode', icon: Text },
+  { key: 'sha1', labelKey: 'security.sha1', icon: Shield },
+  { key: 'sha512', labelKey: 'security.sha512', icon: ShieldCheck },
+  { key: 'md2', labelKey: 'security.md2', icon: Hash },
+]

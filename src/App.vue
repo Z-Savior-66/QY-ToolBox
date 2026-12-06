@@ -31,6 +31,8 @@ import {
   Menu,
   Briefcase,
   Calculator,
+  Lock,
+  Ruler,
 } from 'lucide-vue-next'
 import AudioCompressTool from '@/components/AudioCompressTool.vue'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
@@ -62,6 +64,8 @@ import StitchTool from '@/components/StitchTool.vue'
 import SvgToPngTool from '@/components/SvgToPngTool.vue'
 import OfficeTool from '@/components/OfficeTool.vue'
 import DigitalTool from '@/components/DigitalTool.vue'
+import SecurityTool from '@/components/SecurityTool.vue'
+import UnitsTool from '@/components/UnitsTool.vue'
 import SidebarPlaceholderGroup from '@/components/SidebarPlaceholderGroup.vue'
 import VideoTool from '@/components/VideoTool.vue'
 import VideoExtractTool from '@/components/VideoExtractTool.vue'
@@ -78,6 +82,8 @@ import { DOC_FEATURES } from '@/utils/docFeatures'
 import { CONVERT_FEATURES, CONVERT_FEATURE_MAP } from '@/utils/convertFeatures'
 import { OFFICE_FEATURES } from '@/utils/officeFeatures'
 import { DIGITAL_FEATURES } from '@/utils/digitalFeatures'
+import { SECURITY_FEATURES } from '@/utils/securityFeatures'
+import { UNIT_FEATURES } from '@/utils/unitFeatures'
 import {
   PLACEHOLDER_GROUPS_AFTER_AUDIO,
   PLACEHOLDER_GROUPS_BEFORE_VIDEO,
@@ -210,6 +216,8 @@ const activeTool = ref<
   | 'extract'
   | 'office'
   | 'digital'
+  | 'security'
+  | 'unit'
 >('image')
 /** 侧边栏图片工具下拉菜单（仅点击触发器切换展开状态） */
 const toolMenuOpen = ref(false)
@@ -237,6 +245,12 @@ const selectedOffice = ref<string>(OFFICE_FEATURES[0].key)
 /** 数字工具下拉菜单与当前工具项 */
 const digitalMenuOpen = ref(false)
 const selectedDigital = ref<string>(DIGITAL_FEATURES[0].key)
+/** 加密工具下拉菜单与当前工具项 */
+const securityMenuOpen = ref(false)
+const selectedSecurity = ref<string>(SECURITY_FEATURES[0].key)
+/** 单位转换下拉菜单与当前分类 */
+const unitMenuOpen = ref(false)
+const selectedUnit = ref<string>(UNIT_FEATURES[0].key)
 
 /** 主区域顶部的功能主标题；办公辅助与视频提取自带标题，不在此重复 */
 const activeModuleHeader = computed<{ icon: Component; title: string } | null>(() => {
@@ -282,6 +296,8 @@ function toggleImageMenu() {
     extractMenuOpen.value = false
     officeMenuOpen.value = false
     digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到图片处理分组
     if (
@@ -291,7 +307,9 @@ function toggleImageMenu() {
       activeTool.value === 'convert' ||
       activeTool.value === 'extract' ||
       activeTool.value === 'office' ||
-      activeTool.value === 'digital'
+      activeTool.value === 'digital' ||
+      activeTool.value === 'security' ||
+      activeTool.value === 'unit'
     ) {
       previewTask.value = null
       activeTool.value = selectedTool.value as typeof activeTool.value
@@ -309,6 +327,8 @@ function toggleAudioMenu() {
     extractMenuOpen.value = false
     officeMenuOpen.value = false
     digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到音频处理分组
     if (activeTool.value !== 'audio') {
@@ -328,6 +348,8 @@ function toggleVideoMenu() {
     extractMenuOpen.value = false
     officeMenuOpen.value = false
     digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到视频处理分组
     if (activeTool.value !== 'video') {
@@ -348,6 +370,8 @@ function toggleDocMenu() {
     extractMenuOpen.value = false
     officeMenuOpen.value = false
     digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'doc') {
       previewTask.value = null
@@ -374,6 +398,8 @@ function toggleConvertMenu() {
     extractMenuOpen.value = false
     officeMenuOpen.value = false
     digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'convert') {
       previewTask.value = null
@@ -401,6 +427,8 @@ function toggleExtractMenu() {
     convertMenuOpen.value = false
     officeMenuOpen.value = false
     digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'extract') {
       previewTask.value = null
@@ -427,6 +455,8 @@ function toggleOfficeMenu() {
     convertMenuOpen.value = false
     extractMenuOpen.value = false
     digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'office') {
       previewTask.value = null
@@ -453,6 +483,8 @@ function toggleDigitalMenu() {
     convertMenuOpen.value = false
     extractMenuOpen.value = false
     officeMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'digital') {
       previewTask.value = null
@@ -468,6 +500,62 @@ function selectDigital(key: string) {
   closeMobileSidebar()
 }
 
+/** 加密工具菜单展开与项切换 */
+function toggleSecurityMenu() {
+  securityMenuOpen.value = !securityMenuOpen.value
+  if (securityMenuOpen.value) {
+    toolMenuOpen.value = false
+    audioMenuOpen.value = false
+    videoMenuOpen.value = false
+    docMenuOpen.value = false
+    convertMenuOpen.value = false
+    extractMenuOpen.value = false
+    officeMenuOpen.value = false
+    digitalMenuOpen.value = false
+    unitMenuOpen.value = false
+    placeholderMenuOpen.value = null
+    if (activeTool.value !== 'security') {
+      previewTask.value = null
+      activeTool.value = 'security'
+    }
+  }
+}
+
+function selectSecurity(key: string) {
+  selectedSecurity.value = key
+  if (activeTool.value !== 'security') previewTask.value = null
+  activeTool.value = 'security'
+  closeMobileSidebar()
+}
+
+/** 单位转换菜单展开与项切换 */
+function toggleUnitMenu() {
+  unitMenuOpen.value = !unitMenuOpen.value
+  if (unitMenuOpen.value) {
+    toolMenuOpen.value = false
+    audioMenuOpen.value = false
+    videoMenuOpen.value = false
+    docMenuOpen.value = false
+    convertMenuOpen.value = false
+    extractMenuOpen.value = false
+    officeMenuOpen.value = false
+    digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    placeholderMenuOpen.value = null
+    if (activeTool.value !== 'unit') {
+      previewTask.value = null
+      activeTool.value = 'unit'
+    }
+  }
+}
+
+function selectUnit(key: string) {
+  selectedUnit.value = key
+  if (activeTool.value !== 'unit') previewTask.value = null
+  activeTool.value = 'unit'
+  closeMobileSidebar()
+}
+
 /** 占位分组展开时收起其它菜单，但不切换主内容 */
 function togglePlaceholderMenu(key: string) {
   placeholderMenuOpen.value = placeholderMenuOpen.value === key ? null : key
@@ -480,6 +568,8 @@ function togglePlaceholderMenu(key: string) {
     extractMenuOpen.value = false
     officeMenuOpen.value = false
     digitalMenuOpen.value = false
+    securityMenuOpen.value = false
+    unitMenuOpen.value = false
   }
 }
 
@@ -586,6 +676,8 @@ const convertMenuRef = ref<HTMLElement | null>(null)
 const extractMenuRef = ref<HTMLElement | null>(null)
 const officeMenuRef = ref<HTMLElement | null>(null)
 const digitalMenuRef = ref<HTMLElement | null>(null)
+const securityMenuRef = ref<HTMLElement | null>(null)
+const unitMenuRef = ref<HTMLElement | null>(null)
 const imageHighlightTop = ref(0)
 const imageHighlightHeight = ref(36)
 const audioHighlightTop = ref(0)
@@ -602,6 +694,10 @@ const officeHighlightTop = ref(0)
 const officeHighlightHeight = ref(36)
 const digitalHighlightTop = ref(0)
 const digitalHighlightHeight = ref(36)
+const securityHighlightTop = ref(0)
+const securityHighlightHeight = ref(36)
+const unitHighlightTop = ref(0)
+const unitHighlightHeight = ref(36)
 
 function updateMenuHighlights() {
   nextTick(() => {
@@ -632,6 +728,12 @@ function updateMenuHighlights() {
     if (digitalMenuOpen.value) {
       measure(digitalMenuRef.value, digitalHighlightTop, digitalHighlightHeight)
     }
+    if (securityMenuOpen.value) {
+      measure(securityMenuRef.value, securityHighlightTop, securityHighlightHeight)
+    }
+    if (unitMenuOpen.value) {
+      measure(unitMenuRef.value, unitHighlightTop, unitHighlightHeight)
+    }
   })
 }
 
@@ -645,6 +747,8 @@ watch(
     extractMenuOpen,
     officeMenuOpen,
     digitalMenuOpen,
+    securityMenuOpen,
+    unitMenuOpen,
     selectedTool,
     selectedAudio,
     selectedVideo,
@@ -653,6 +757,8 @@ watch(
     selectedExtract,
     selectedOffice,
     selectedDigital,
+    selectedSecurity,
+    selectedUnit,
     activeTool,
   ],
   updateMenuHighlights,
@@ -800,12 +906,29 @@ const excelRef = ref<InstanceType<typeof ExcelTool> | null>(null)
 const convertRef = ref<InstanceType<typeof DocConvertTool> | null>(null)
 const officeRef = ref<InstanceType<typeof OfficeTool> | null>(null)
 const digitalRef = ref<InstanceType<typeof DigitalTool> | null>(null)
+const securityRef = ref<InstanceType<typeof SecurityTool> | null>(null)
 
 /** 数字工具中只有文本与进制互转支持导入文件 */
 const digitalAcceptsFiles = computed(
   () =>
     activeTool.value === 'digital' &&
     (selectedDigital.value === 'radixToText' || selectedDigital.value === 'textToRadix'),
+)
+
+/** 加密工具中支持导入文件的功能 */
+const SECURITY_FILE_FEATURES = new Set([
+  'md5',
+  'sha1',
+  'sha256',
+  'sha512',
+  'md2',
+  'base64',
+  'base64Decode',
+])
+
+const securityAcceptsFiles = computed(
+  () =>
+    activeTool.value === 'security' && SECURITY_FILE_FEATURES.has(selectedSecurity.value),
 )
 
 async function onFiles(files: FileList) {
@@ -816,6 +939,10 @@ async function onFiles(files: FileList) {
   }
   if (activeTool.value === 'digital') {
     if (digitalAcceptsFiles.value) digitalRef.value?.addFiles(Array.from(files))
+    return
+  }
+  if (activeTool.value === 'security') {
+    if (securityAcceptsFiles.value) securityRef.value?.addFiles(Array.from(files))
     return
   }
   if (activeTool.value === 'stitch') {
@@ -873,6 +1000,7 @@ function hasFiles(e: DragEvent) {
 function onWindowDragEnter(e: DragEvent) {
   if (activeTool.value === 'extract') return
   if (activeTool.value === 'digital' && !digitalAcceptsFiles.value) return
+  if (activeTool.value === 'security' && !securityAcceptsFiles.value) return
   if (!hasFiles(e)) return
   e.preventDefault()
   dragDepth++
@@ -896,6 +1024,7 @@ function onWindowDrop(e: DragEvent) {
   isDragOver.value = false
   if (activeTool.value === 'extract') return
   if (activeTool.value === 'digital' && !digitalAcceptsFiles.value) return
+  if (activeTool.value === 'security' && !securityAcceptsFiles.value) return
   if (!hasFiles(e)) return
   // 上传区已处理（AudioDropZone / VideoDropZone 使用 @drop.prevent）
   if (e.defaultPrevented) return
@@ -1205,12 +1334,15 @@ onBeforeUnmount(() => {
                   activeTool === 'extract' ||
                   activeTool === 'office' ||
                   activeTool === 'digital' ||
+                  activeTool === 'security' ||
+                  activeTool === 'unit' ||
                   videoMenuOpen ||
                   docMenuOpen ||
                   convertMenuOpen ||
                   extractMenuOpen ||
                   officeMenuOpen ||
                   digitalMenuOpen ||
+                  securityMenuOpen ||
                   placeholderMenuOpen
                     ? 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
                     : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
@@ -1900,6 +2032,172 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
+            <!-- 加密工具下拉选择 -->
+            <div>
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+                <button
+                  type="button"
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                  :class="
+                    activeTool === 'security' && !placeholderMenuOpen
+                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                  "
+                  :style="{
+                    borderBottomLeftRadius: sidebarScrolled && securityMenuOpen ? '0' : undefined,
+                    borderBottomRightRadius: sidebarScrolled && securityMenuOpen ? '0' : undefined,
+                  }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="securityMenuOpen"
+                  @click="toggleSecurityMenu"
+                >
+                  <Lock :size="18" />
+                  <span class="flex-1 truncate">{{ t('nav.security') }}</span>
+                  <ChevronDown
+                    :size="16"
+                    class="shrink-0 transition-transform duration-200"
+                    :class="{ 'rotate-180': securityMenuOpen }"
+                  />
+                </button>
+              </div>
+
+              <Transition
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
+              >
+                <div v-if="securityMenuOpen" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="securityMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    role="listbox"
+                    @keydown="moveListboxFocus"
+                  >
+                    <div
+                      v-if="activeTool === 'security'"
+                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                      :style="{
+                        height: `${securityHighlightHeight}px`,
+                        transform: `translateY(${securityHighlightTop}px)`,
+                      }"
+                    ></div>
+                    <button
+                      v-for="feature in SECURITY_FEATURES"
+                      :key="feature.key"
+                      type="button"
+                      role="option"
+                      :aria-selected="feature.key === selectedSecurity && activeTool === 'security'"
+                      :data-selected="
+                        feature.key === selectedSecurity && activeTool === 'security'
+                          ? 'true'
+                          : undefined
+                      "
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      :class="
+                        feature.key === selectedSecurity && activeTool === 'security'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                      "
+                      @click="selectSecurity(feature.key)"
+                    >
+                      <component :is="feature.icon" :size="18" />
+                      <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <Check
+                        v-if="feature.key === selectedSecurity && activeTool === 'security'"
+                        :size="14"
+                        class="shrink-0"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
+
+            <!-- 单位转换下拉选择 -->
+            <div>
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+                <button
+                  type="button"
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                  :class="
+                    activeTool === 'unit' && !placeholderMenuOpen
+                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                  "
+                  :style="{
+                    borderBottomLeftRadius: sidebarScrolled && unitMenuOpen ? '0' : undefined,
+                    borderBottomRightRadius: sidebarScrolled && unitMenuOpen ? '0' : undefined,
+                  }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="unitMenuOpen"
+                  @click="toggleUnitMenu"
+                >
+                  <Ruler :size="18" />
+                  <span class="flex-1 truncate">{{ t('nav.unit') }}</span>
+                  <ChevronDown
+                    :size="16"
+                    class="shrink-0 transition-transform duration-200"
+                    :class="{ 'rotate-180': unitMenuOpen }"
+                  />
+                </button>
+              </div>
+
+              <Transition
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
+              >
+                <div v-if="unitMenuOpen" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="unitMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    role="listbox"
+                    @keydown="moveListboxFocus"
+                  >
+                    <div
+                      v-if="activeTool === 'unit'"
+                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                      :style="{
+                        height: `${unitHighlightHeight}px`,
+                        transform: `translateY(${unitHighlightTop}px)`,
+                      }"
+                    ></div>
+                    <button
+                      v-for="feature in UNIT_FEATURES"
+                      :key="feature.key"
+                      type="button"
+                      role="option"
+                      :aria-selected="feature.key === selectedUnit && activeTool === 'unit'"
+                      :data-selected="
+                        feature.key === selectedUnit && activeTool === 'unit' ? 'true' : undefined
+                      "
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      :class="
+                        feature.key === selectedUnit && activeTool === 'unit'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                      "
+                      @click="selectUnit(feature.key)"
+                    >
+                      <component :is="feature.icon" :size="18" />
+                      <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <Check
+                        v-if="feature.key === selectedUnit && activeTool === 'unit'"
+                        :size="14"
+                        class="shrink-0"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
+
             <!-- 常用工具占位分组（音频处理之后） -->
             <SidebarPlaceholderGroup
               v-for="group in PLACEHOLDER_GROUPS_AFTER_AUDIO"
@@ -1951,6 +2249,12 @@ onBeforeUnmount(() => {
           <VideoExtractTool v-show="activeTool === 'extract'" :feature="selectedExtract" />
           <OfficeTool v-show="activeTool === 'office'" ref="officeRef" :feature="selectedOffice" />
           <DigitalTool v-show="activeTool === 'digital'" ref="digitalRef" :feature="selectedDigital" />
+          <SecurityTool
+            v-show="activeTool === 'security'"
+            ref="securityRef"
+            :feature="selectedSecurity"
+          />
+          <UnitsTool v-show="activeTool === 'unit'" :feature="selectedUnit" />
           <template
             v-if="
               activeTool !== 'stitch' &&
@@ -1963,7 +2267,9 @@ onBeforeUnmount(() => {
               activeTool !== 'convert' &&
               activeTool !== 'extract' &&
               activeTool !== 'office' &&
-              activeTool !== 'digital'
+              activeTool !== 'digital' &&
+              activeTool !== 'security' &&
+              activeTool !== 'unit'
             "
           >
           <!-- 上传区 -->

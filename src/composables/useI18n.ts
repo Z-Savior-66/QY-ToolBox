@@ -1,6 +1,8 @@
 import { ref } from 'vue'
 import { officeEn, officeZh } from './officeI18n'
 import { digitalEn, digitalZh } from './digitalI18n'
+import { securityEn, securityZh } from './securityI18n'
+import { unitEn, unitZh } from './unitI18n'
 
 export type Locale = 'zh' | 'en'
 
@@ -872,6 +874,8 @@ const zh = {
 
   ...officeZh,
   ...digitalZh,
+  ...securityZh,
+  ...unitZh,
 }
 
 export type MessageKey = keyof typeof zh
@@ -1744,6 +1748,8 @@ const en: Record<MessageKey, string> = {
 
   ...officeEn,
   ...digitalEn,
+  ...securityEn,
+  ...unitEn,
 }
 
 const messages: Record<Locale, Record<MessageKey, string>> = { zh, en }
