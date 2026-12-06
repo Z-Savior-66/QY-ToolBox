@@ -59,6 +59,37 @@ function photoIdFromPath(pathname: string): string {
   return match ? match[1] : ''
 }
 
+/** /f/<code> 是分享短码，需要先换成作品 ID */
+function shareCodeFromPath(pathname: string): string {
+  const match = pathname.match(/^\/f\/([^/]+)\/?$/)
+  return match ? match[1] : ''
+}
+
+/**
+ * 手机版短链域名能把 /f/<code> 换成 /short-video/<id>。
+ * www.kuaishou.com 的 /f/ 页面对服务端请求不稳定，因此优先走手机版域名。
+ */
+async function resolveShareCode(code: string): Promise<string> {
+  let response: Response
+  try {
+    response = await fetch(`https://v.m.chenzhongtech.com/f/${code}`, {
+      redirect: 'manual',
+      headers: pageHeaders(),
+      signal: AbortSignal.timeout(15000),
+    })
+  } catch {
+    return ''
+  }
+  response.body?.cancel().catch(() => {})
+  const location = response.headers.get('location')
+  if (!location) return ''
+  try {
+    return photoIdFromPath(new URL(location, 'https://www.kuaishou.com/').pathname)
+  } catch {
+    return ''
+  }
+}
+
 function pageHeaders(): Record<string, string> {
   return {
     'User-Agent': MOBILE_UA,
@@ -99,6 +130,13 @@ async function loadPage(target: URL): Promise<string> {
   const directId = photoIdFromPath(target.pathname)
   if (directId) {
     return fetchPage(`https://v.m.chenzhongtech.com/fw/photo/${directId}`)
+  }
+
+  // /f/<code> 分享短码：先用手机版域名换成作品 ID，再取作品页
+  const shareCode = shareCodeFromPath(target.pathname)
+  if (shareCode) {
+    const id = await resolveShareCode(shareCode)
+    if (id) return fetchPage(`https://v.m.chenzhongtech.com/fw/photo/${id}`)
   }
 
   let current = target

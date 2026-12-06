@@ -75,7 +75,7 @@ npm run extract:setup -- --force
 npm run extract
 ```
 
-适用于 `npm run preview`、本机单独打开的构建页面，或已经开着开发服务器的情况。保持该终端运行，再回到工具箱的「视频解析」页面。页面右上角显示「解析服务已连接」即表示就绪。
+适用于 `npm run preview`、本机单独打开的构建页面，或已经开着开发服务器的情况。保持该终端运行，再回到工具箱的「视频解析」页面。页面右上角显示「服务已连接」即表示就绪。
 
 ## 线上版：部署 Worker
 
@@ -202,7 +202,7 @@ QINGYAN_EXTRACT_ORIGINS=https://tools.example.com npm run extract
 
 ## 常见问题
 
-**页面显示「解析服务未连接」**
+**页面显示「服务未连接」**
 
 本机版确认 `npm run dev` 或 `npm run extract` 的终端仍在运行；线上版确认 Worker 已部署，且构建变量 `VITE_EXTRACT_SERVICE_URL` 指向正确的 Worker 地址。
 

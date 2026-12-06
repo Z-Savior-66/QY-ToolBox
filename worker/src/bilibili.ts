@@ -1,9 +1,9 @@
 /**
  * 哔哩哔哩公开视频解析
  *
- * 普通视频先取 view 接口的标题、封面与第一个分页的 cid，再取 html5 播放接口的
- * 合并流地址（匿名最高 720P）。番剧（/bangumi/play/ep 与 /ss）走 PGC 接口，
- * 匿名可获取免费集与 PV 的 720P 合并流。b23.tv 短链逐跳读取 Location 展开。
+ * B 站网页与 REST 接口对机房出口 IP 统一返回 412，因此改用 App 端 gRPC 接口
+ * （grpc.biliapi.net）。ViewUnite 取标题、封面、UP 主与完整分页表，
+ * PlayView 取合并流（匿名最高 360P）。番剧同样被地区限制拦截，只能给出明确提示。
  */
 
 import {
@@ -18,108 +18,183 @@ import {
 const HOSTS = ['bilibili.com', 'b23.tv']
 const REFERER = 'https://www.bilibili.com/'
 const MAX_REDIRECTS = 5
+const GRPC_HOST = 'https://grpc.biliapi.net/'
+const APP_UA =
+  'Mozilla/5.0 BiliDroid/8.0.0 (bbcallen@gmail.com) os/android model/NOH-AN01 ' +
+  'mobi_app/android build/8000200 channel/master innerVer/8000210 osVer/12 ' +
+  'network/2 grpc-java-cronet/1.36.1'
 
-interface BiliViewResponse {
-  code?: number
-  message?: string
-  data?: {
-    bvid?: string
-    aid?: number
-    title?: string
-    pic?: string
-    owner?: {
-      mid?: number
-      name?: string
-      face?: string
-    }
-    pages?: { cid?: number }[]
-  }
+/**
+ * x-bili-metadata-bin 是 App 请求的身份信息（protobuf 后 base64）。
+ * 缺失时服务端直接拒绝，因此必须固定携带。
+ */
+const GRPC_META = base64([
+  ...pbString(2, 'android'),
+  ...pbString(3, 'android'),
+  ...pbVarint(4, 8000200),
+  ...pbString(5, 'master'),
+  ...pbString(7, 'android'),
+])
+
+/** 播放清晰度上限：匿名请求只提供 360P，取 80（1080P）让服务端回落到可用的最高档 */
+const QN = 80
+
+interface GrpcNode {
+  f: number
+  v?: number
+  s?: string
+  sub?: GrpcNode[]
 }
 
-interface BiliPlayResponse {
-  code?: number
-  message?: string
-  data?: {
-    durl?: { url?: string }[]
-  }
-}
-
-interface BiliPgcEpisode {
-  ep_id?: number
-  id?: number
-  title?: string
-  long_title?: string
-  bvid?: string
-  cid?: number
-  cover?: string
-  link?: string
-  is_view_hide?: boolean
-  rights?: { area_limit?: number }
-}
-
-interface BiliPgcSeasonResponse {
-  code?: number
-  message?: string
-  result?: {
-    season_title?: string
-    title?: string
-    cover?: string
-    up_info?: { mid?: number; uname?: string; avatar?: string }
-    episodes?: BiliPgcEpisode[]
-    section?: { episodes?: BiliPgcEpisode[] }[]
-  }
-}
-
-interface BiliPgcPlayResponse {
-  code?: number
-  message?: string
-  result?: {
-    durl?: { url?: string }[]
-    quality?: number
-    is_preview?: number
-    timelength?: number
-  }
+interface VideoMeta {
+  aid: number
+  bvid: string
+  title: string
+  cover: string
+  author: { uid: string; name: string; avatar: string }
+  pages: { cid: number; part: string }[]
 }
 
 export function isBilibiliHost(hostname: string): boolean {
   return matchHost(hostname, HOSTS)
 }
 
-function biliFailure(code: number, message?: string): ExtractError {
-  if (code === -404) return new ExtractError('该视频不存在或已被删除')
-  if (code === -403) return new ExtractError('该视频暂无访问权限')
-  if (code === -412) return new ExtractError('请求被 B 站风控拦截，请稍后重试', 'RATE_LIMITED')
-  const detail = message ? `：${message}` : ''
-  return new ExtractError(`B 站接口返回错误（code ${code}${detail}）`)
+function varint(value: number): number[] {
+  const out: number[] = []
+  let rest = Math.max(0, Math.floor(value))
+  while (rest > 0x7f) {
+    out.push((rest & 0x7f) | 0x80)
+    rest = Math.floor(rest / 128)
+  }
+  out.push(rest)
+  return out
 }
 
-async function biliRequest(url: string): Promise<Response> {
+function pbVarint(field: number, value: number): number[] {
+  return [...varint((field << 3) | 0), ...varint(value)]
+}
+
+function pbString(field: number, value: string): number[] {
+  const bytes = [...new TextEncoder().encode(value)]
+  return [...varint((field << 3) | 2), ...varint(bytes.length), ...bytes]
+}
+
+/** gRPC 帧头为 1 字节压缩标志 + 4 字节大端长度 */
+function grpcFrame(message: number[]): Uint8Array {
+  const out = new Uint8Array(5 + message.length)
+  new DataView(out.buffer).setUint32(1, message.length)
+  out.set(message, 5)
+  return out
+}
+
+function base64(bytes: number[]): string {
+  let text = ''
+  for (const byte of bytes) text += String.fromCharCode(byte)
+  return btoa(text)
+}
+
+function readVarint(bytes: Uint8Array, start: number): [number, number] {
+  let value = 0
+  let scale = 0
+  let pos = start
+  while (pos < bytes.length) {
+    const byte = bytes[pos]
+    pos += 1
+    value += (byte & 0x7f) * Math.pow(2, scale)
+    scale += 7
+    if (!(byte & 0x80)) break
+  }
+  return [value, pos]
+}
+
+/**
+ * 判断 length-delimited 字段是否为字符串。
+ * protobuf 的标签与长度字节都小于 0x20，而 UTF-8 中文首字节不小于 0xE0，
+ * 因此含控制字符即可判定为嵌套消息。
+ */
+function asText(bytes: Uint8Array): string {
+  for (const byte of bytes) if (byte < 0x20) return ''
   try {
-    return await fetch(url, {
-      redirect: 'follow',
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    return text.length >= 2 ? text : ''
+  } catch {
+    return ''
+  }
+}
+
+function parseMessage(bytes: Uint8Array, depth = 0): GrpcNode[] {
+  const nodes: GrpcNode[] = []
+  let pos = 0
+  while (pos < bytes.length && depth < 14) {
+    let key: number
+    ;[key, pos] = readVarint(bytes, pos)
+    const field = key >> 3
+    const wire = key & 7
+    if (!field) break
+
+    if (wire === 0) {
+      let value: number
+      ;[value, pos] = readVarint(bytes, pos)
+      nodes.push({ f: field, v: value })
+    } else if (wire === 2) {
+      let length: number
+      ;[length, pos] = readVarint(bytes, pos)
+      if (pos + length > bytes.length) break
+      const slice = bytes.subarray(pos, pos + length)
+      pos += length
+      const text = asText(slice)
+      nodes.push(text ? { f: field, s: text } : { f: field, sub: parseMessage(slice, depth + 1) })
+    } else if (wire === 5) {
+      pos += 4
+    } else if (wire === 1) {
+      pos += 8
+    } else {
+      break
+    }
+  }
+  return nodes
+}
+
+const first = (nodes: GrpcNode[], field: number) => nodes.find((node) => node.f === field)
+const all = (nodes: GrpcNode[], field: number) => nodes.filter((node) => node.f === field)
+const num = (nodes: GrpcNode[], field: number) => first(nodes, field)?.v
+const str = (nodes: GrpcNode[], field: number) => first(nodes, field)?.s
+const message = (nodes: GrpcNode[], field: number) => first(nodes, field)?.sub ?? []
+
+function grpcFailure(status: string, detail?: string | null): ExtractError {
+  if (status === '2' && detail === '-404') return new ExtractError('该视频不存在或已被删除')
+  if (status === '2' && detail === '-403') return new ExtractError('该视频暂无访问权限')
+  if (status === '2' && detail === '-412') {
+    return new ExtractError('请求被 B 站风控拦截，请稍后重试', 'RATE_LIMITED')
+  }
+  return new ExtractError('B 站接口暂时不可用，请稍后重试')
+}
+
+async function grpcCall(method: string, message: number[]): Promise<GrpcNode[]> {
+  let response: Response
+  try {
+    response = await fetch(`${GRPC_HOST}${method}`, {
+      method: 'POST',
       headers: {
-        'User-Agent': DESKTOP_UA,
-        Referer: REFERER,
-        Accept: 'application/json, text/plain, */*',
+        'User-Agent': APP_UA,
+        'Content-Type': 'application/grpc',
+        TE: 'trailers',
+        'x-bili-metadata-bin': GRPC_META,
       },
-      signal: AbortSignal.timeout(15000),
+      body: grpcFrame(message),
+      signal: AbortSignal.timeout(20000),
     })
   } catch {
     throw new ExtractError('无法连接 B 站，请稍后重试')
   }
-}
 
-async function biliJson<T>(url: string): Promise<T> {
-  const response = await biliRequest(url)
-  if (!response.ok) {
-    response.body?.cancel().catch(() => {})
-    throw new ExtractError(`B 站接口返回 ${response.status}，请稍后重试`)
+  const body = new Uint8Array(await response.arrayBuffer())
+  const status = response.headers.get('grpc-status')
+  if (body.length < 6) {
+    throw grpcFailure(status ?? '', response.headers.get('grpc-message'))
   }
-  try {
-    return (await response.json()) as T
-  } catch {
-    throw new ExtractError('B 站返回了无效数据，请稍后重试')
-  }
+  const length = new DataView(body.buffer, body.byteOffset).getUint32(1)
+  return parseMessage(body.subarray(5, 5 + length))
 }
 
 function videoIdFromUrl(target: URL): { bvid: string; aid: string; page: number } {
@@ -131,7 +206,6 @@ function videoIdFromUrl(target: URL): { bvid: string; aid: string; page: number 
   return { bvid: '', aid: '', page }
 }
 
-/** 番剧页只给出 ep 或 ss，具体分集信息需再查 PGC 接口 */
 function bangumiIdFromUrl(target: URL): { epId: string; seasonId: string } {
   const ep = target.pathname.match(/\/bangumi\/play\/ep(\d+)/i)
   if (ep) return { epId: ep[1], seasonId: '' }
@@ -167,79 +241,70 @@ async function resolveShortLink(target: URL): Promise<URL> {
   throw new ExtractError('未能从链接中识别 B 站视频，请确认链接完整', 'INVALID_LINK')
 }
 
-function episodeId(episode: BiliPgcEpisode): string {
-  return String(episode.ep_id ?? episode.id ?? '')
-}
+async function fetchVideoMeta(bvid: string, aid: string): Promise<VideoMeta> {
+  const request = bvid ? pbString(2, bvid) : pbVarint(1, Number(aid))
+  const fields = await grpcCall('bilibili.app.viewunite.v1.View/View', request)
 
-/** 正片在 episodes，PV/花絮在 section，查找目标分集时需合并两者 */
-function findEpisode(season: BiliPgcSeasonResponse['result'], epId: string): BiliPgcEpisode | null {
-  if (!season) return null
-  const all = [
-    ...(season.episodes ?? []),
-    ...(season.section ?? []).flatMap((item) => item.episodes ?? []),
-  ]
-  if (epId) return all.find((episode) => episodeId(episode) === epId) ?? null
-  return (
-    all.find(
-      (episode) => !episode.is_view_hide && episode.rights?.area_limit !== 1,
-    ) ?? null
-  )
-}
+  // 顶层 2 为视频基础信息，4 为 UP 主信息，6.2 下为完整分页表
+  const base = message(fields, 2)
+  const owner = message(fields, 4)
+  const pages = all(message(message(fields, 6), 2), 5).map((node) => ({
+    cid: num(node.sub ?? [], 1) ?? 0,
+    part: str(node.sub ?? [], 2) ?? '',
+  }))
 
-async function parseBangumi(
-  epId: string,
-  seasonId: string,
-): Promise<ParsedMedia> {
-  const seasonQuery = epId
-    ? `ep_id=${encodeURIComponent(epId)}`
-    : `season_id=${encodeURIComponent(seasonId)}`
-  const season = await biliJson<BiliPgcSeasonResponse>(
-    `https://api.bilibili.com/pgc/view/web/season?${seasonQuery}`,
-  )
-  const seasonCode = Number(season.code ?? 0)
-  if (seasonCode !== 0) throw biliFailure(seasonCode, season.message)
-
-  const episode = findEpisode(season.result, epId)
-  if (!episode) throw new ExtractError('未在番剧信息中找到该分集，可能已下架')
-
-  const targetEpId = episodeId(episode)
-  if (!targetEpId) throw new ExtractError('未能获取该分集的标识')
-
-  const play = await biliJson<BiliPgcPlayResponse>(
-    'https://api.bilibili.com/pgc/player/web/playurl' +
-      `?ep_id=${encodeURIComponent(targetEpId)}` +
-      '&qn=80&fnver=0&fnval=0&fourk=1&platform=html5&high_quality=1',
-  )
-  const playCode = Number(play.code ?? 0)
-  if (playCode !== 0) throw biliFailure(playCode, play.message)
-
-  const videoUrl = normalizeUrl(play.result?.durl?.[0]?.url)
-  if (!videoUrl) {
-    throw new ExtractError('未能获取播放地址，该集可能需要大会员或不在当前地区开放')
+  const realAid = num(base, 1) ?? 0
+  if (!realAid || pages.length === 0) {
+    throw new ExtractError('未获取到该视频的信息，可能已被删除或限制访问')
   }
-
-  const titleParts = [
-    season.result?.season_title,
-    episode.title,
-    episode.long_title,
-  ]
-    .map((part) => String(part ?? '').trim())
-    .filter((part, index, list) => part && list.indexOf(part) === index)
 
   return {
-    canonicalUrl: `https://www.bilibili.com/bangumi/play/ep${targetEpId}`,
-    title: titleParts.join(' '),
-    video_url: videoUrl,
-    music_url: '',
-    cover_url: normalizeUrl(episode.cover ?? season.result?.cover),
-    images: [],
+    aid: realAid,
+    bvid: str(base, 5) || bvid,
+    title: String(str(base, 10) ?? '').trim(),
+    cover: normalizeUrl(str(base, 8)),
     author: {
-      uid: season.result?.up_info?.mid ? String(season.result.up_info.mid) : '',
-      name: String(season.result?.up_info?.uname || ''),
-      avatar: normalizeUrl(season.result?.up_info?.avatar),
+      uid: num(owner, 12) ? String(num(owner, 12)) : '',
+      name: String(str(owner, 3) ?? ''),
+      avatar: normalizeUrl(str(owner, 11)),
     },
-    referer: REFERER,
+    pages,
   }
+}
+
+/**
+ * PlayView 返回的流按清晰度分组，只有一档带分片地址。
+ * 分片地址位于 stream → 3（分段流）→ 1（分段信息）→ 4（url）。
+ */
+async function fetchVideoUrl(aid: number, cid: number): Promise<string> {
+  const request = [
+    ...pbVarint(1, aid),
+    ...pbVarint(2, cid),
+    ...pbVarint(3, QN),
+    ...pbVarint(4, 0),
+    ...pbVarint(5, 0),
+    ...pbVarint(6, 0),
+    ...pbVarint(7, 0),
+    ...pbVarint(8, 1),
+  ]
+  const fields = await grpcCall('bilibili.app.playurl.v1.PlayURL/PlayView', request)
+  const videoInfo = message(fields, 1)
+
+  for (const stream of all(videoInfo, 5)) {
+    for (const segment of all(message(stream.sub ?? [], 3), 1)) {
+      const url = normalizeUrl(str(segment.sub ?? [], 4))
+      if (url) return url.replace(/^http:/, 'https:')
+    }
+  }
+  throw new ExtractError('未能获取播放地址，该视频可能需要登录或大会员')
+}
+
+function parseBangumi(): never {
+  // 番剧接口按地区下发，机房出口 IP 不在开放地区，无法取得播放地址
+  throw new ExtractError(
+    '番剧受地区限制，当前解析服务无法获取播放地址，请使用普通视频链接',
+    'RESTRICTED',
+  )
 }
 
 export async function parseBilibili(input: string): Promise<ParsedMedia> {
@@ -250,60 +315,30 @@ export async function parseBilibili(input: string): Promise<ParsedMedia> {
 
   const resolved = await resolveShortLink(target)
   const bangumi = bangumiIdFromUrl(resolved)
-  if (bangumi.epId || bangumi.seasonId) {
-    return parseBangumi(bangumi.epId, bangumi.seasonId)
-  }
+  if (bangumi.epId || bangumi.seasonId) return parseBangumi()
 
   const { bvid, aid, page } = videoIdFromUrl(resolved)
-
-  const viewQuery = bvid
-    ? `bvid=${encodeURIComponent(bvid)}`
-    : `aid=${encodeURIComponent(aid)}`
-  const view = await biliJson<BiliViewResponse>(
-    `https://api.bilibili.com/x/web-interface/view?${viewQuery}`,
-  )
-  const viewCode = Number(view.code ?? 0)
-  if (viewCode !== 0) throw biliFailure(viewCode, view.message)
-
-  const info = view.data
-  const pages = info?.pages ?? []
-  if (!info || pages.length === 0) {
-    throw new ExtractError('该视频没有可用的分页数据')
-  }
-  const currentPage = pages[Math.min(page - 1, pages.length - 1)]
-  const cid = Number(currentPage?.cid ?? 0)
-  if (!cid) throw new ExtractError('未能获取该视频的分页信息')
-
-  const playQuery = bvid
-    ? `bvid=${encodeURIComponent(bvid)}`
-    : `avid=${encodeURIComponent(aid)}`
-  const play = await biliJson<BiliPlayResponse>(
-    'https://api.bilibili.com/x/player/playurl' +
-      `?otype=json&fnver=0&fnval=0&qn=80&${playQuery}&cid=${cid}&platform=html5`,
-  )
-  const playCode = Number(play.code ?? 0)
-  if (playCode !== 0) throw biliFailure(playCode, play.message)
-
-  const videoUrl = normalizeUrl(play.data?.durl?.[0]?.url)
-  if (!videoUrl) {
-    throw new ExtractError('未能获取播放地址，该视频可能需要登录或大会员')
+  if (!bvid && !aid) {
+    throw new ExtractError('未能从链接中识别 B 站视频，请确认链接完整', 'INVALID_LINK')
   }
 
-  const finalBvid = info.bvid || bvid
+  const meta = await fetchVideoMeta(bvid, aid)
+  const current = meta.pages[Math.min(page - 1, meta.pages.length - 1)]
+  if (!current?.cid) throw new ExtractError('未能获取该视频的分页信息')
+
+  const videoUrl = await fetchVideoUrl(meta.aid, current.cid)
+  const titleParts = [meta.title, current.part]
+    .map((part) => part.trim())
+    .filter((part, index, list) => part && list.indexOf(part) === index)
+
   return {
-    canonicalUrl: finalBvid
-      ? `https://www.bilibili.com/video/${finalBvid}`
-      : resolved.toString(),
-    title: String(info.title || '').trim(),
+    canonicalUrl: `https://www.bilibili.com/video/${meta.bvid}`,
+    title: titleParts.join(' '),
     video_url: videoUrl,
     music_url: '',
-    cover_url: normalizeUrl(info.pic),
+    cover_url: meta.cover,
     images: [],
-    author: {
-      uid: info.owner?.mid ? String(info.owner.mid) : '',
-      name: String(info.owner?.name || ''),
-      avatar: normalizeUrl(info.owner?.face),
-    },
+    author: meta.author,
     referer: REFERER,
   }
 }
