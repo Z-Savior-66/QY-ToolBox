@@ -343,7 +343,8 @@ const zh = {
   'extract.serviceOffline': '服务未连接',
   'extract.subtitle': '粘贴分享链接，解析视频、封面与图集。',
   'extract.localOnly': '仅本机',
-  'extract.remoteNotice': '部分平台受风控限制，无法解析是正常的',
+  'extract.remoteNotice':
+    '部分平台受风控限制，无法解析是正常的；服务连接不上是网络问题，自行解决',
   'extract.inputLabel': '分享链接或分享文案',
   'extract.placeholder.douyin': '粘贴抖音分享链接，例如：https://v.douyin.com/…',
   'extract.placeholder.kuaishou': '粘贴快手分享链接，例如：https://v.kuaishou.com/…',
@@ -1217,7 +1218,8 @@ const en: Record<MessageKey, string> = {
   'extract.serviceOffline': 'Parser not connected',
   'extract.subtitle': 'Paste a share link to extract videos, covers and image sets.',
   'extract.localOnly': 'Local only',
-  'extract.remoteNotice': 'Some platforms are subject to risk controls; failing to parse is normal',
+  'extract.remoteNotice':
+    'Some platforms are subject to risk controls, so failing to parse is normal; if the service is unreachable, it is a network issue you need to resolve yourself',
   'extract.inputLabel': 'Share link or share text',
   'extract.placeholder.douyin': 'Paste a Douyin share link, e.g. https://v.douyin.com/…',
   'extract.placeholder.kuaishou': 'Paste a Kuaishou share link, e.g. https://v.kuaishou.com/…',
