@@ -343,8 +343,7 @@ const zh = {
   'extract.serviceOffline': '解析服务未连接',
   'extract.subtitle': '粘贴分享链接，解析视频、封面与图集。',
   'extract.localOnly': '仅本机',
-  'extract.remoteNotice':
-    '线上版通过 Cloudflare Worker 解析公开内容；部分平台受风控限制，需要登录的内容请在本机运行工具箱使用。',
+  'extract.remoteNotice': '部分平台受风控限制，无法解析是正常的',
   'extract.inputLabel': '分享链接或分享文案',
   'extract.placeholder.douyin': '粘贴抖音分享链接，例如：https://v.douyin.com/…',
   'extract.placeholder.kuaishou': '粘贴快手分享链接，例如：https://v.kuaishou.com/…',
@@ -1218,8 +1217,7 @@ const en: Record<MessageKey, string> = {
   'extract.serviceOffline': 'Parser not connected',
   'extract.subtitle': 'Paste a share link to extract videos, covers and image sets.',
   'extract.localOnly': 'Local only',
-  'extract.remoteNotice':
-    'The online version parses public content via a Cloudflare Worker. Some platforms are subject to risk controls; run the toolbox locally for login-only content.',
+  'extract.remoteNotice': 'Some platforms are subject to risk controls; failing to parse is normal',
   'extract.inputLabel': 'Share link or share text',
   'extract.placeholder.douyin': 'Paste a Douyin share link, e.g. https://v.douyin.com/…',
   'extract.placeholder.kuaishou': 'Paste a Kuaishou share link, e.g. https://v.kuaishou.com/…',
