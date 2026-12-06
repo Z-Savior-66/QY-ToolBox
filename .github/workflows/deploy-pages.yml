@@ -18,9 +18,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # 仓库为 SHA-256 对象格式，checkout 初始化仓库时必须使用相同格式
+      - name: Configure Git object format
+        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
         with:
-          # 仓库为 SHA-256 对象格式，直接按 SHA 拉取会失败，改为获取全部引用
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
