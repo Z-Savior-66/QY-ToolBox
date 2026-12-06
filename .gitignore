@@ -55,5 +55,5 @@ public/tesseract/
 extract-config.json
 tools/parse-video/
 
-# Vercel 本地链接信息
-.vercel
+# 本地环境变量
+.env

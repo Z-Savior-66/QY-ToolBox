@@ -140,8 +140,6 @@ npm run extract
 清砚工具箱
 ├── .github/
 │   └── workflows/deploy-pages.yml   # GitHub Pages 自动部署
-├── api/
-│   └── feedback.js          # Vercel 函数：转发站点建议
 ├── docs/                    # 功能实现与部署说明
 ├── public/                  # 图标、AI 模型、OCR 语言包、ORT 运行时
 ├── scripts/
@@ -173,8 +171,7 @@ npm run extract
 │   ├── workers/             # Web Worker（AI 修复、qpdf）
 │   ├── App.vue              # 侧边栏、工具面板与全局布局
 │   └── main.ts
-├── vite.config.ts
-└── vercel.json
+└── vite.config.ts
 ```
 
 ## 🧩 核心设计
@@ -215,7 +212,6 @@ npm run build
 - 项目站点位于 `/<仓库名>/` 下，工作流通过 `PAGES_BASE` 传入仓库名；本地验证可执行 `PAGES_BASE=QY-ToolBox npm run build`，再运行 `PAGES_BASE=QY-ToolBox npm run preview`
 - GitHub Pages 为纯静态托管，站点建议会跳转到 GitHub Issue 提交页（需要 GitHub 账号）
 - `public/ort`、`public/tesseract` 由构建前脚本生成，不纳入 Git；OCR 语言包在构建时下载并随站点发布，AI 模型不随仓库发布，运行时回退到公共镜像
-- 仍可部署到 Vercel：保留 `api/feedback.js`，并配置 `FEEDBACK_EMAIL` 环境变量
 
 ## 📄 开源协议
 

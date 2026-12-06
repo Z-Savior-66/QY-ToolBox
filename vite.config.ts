@@ -4,26 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
 
-/** 本地开发与预览没有 Vercel Functions，反馈请求转发到线上接口 */
-const FEEDBACK_PROXY = {
-  '/api/feedback': {
-    target: 'https://qy-toolbox.vercel.app',
-    changeOrigin: true,
-  },
-}
-
 // GitHub Pages 项目站点位于 /<仓库名>/，构建时通过 PAGES_BASE 传入仓库名
 const baseName = (process.env.PAGES_BASE || '').trim().replace(/^\/+|\/+$/g, '')
 const base = baseName ? `/${baseName}/` : '/'
 
 export default defineConfig({
   base,
-  server: {
-    proxy: FEEDBACK_PROXY,
-  },
-  preview: {
-    proxy: FEEDBACK_PROXY,
-  },
   plugins: [
     vue(),
     tailwindcss(),

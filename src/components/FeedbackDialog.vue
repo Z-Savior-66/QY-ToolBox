@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CheckCircle2, Lightbulb, LoaderCircle, Send } from 'lucide-vue-next'
+import { CheckCircle2, Lightbulb, Send } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
 
 const props = defineProps<{
@@ -13,15 +13,10 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 
-// GitHub Pages 是纯静态托管，没有 /api/feedback，改为跳转 GitHub Issue 提交
-const isGitHubPages = import.meta.env.BASE_URL !== '/'
+// 站点为纯静态托管，建议统一跳转 GitHub Issue 提交
 const GITHUB_ISSUE_URL = 'https://github.com/Z-Savior-66/QY-ToolBox/issues/new'
 
 const message = ref('')
-const contact = ref('')
-/** 隐藏的蜜罐字段，正常用户不会填写 */
-const website = ref('')
-const submitting = ref(false)
 const sent = ref(false)
 const error = ref('')
 const issueUrl = ref('')
@@ -42,7 +37,6 @@ function setBodyLock(locked: boolean) {
 }
 
 function close() {
-  if (submitting.value) return
   emit('close')
 }
 
@@ -70,7 +64,7 @@ onBeforeUnmount(() => {
   setBodyLock(false)
 })
 
-/** 静态托管下把建议预填到 GitHub Issue，避免公开联系邮箱 */
+/** 把建议预填到 GitHub Issue，避免公开联系邮箱 */
 function openGitHubIssue(text: string) {
   // 中文经 URL 编码后体积约为三倍，限制正文长度避免超过 GitHub 的查询串上限
   const maxBody = 600
@@ -84,12 +78,9 @@ function openGitHubIssue(text: string) {
   window.open(url, '_blank', 'noopener,noreferrer')
   sent.value = true
   message.value = ''
-  contact.value = ''
-  website.value = ''
 }
 
-async function submit() {
-  if (submitting.value) return
+function submit() {
   const text = message.value.trim()
   if (!text) {
     error.value = t('feedback.empty')
@@ -99,40 +90,8 @@ async function submit() {
     error.value = t('feedback.tooLong')
     return
   }
-  const reply = contact.value.trim()
-  if (reply && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reply)) {
-    error.value = t('feedback.invalidEmail')
-    return
-  }
-
-  if (isGitHubPages) {
-    openGitHubIssue(text)
-    return
-  }
-
-  submitting.value = true
   error.value = ''
-  try {
-    const response = await fetch('/api/feedback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: text,
-        contact: reply,
-        locale: locale.value,
-        website: website.value,
-      }),
-    })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    sent.value = true
-    message.value = ''
-    contact.value = ''
-    website.value = ''
-  } catch {
-    error.value = t('feedback.error')
-  } finally {
-    submitting.value = false
-  }
+  openGitHubIssue(text)
 }
 </script>
 
@@ -171,7 +130,7 @@ async function submit() {
                 {{ t('feedback.title') }}
               </h2>
               <p class="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                {{ isGitHubPages ? t('feedback.githubDescription') : t('feedback.description') }}
+                {{ t('feedback.githubDescription') }}
               </p>
             </div>
           </div>
@@ -182,10 +141,10 @@ async function submit() {
           >
             <CheckCircle2 :size="36" class="text-emerald-500 dark:text-emerald-400" />
             <p class="mt-3 text-sm font-medium text-gray-800 dark:text-gray-200">
-              {{ isGitHubPages ? t('feedback.githubSuccess') : t('feedback.success') }}
+              {{ t('feedback.githubSuccess') }}
             </p>
             <a
-              v-if="isGitHubPages && issueUrl"
+              v-if="issueUrl"
               :href="issueUrl"
               target="_blank"
               rel="noopener noreferrer"
@@ -217,42 +176,12 @@ async function submit() {
                 rows="5"
                 maxlength="1000"
                 :placeholder="t('feedback.messagePlaceholder')"
-                :disabled="submitting"
                 class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
               ></textarea>
               <div class="mt-1 text-right text-xs text-gray-500 dark:text-gray-400">
                 {{ message.length }}/1000
               </div>
             </div>
-
-            <div v-if="!isGitHubPages">
-              <label
-                for="feedback-contact"
-                class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
-              >
-                {{ t('feedback.contactLabel') }}
-              </label>
-              <input
-                id="feedback-contact"
-                v-model="contact"
-                type="email"
-                inputmode="email"
-                maxlength="200"
-                autocomplete="email"
-                :placeholder="t('feedback.contactPlaceholder')"
-                :disabled="submitting"
-                class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
-              />
-            </div>
-
-            <input
-              v-model="website"
-              type="text"
-              tabindex="-1"
-              autocomplete="off"
-              aria-hidden="true"
-              class="hidden"
-            />
 
             <p
               v-if="error"
@@ -266,19 +195,17 @@ async function submit() {
               <button
                 type="button"
                 class="rounded-md px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-                :disabled="submitting"
                 @click="close"
               >
                 {{ t('feedback.cancel') }}
               </button>
               <button
                 type="submit"
-                :disabled="submitting || !message.trim()"
+                :disabled="!message.trim()"
                 class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
               >
-                <LoaderCircle v-if="submitting" :size="14" class="animate-spin" />
-                <Send v-else :size="14" />
-                {{ submitting ? t('feedback.sending') : isGitHubPages ? t('feedback.githubSubmit') : t('feedback.submit') }}
+                <Send :size="14" />
+                {{ t('feedback.githubSubmit') }}
               </button>
             </div>
           </form>
