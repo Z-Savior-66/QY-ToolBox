@@ -1,10 +1,32 @@
 import { saveAs } from 'file-saver'
 import JSZip from 'jszip'
 import type { ExtractPlatform } from './extractFeatures'
-import { EXTRACT_PLATFORM_HOSTS } from './extractFeatures'
+import {
+  EXTRACT_PLATFORM_HOSTS,
+  isLocalExtractPage,
+  REMOTE_EXTRACT_SERVICE_URL,
+} from './extractFeatures'
 
 export const DEFAULT_EXTRACT_SERVICE_URL = 'http://127.0.0.1:3219'
 const SERVICE_URL_KEY = 'qingyan-toolbox:extract-service-url'
+
+function defaultServiceUrl(): string {
+  return REMOTE_EXTRACT_SERVICE_URL || DEFAULT_EXTRACT_SERVICE_URL
+}
+
+function isLoopbackService(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '[::1]'
+    )
+  } catch {
+    return false
+  }
+}
 
 export interface MediaAsset {
   directUrl: string
@@ -77,25 +99,29 @@ export class ExtractServiceError extends Error {
 }
 
 export function normalizeServiceUrl(input: string): string {
-  const value = input.trim() || DEFAULT_EXTRACT_SERVICE_URL
+  const value = input.trim() || defaultServiceUrl()
   const withScheme = /^https?:\/\//i.test(value) ? value : `http://${value}`
   try {
     const parsed = new URL(withScheme)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return DEFAULT_EXTRACT_SERVICE_URL
+      return defaultServiceUrl()
     }
     return parsed.toString().replace(/\/+$/, '')
   } catch {
-    return DEFAULT_EXTRACT_SERVICE_URL
+    return defaultServiceUrl()
   }
 }
 
 export function getServiceUrl(): string {
   try {
     const saved = localStorage.getItem(SERVICE_URL_KEY)
-    return normalizeServiceUrl(saved || DEFAULT_EXTRACT_SERVICE_URL)
+    if (!saved) return defaultServiceUrl()
+    const normalized = normalizeServiceUrl(saved)
+    // 线上页面忽略遗留的本机地址，避免旧的调试配置把请求发到用户自己的 127.0.0.1
+    if (!isLocalExtractPage() && isLoopbackService(normalized)) return defaultServiceUrl()
+    return normalized
   } catch {
-    return DEFAULT_EXTRACT_SERVICE_URL
+    return defaultServiceUrl()
   }
 }
 
@@ -113,7 +139,7 @@ export async function checkService(url: string): Promise<ExtractServiceStatus | 
   try {
     const response = await fetch(`${url}/health`, {
       cache: 'no-store',
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) return null
     const data = (await response.json()) as ExtractServiceStatus
@@ -150,7 +176,7 @@ export async function saveCookies(
       signal: AbortSignal.timeout(30000),
     })
   } catch {
-    throw new ExtractServiceError('无法连接本地解析服务，请确认服务仍在运行', 'ENGINE_OFFLINE')
+    throw new ExtractServiceError('无法连接解析服务，请稍后重试', 'ENGINE_OFFLINE')
   }
   const data = (await response.json().catch(() => ({}))) as {
     ok?: boolean
@@ -184,10 +210,7 @@ export async function parseVideo(
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new ExtractServiceError('已取消解析', 'CANCELED')
     }
-    throw new ExtractServiceError(
-      '无法连接本地解析服务，请先运行 npm run extract',
-      'ENGINE_OFFLINE',
-    )
+    throw new ExtractServiceError('无法连接解析服务，请稍后重试', 'ENGINE_OFFLINE')
   }
   const data = (await response.json().catch(() => ({}))) as {
     ok?: boolean
@@ -333,7 +356,7 @@ export async function downloadAsset(
     response = await fetch(asset.downloadUrl, { signal, cache: 'no-store' })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') return 'canceled'
-    throw new ExtractServiceError('下载失败，请确认本地解析服务仍在运行', 'DOWNLOAD_FAILED')
+    throw new ExtractServiceError('下载失败，请确认解析服务可用后重试', 'DOWNLOAD_FAILED')
   }
   if (!response.ok) {
     const data = (await response.json().catch(() => ({}))) as { error?: { message?: string } }

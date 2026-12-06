@@ -10,8 +10,8 @@ const STORAGE_KEY = 'qingyan-toolbox:locale'
 
 /** 中文文案（键即类型来源） */
 const zh = {
-  subtitle: '本地离线 · 隐私安全 — 所有媒体均在本地处理，不上传服务器',
-  footer: '清砚工具箱 · 本地处理 · 不上传 · 无水印',
+  subtitle: '本地优先 · 隐私安全 — 绝大多数媒体在本地处理，视频解析需访问平台',
+  footer: '清砚工具箱 · 本地优先 · 无水印',
 
   'feedback.button': '建议',
   'feedback.title': '提交建议',
@@ -338,10 +338,13 @@ const zh = {
   'extract.badgeXiaohongshu': '小红书',
   'extract.badgeWeibo': '微博',
   'extract.badgeGeneric': '通用',
-  'extract.serviceChecking': '正在检测服务',
-  'extract.serviceOnline': '服务器已连接',
-  'extract.serviceOffline': '服务器未连接',
+  'extract.serviceChecking': '正在检测解析服务',
+  'extract.serviceOnline': '解析服务已连接',
+  'extract.serviceOffline': '解析服务未连接',
   'extract.subtitle': '粘贴分享链接，解析视频、封面与图集。',
+  'extract.localOnly': '仅本机',
+  'extract.remoteNotice':
+    '线上版通过 Cloudflare Worker 解析公开内容；部分平台受风控限制，需要登录的内容请在本机运行工具箱使用。',
   'extract.inputLabel': '分享链接或分享文案',
   'extract.placeholder.douyin': '粘贴抖音分享链接，例如：https://v.douyin.com/…',
   'extract.placeholder.kuaishou': '粘贴快手分享链接，例如：https://v.kuaishou.com/…',
@@ -357,9 +360,10 @@ const zh = {
   'extract.cancel': '取消',
   'extract.keyboardHint': 'Ctrl + Enter 快速解析',
   'extract.detected': '已识别：{platform}',
-  'extract.detectedOther': '平台将由本地服务自动识别',
-  'extract.serviceHint': '请确认本地服务已启动后重试',
-  'extract.error.offline': '服务器未连接',
+  'extract.detectedOther': '平台将自动识别',
+  'extract.serviceHint': '请确认解析服务可用后重试',
+  'extract.error.localOnly': '该平台线上暂未开放，请在本机运行工具箱使用',
+  'extract.error.offline': '解析服务未连接',
   'extract.error.rateLimited': '请求过于频繁，请稍后重试',
   'extract.error.unsupported': '暂不支持该链接',
   'extract.error.parseFailed': '解析失败',
@@ -878,8 +882,9 @@ const zh = {
 export type MessageKey = keyof typeof zh
 
 const en: Record<MessageKey, string> = {
-  subtitle: 'Local & offline · Privacy-safe — all media is processed on your device',
-  footer: 'Qingyan Toolbox · Local processing · No upload · No watermark',
+  subtitle:
+    'Local-first · Privacy-safe — most media stays on your device; video parsing contacts the platform',
+  footer: 'Qingyan Toolbox · Local-first · No watermark',
 
   'feedback.button': 'Feedback',
   'feedback.title': 'Send feedback',
@@ -1208,10 +1213,13 @@ const en: Record<MessageKey, string> = {
   'extract.badgeXiaohongshu': 'Xiaohongshu',
   'extract.badgeWeibo': 'Weibo',
   'extract.badgeGeneric': 'Generic',
-  'extract.serviceChecking': 'Checking service',
-  'extract.serviceOnline': 'Server connected',
-  'extract.serviceOffline': 'Server not connected',
+  'extract.serviceChecking': 'Checking parser',
+  'extract.serviceOnline': 'Parser connected',
+  'extract.serviceOffline': 'Parser not connected',
   'extract.subtitle': 'Paste a share link to extract videos, covers and image sets.',
+  'extract.localOnly': 'Local only',
+  'extract.remoteNotice':
+    'The online version parses public content via a Cloudflare Worker. Some platforms are subject to risk controls; run the toolbox locally for login-only content.',
   'extract.inputLabel': 'Share link or share text',
   'extract.placeholder.douyin': 'Paste a Douyin share link, e.g. https://v.douyin.com/…',
   'extract.placeholder.kuaishou': 'Paste a Kuaishou share link, e.g. https://v.kuaishou.com/…',
@@ -1227,9 +1235,10 @@ const en: Record<MessageKey, string> = {
   'extract.cancel': 'Cancel',
   'extract.keyboardHint': 'Ctrl + Enter to extract',
   'extract.detected': 'Detected: {platform}',
-  'extract.detectedOther': 'The local service will detect the platform',
-  'extract.serviceHint': 'Make sure the local service is running and try again',
-  'extract.error.offline': 'Server not connected',
+  'extract.detectedOther': 'The platform will be detected automatically',
+  'extract.serviceHint': 'Make sure the parser service is available and try again',
+  'extract.error.localOnly': 'This platform is not available online yet. Run the toolbox locally.',
+  'extract.error.offline': 'Parser not connected',
   'extract.error.rateLimited': 'Too many requests. Please try again later.',
   'extract.error.unsupported': 'This link is not supported yet',
   'extract.error.parseFailed': 'Extraction failed',

@@ -1,0 +1,4 @@
+# 复制为 worker/.dev.vars 后使用；该文件已被 git 忽略
+# 生成随机值：node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+MEDIA_SIGNING_KEY=replace-with-a-long-random-secret
+ALLOWED_ORIGINS=https://z-savior-66.github.io,http://localhost:5173

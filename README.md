@@ -2,7 +2,7 @@
 
 一款 **本地优先、隐私安全** 的在线工具箱，覆盖图片、音视频、文档、办公、数字计算、加密编码与单位换算。
 
-绝大多数功能**在浏览器本地完成，不上传服务器**，无水印、无次数限制。仅两个例外：站点建议会跳转到 GitHub Issue 提交页；「视频解析」需要在本机运行轻量解析服务，用于访问平台公开页面。
+绝大多数功能**在浏览器本地完成，不上传服务器**，无水印、无次数限制。仅两个例外：站点建议会跳转到 GitHub Issue 提交页；「视频解析」需要本机解析服务或 Cloudflare Worker 访问平台公开页面。
 
 线上地址：<https://z-savior-66.github.io/QY-ToolBox/>
 
@@ -64,7 +64,7 @@ MD5、SHA-1、SHA-256、SHA-512、MD2 摘要，Base64 编解码，URL 编解码�
 
 抖音、快手、B 站、小红书、微博、通用链接，可下载视频、音频、封面与图集
 
-需要在本机运行解析服务，公网部署版本显示「敬请期待」并禁用。
+本机版支持全部平台，需要运行轻量解析服务；线上版通过 Cloudflare Worker 解析各平台公开内容，通用链接仅支持直链媒体。未配置 Worker 地址时，线上视频解析显示「敬请期待」并禁用。
 
 ## 🛠️ 技术栈
 
@@ -79,7 +79,7 @@ MD5、SHA-1、SHA-256、SHA-512、MD2 摘要，Base64 编解码，URL 编解码�
 - **加密编码**：Web Crypto API（SHA-1 / SHA-256 / SHA-512、AES-GCM、PBKDF2），MD5 / MD2 纯 JS 实现
 - **AI 修复**：ONNX Runtime Web + GFPGAN v1.4 + YuNet
 - **格式兼容**：heic2any（HEIC 解码）、utif（TIFF 编码）
-- **视频解析**：Node 本地服务 + wujunwei928/parse-video（Go，MIT）
+- **视频解析**：Node 本地服务 + wujunwei928/parse-video（Go，MIT）；线上版使用 Cloudflare Workers 解析各平台公开内容
 - **PWA**：vite-plugin-pwa
 - **工程体验**：ESLint、Prettier、vue-tsc
 
@@ -122,7 +122,9 @@ npm run lint         # ESLint
 npm run format       # Prettier 格式化
 ```
 
-### 视频解析（需要本地解析服务）
+### 视频解析
+
+本机版支持全部平台：
 
 ```bash
 # 仅首次：安装解析引擎（会复用或下载 Go 工具链并构建）
@@ -132,7 +134,16 @@ npm run extract:setup
 npm run extract
 ```
 
-`npm run dev` 会自动启动解析服务，无需另外执行 `npm run extract`。公网部署版本不提供解析服务，侧边栏的「视频解析」会显示「敬请期待」并禁用；需要在本机运行工具箱使用。解析引擎基于固定提交的开源项目构建，链接与 Cookie 只在本机与平台之间传递。
+`npm run dev` 会自动启动解析服务，无需另外执行 `npm run extract`。解析引擎基于固定提交的开源项目构建，链接与 Cookie 只在本机与平台之间传递。
+
+线上版通过 Cloudflare Worker 解析各平台公开内容：
+
+```bash
+npm run extract:worker:dev      # 本地调试 Worker
+npm run extract:worker:deploy   # 部署到 Cloudflare Workers
+```
+
+部署前需配置 `MEDIA_SIGNING_KEY`，部署后把 Worker 地址写入 `VITE_EXTRACT_SERVICE_URL`。GitHub Pages 工作流会读取仓库变量 `VITE_EXTRACT_SERVICE_URL`；未配置时线上视频解析保持「敬请期待」。详见 [视频解析](docs/video-extract.md)。
 
 ## 📁 项目结构
 
@@ -149,6 +160,7 @@ npm run extract
 │   ├── extract/             # 解析引擎补丁与平台适配
 │   ├── fetch-models.mjs     # 下载 AI / OCR 资源
 │   └── copy-ort.mjs / copy-tesseract.mjs   # 构建前拷贝运行时
+├── worker/                  # Cloudflare Workers 线上视频解析服务
 ├── src/
 │   ├── components/
 │   │   ├── digital/         # 数字工具
@@ -198,7 +210,7 @@ npm run extract
 - [文档处理](docs/document-processing.md)：PDF / Excel 功能的实现与限制
 - [文档转换](docs/doc-convert.md)：各格式转换的实现方式
 - [视频处理](docs/video-processing.md)：编码管线与格式支持
-- [视频解析](docs/video-extract.md)：安装、隐私说明、Cookie 与本地服务配置
+- [视频解析](docs/video-extract.md)：本机服务、Cloudflare Worker、隐私说明与 Cookie 配置
 
 ## ☁️ 部署
 
@@ -210,6 +222,7 @@ npm run build
 
 - 推送到 `main` 后由 `.github/workflows/deploy-pages.yml` 自动构建并发布，站点位于 `https://z-savior-66.github.io/QY-ToolBox/`
 - 项目站点位于 `/<仓库名>/` 下，工作流通过 `PAGES_BASE` 传入仓库名；本地验证可执行 `PAGES_BASE=QY-ToolBox npm run build`，再运行 `PAGES_BASE=QY-ToolBox npm run preview`
+- 线上视频解析需要先在 Cloudflare Workers 部署 `worker/`，并把 Worker 地址写入仓库变量 `VITE_EXTRACT_SERVICE_URL`；未配置时该分组保持「敬请期待」
 - GitHub Pages 为纯静态托管，站点建议会跳转到 GitHub Issue 提交页（需要 GitHub 账号）
 - `public/ort`、`public/tesseract` 由构建前脚本生成，不纳入 Git；OCR 语言包在构建时下载并随站点发布，AI 模型不随仓库发布，运行时回退到公共镜像
 
@@ -217,4 +230,4 @@ npm run build
 
 本项目基于 [MIT License](LICENSE) 开源，免费学习、商用、二次修改均可，使用时请保留版权声明。
 
-项目内集成的第三方组件遵循各自协议：AI 修复模型 GFPGAN 采用 Apache-2.0，YuNet 与 ONNX Runtime 采用 MIT；视频解析所用的 wujunwei928/parse-video 采用 MIT。
+项目内集成的第三方组件遵循各自协议：AI 修复模型 GFPGAN 采用 Apache-2.0，YuNet 与 ONNX Runtime 采用 MIT；视频解析所用的 wujunwei928/parse-video 采用 MIT；线上解析思路参考 pwh-pwh/douyinVd（MIT）。

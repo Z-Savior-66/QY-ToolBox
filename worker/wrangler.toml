@@ -1,0 +1,8 @@
+name = "qingyan-video-extract"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# 除下面来源外，代码还默认允许 GitHub Pages 与 localhost 调试来源
+ALLOWED_ORIGINS = "https://z-savior-66.github.io"

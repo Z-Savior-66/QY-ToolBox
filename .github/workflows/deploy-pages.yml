@@ -37,6 +37,8 @@ jobs:
         env:
           # 项目站点部署在 /<仓库名>/ 下
           PAGES_BASE: ${{ github.event.repository.name }}
+          # 线上视频解析 Worker 地址；未配置仓库变量时线上版保持「敬请期待」
+          VITE_EXTRACT_SERVICE_URL: ${{ vars.VITE_EXTRACT_SERVICE_URL }}
       - run: touch dist/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

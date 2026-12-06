@@ -19,7 +19,11 @@ import {
   X,
 } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
-import { featureByKey } from '@/utils/extractFeatures'
+import {
+  featureByKey,
+  isExtractFeatureAvailable,
+  isLocalExtractPage,
+} from '@/utils/extractFeatures'
 import {
   checkService,
   copyText,
@@ -47,6 +51,8 @@ type ResultItem = ExtractResult & { id: string }
 type DownloadKind = 'video' | 'music' | 'cover' | 'image' | 'live' | 'zip'
 
 const activeFeature = computed(() => featureByKey(props.feature))
+const featureAvailable = computed(() => isExtractFeatureAvailable(props.feature))
+const remoteOnly = !isLocalExtractPage()
 /** 每个提取项独立保存输入与解析结果，切换平台时不串数据 */
 const inputsByFeature = reactive<Record<string, string>>({})
 const resultsByFeature = reactive<Record<string, ResultItem[]>>({})
@@ -104,7 +110,9 @@ const detectedText = computed(() => {
   return t('extract.detected', { platform: t(featureByKey(detected.value).labelKey) })
 })
 const placeholder = computed(() => t(`extract.placeholder.${activeFeature.value.key}`))
-const canParse = computed(() => input.value.trim().length > 0 && !parsing.value)
+const canParse = computed(
+  () => featureAvailable.value && input.value.trim().length > 0 && !parsing.value,
+)
 const busy = computed(
   () => download.phase === 'downloading' || download.phase === 'zipping',
 )
@@ -183,6 +191,10 @@ async function pasteFromClipboard() {
 
 async function submit() {
   if (parsing.value) return
+  if (!featureAvailable.value) {
+    showError(t('extract.error.localOnly'))
+    return
+  }
   const text = input.value.trim()
   if (!text || !extractFirstUrl(text)) {
     showError(t('extract.error.noUrl'))
@@ -484,6 +496,13 @@ onBeforeUnmount(() => {
         </span>
       </div>
 
+      <p
+        v-if="remoteOnly"
+        class="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300"
+      >
+        {{ t('extract.remoteNotice') }}
+      </p>
+
       <div class="mt-4">
         <label
           for="extract-input"
@@ -498,7 +517,7 @@ onBeforeUnmount(() => {
             v-model="input"
             rows="3"
             :placeholder="placeholder"
-            :disabled="parsing"
+            :disabled="parsing || !featureAvailable"
             class="scrollbar-none block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2.5 pr-20 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
             @keydown.enter.ctrl.prevent="submit"
             @keydown.enter.meta.prevent="submit"

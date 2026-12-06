@@ -14,6 +14,8 @@
     "fetch-models": "node scripts/fetch-models.mjs",
     "extract:setup": "node scripts/extract-setup.mjs",
     "extract": "node scripts/extract-service.mjs",
+    "extract:worker:dev": "wrangler dev --config worker/wrangler.toml",
+    "extract:worker:deploy": "wrangler deploy --config worker/wrangler.toml",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts",
     "lint:fix": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix",
@@ -84,7 +86,8 @@
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
     "vite-plugin-pwa": "^0.21.1",
-    "vue-tsc": "^2.2.0"
+    "vue-tsc": "^2.2.0",
+    "wrangler": "^4.171.0"
   },
   "allowScripts": {
     "esbuild@0.25.12": true

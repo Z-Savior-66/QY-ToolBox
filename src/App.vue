@@ -77,7 +77,12 @@ import ImagePreview from '@/components/ImagePreview.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import { AUDIO_FEATURES } from '@/utils/audioFeatures'
 import { VIDEO_FEATURES } from '@/utils/videoFeatures'
-import { EXTRACT_FEATURES, isLocalExtractPage } from '@/utils/extractFeatures'
+import {
+  EXTRACT_FEATURES,
+  hasRemoteExtractService,
+  isExtractFeatureAvailable,
+  isLocalExtractPage,
+} from '@/utils/extractFeatures'
 import { DOC_FEATURES } from '@/utils/docFeatures'
 import { CONVERT_FEATURES, CONVERT_FEATURE_MAP } from '@/utils/convertFeatures'
 import { OFFICE_FEATURES } from '@/utils/officeFeatures'
@@ -275,8 +280,8 @@ const activeModuleHeader = computed<{ icon: Component; title: string } | null>((
   }
   return null
 })
-/** 公网部署版本没有本机解析服务，视频解析分组仅展示上线预告 */
-const extractComingSoon = !isLocalExtractPage()
+/** 本机版使用完整解析服务，线上版通过 Worker 解析各平台公开内容 */
+const extractComingSoon = !isLocalExtractPage() && !hasRemoteExtractService()
 /** 占位工具分组：同一时间只展开一个 */
 const placeholderMenuOpen = ref<string | null>(null)
 /** 侧边栏是否已滚动，用于让吸顶标题底部贴合内容 */
@@ -438,6 +443,7 @@ function toggleExtractMenu() {
 }
 
 function selectExtract(key: string) {
+  if (!isExtractFeatureAvailable(key)) return
   selectedExtract.value = key
   if (activeTool.value !== 'extract') previewTask.value = null
   activeTool.value = 'extract'
@@ -2173,11 +2179,12 @@ onBeforeUnmount(() => {
                       :key="feature.key"
                       type="button"
                       role="option"
+                      :disabled="!isExtractFeatureAvailable(feature.key)"
                       :aria-selected="feature.key === selectedExtract && activeTool === 'extract'"
                       :data-selected="
                         feature.key === selectedExtract && activeTool === 'extract' ? 'true' : undefined
                       "
-                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                       :class="
                         feature.key === selectedExtract && activeTool === 'extract'
                           ? 'text-indigo-700 dark:text-indigo-300'
@@ -2187,8 +2194,14 @@ onBeforeUnmount(() => {
                     >
                       <component :is="feature.icon" :size="18" />
                       <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <span
+                        v-if="!isExtractFeatureAvailable(feature.key)"
+                        class="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-500 dark:bg-gray-700 dark:text-gray-400"
+                      >
+                        {{ t('extract.localOnly') }}
+                      </span>
                       <Check
-                        v-if="feature.key === selectedExtract && activeTool === 'extract'"
+                        v-else-if="feature.key === selectedExtract && activeTool === 'extract'"
                         :size="14"
                         class="shrink-0"
                       />

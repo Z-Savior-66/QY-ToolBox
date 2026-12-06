@@ -18,6 +18,8 @@ export default [
       'public/ort/**',
       'public/tesseract/**',
       'public/models/**',
+      // wrangler 本地开发缓存
+      '**/.wrangler/**',
     ],
   },
   ...pluginVue.configs['flat/recommended'],

@@ -37,7 +37,7 @@ export function featureByKey(key: string): ExtractFeature {
   return EXTRACT_FEATURES.find((item) => item.key === key) ?? EXTRACT_FEATURES[5]
 }
 
-/** 解析服务只随本机工具箱启动，公网部署版本暂不开放视频解析 */
+/** 解析服务只随本机工具箱启动，本机页面可使用全部平台 */
 export function isLocalExtractPage(): boolean {
   if (typeof window === 'undefined') return false
   const host = window.location.hostname.toLowerCase()
@@ -48,4 +48,40 @@ export function isLocalExtractPage(): boolean {
     host === '[::1]' ||
     host.endsWith('.localhost')
   )
+}
+
+/** 线上版通过 Serverless Worker 提供解析，构建时由 VITE_EXTRACT_SERVICE_URL 注入 */
+export const REMOTE_EXTRACT_SERVICE_URL = normalizeRemoteExtractUrl(
+  import.meta.env.VITE_EXTRACT_SERVICE_URL,
+)
+
+/** 线上 Worker 支持全部平台；通用链接仅限直链媒体 */
+export const REMOTE_EXTRACT_PLATFORMS: ExtractPlatform[] = [
+  'douyin',
+  'kuaishou',
+  'bilibili',
+  'xiaohongshu',
+  'weibo',
+  'generic',
+]
+
+export function hasRemoteExtractService(): boolean {
+  return Boolean(REMOTE_EXTRACT_SERVICE_URL)
+}
+
+export function isExtractFeatureAvailable(key: string): boolean {
+  if (isLocalExtractPage()) return true
+  return hasRemoteExtractService() && REMOTE_EXTRACT_PLATFORMS.includes(key as ExtractPlatform)
+}
+
+function normalizeRemoteExtractUrl(value: string | undefined): string {
+  const input = String(value || '').trim()
+  if (!input) return ''
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return ''
+    return parsed.toString().replace(/\/+$/, '')
+  } catch {
+    return ''
+  }
 }
