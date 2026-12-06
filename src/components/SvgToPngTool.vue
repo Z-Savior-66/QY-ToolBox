@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
       @dragleave="dragging = false"
       @drop.prevent="onDrop"
     >
-      <FileImage :size="36" class="text-gray-400 dark:text-gray-500" />
+      <FileImage :size="36" class="text-gray-500 dark:text-gray-400" />
       <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
         {{ t('svg.upload') }}
       </p>
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
                   min="1"
                   max="8192"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onWidthInput"
                   @change="syncWidth"
@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
                   min="1"
                   max="8192"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onHeightInput"
                   @change="syncHeight"
@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
               </span>
               <button
                 type="button"
-                class="text-xs text-blue-600 hover:underline dark:text-blue-400"
+                class="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
                 @click="resetSize"
               >
                 {{ t('svg.resetSize') }}
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="isProcessing"
-              class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+              class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
               @click="process"
             >
               <LoaderCircle v-if="isProcessing" :size="14" class="animate-spin" />
@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             @click="clearResult"
           >
             <Trash2 :size="14" />
@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <p v-if="errorText && !file" class="text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+    <p v-if="errorText && !file" class="text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
   </div>
 </template>
 

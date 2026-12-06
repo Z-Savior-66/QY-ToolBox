@@ -246,7 +246,7 @@ function download() {
         <button
           type="button"
           :disabled="isCompressing"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="compress"
         >
           <LoaderCircle v-if="isCompressing" :size="14" class="animate-spin" />
@@ -255,7 +255,7 @@ function download() {
         </button>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
@@ -269,14 +269,14 @@ function download() {
       <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-500 dark:text-gray-400">
           {{ resultName }} · {{ formatBytes(resultSize) }}
-          <span v-if="ratio > 0" class="text-green-600 dark:text-green-400">
+          <span v-if="ratio > 0" class="text-green-700 dark:text-green-400">
             · {{ t('audio.compressSaved', { percent: ratio.toFixed(1) }) }}
           </span>
         </p>
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             @click="clearResult"
           >
             <Trash2 :size="14" />

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { OFFICE_FEATURES } from '@/utils/officeFeatures'
 import { useI18n } from '@/composables/useI18n'
+import FeatureHeader from '@/components/FeatureHeader.vue'
 import QrGenerator from '@/components/office/QrGenerator.vue'
 import QrReader from '@/components/office/QrReader.vue'
 import BarcodeGenerator from '@/components/office/BarcodeGenerator.vue'
@@ -72,16 +73,7 @@ defineExpose({ addFiles })
 
 <template>
   <div class="space-y-5">
-    <div class="flex items-center gap-2.5">
-      <span
-        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
-      >
-        <component :is="featureInfo.icon" :size="18" />
-      </span>
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
-        {{ t(featureInfo.labelKey) }}
-      </h2>
-    </div>
+    <FeatureHeader :icon="featureInfo.icon" :title="t(featureInfo.labelKey)" />
 
     <QrGenerator v-if="feature === 'qrGenerate'" />
     <QrReader v-else-if="feature === 'qrParse'" ref="qrReaderRef" />

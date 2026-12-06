@@ -16,7 +16,7 @@ const { t } = useI18n()
         <span
           v-for="i in 9"
           :key="i"
-          class="flex h-7 w-7 items-center justify-center rounded border border-gray-300 bg-gray-100 text-[10px] text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+          class="flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
         >
           {{ i }}
         </span>

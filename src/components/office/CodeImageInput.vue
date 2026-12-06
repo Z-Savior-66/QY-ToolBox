@@ -97,14 +97,14 @@ onBeforeUnmount(() => {
     @dragleave="dragging = false"
     @drop.prevent="onDrop"
   >
-    <ImagePlus :size="34" class="text-gray-400 dark:text-gray-500" />
+    <ImagePlus :size="34" class="text-gray-500 dark:text-gray-400" />
     <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
       {{ t('office.common.upload') }}
     </p>
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
       {{ hint || t('office.common.dropHint') }}
     </p>
-    <p class="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{{ t('office.common.pasteHint') }}</p>
+    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ t('office.common.pasteHint') }}</p>
     <input
       ref="inputRef"
       type="file"

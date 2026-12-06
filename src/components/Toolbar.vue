@@ -34,13 +34,13 @@ const hasTasks = computed(() => props.stats.total > 0)
       <span class="font-medium text-gray-900 dark:text-gray-100">
         {{ t('toolbar.total', { n: stats.total }) }}
       </span>
-      <span v-if="stats.done > 0" class="font-medium text-green-600 dark:text-green-400">
+      <span v-if="stats.done > 0" class="font-medium text-green-700 dark:text-green-400">
         {{ t('toolbar.done', { n: stats.done }) }}
       </span>
       <span v-if="stats.pending > 0" class="font-medium">
         {{ t('toolbar.pending', { n: stats.pending }) }}
       </span>
-      <span v-if="stats.error > 0" class="font-medium text-red-600 dark:text-red-400">
+      <span v-if="stats.error > 0" class="font-medium text-red-700 dark:text-red-400">
         {{ t('toolbar.error', { n: stats.error }) }}
       </span>
     </div>
@@ -72,7 +72,7 @@ const hasTasks = computed(() => props.stats.total > 0)
       <button
         v-if="hasPendingWork"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
         :disabled="isRunning || !hasTasks"
         @click="emit('processAll')"
       >
@@ -83,7 +83,7 @@ const hasTasks = computed(() => props.stats.total > 0)
       <button
         v-if="isRunning"
         type="button"
-        class="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-red-950/40"
+        class="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-red-950/40"
         @click="emit('cancel')"
       >
         {{ t('toolbar.cancel') }}
@@ -92,7 +92,7 @@ const hasTasks = computed(() => props.stats.total > 0)
       <button
         v-else-if="hasDoneTasks"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md border border-blue-300 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-800 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
+        class="inline-flex items-center gap-1.5 rounded-md border border-indigo-300 bg-white px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 dark:border-indigo-800 dark:bg-gray-800 dark:text-indigo-300 dark:hover:bg-indigo-950/40"
         :disabled="isRunning"
         @click="emit('reprocessAll')"
       >

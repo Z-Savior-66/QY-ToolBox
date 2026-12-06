@@ -302,7 +302,7 @@ onBeforeUnmount(stop)
                   max="2"
                   step="0.05"
                   :disabled="isExporting || isProcessing"
-                  class="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                  class="w-12 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                   @focus="($event.target as HTMLInputElement).select()"
                   @input="onSpeedNumber"
                 />
@@ -318,7 +318,7 @@ onBeforeUnmount(stop)
               max="2"
               step="0.05"
               :disabled="isExporting || isProcessing"
-              class="w-full accent-blue-600 disabled:opacity-50"
+              class="w-full accent-indigo-600 disabled:opacity-50"
               @input="onSpeedSlider"
             />
           </div>
@@ -338,7 +338,7 @@ onBeforeUnmount(stop)
                   max="12"
                   step="1"
                   :disabled="isExporting || isProcessing"
-                  class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                  class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                   @focus="($event.target as HTMLInputElement).select()"
                   @input="onPitchNumber"
                 />
@@ -354,7 +354,7 @@ onBeforeUnmount(stop)
               max="12"
               step="1"
               :disabled="isExporting || isProcessing"
-              class="w-full accent-blue-600 disabled:opacity-50"
+              class="w-full accent-indigo-600 disabled:opacity-50"
               @input="onPitchSlider"
             />
           </div>
@@ -379,7 +379,7 @@ onBeforeUnmount(stop)
           :max="outputDuration"
           step="0.01"
           :disabled="isExporting || isProcessing"
-          class="min-w-0 flex-1 accent-blue-600 disabled:opacity-50"
+          class="min-w-0 flex-1 accent-indigo-600 disabled:opacity-50"
           :aria-label="t('audio.playbackProgress')"
           @pointerdown="onSeekPointerDown"
           @pointerup="onSeekPointerUp"
@@ -402,7 +402,7 @@ onBeforeUnmount(stop)
             max="100"
             step="1"
             :disabled="isExporting"
-            class="w-24 accent-blue-600 disabled:opacity-50"
+            class="w-24 accent-indigo-600 disabled:opacity-50"
             :aria-label="t('audio.volumeLabel')"
             @input="onVolumeSlider"
           />
@@ -414,7 +414,7 @@ onBeforeUnmount(stop)
               max="100"
               step="1"
               :disabled="isExporting"
-              class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+              class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
               @focus="($event.target as HTMLInputElement).select()"
               @input="onVolumeNumber"
             />
@@ -449,7 +449,7 @@ onBeforeUnmount(stop)
         <button
           type="button"
           :disabled="isExporting || isProcessing"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="exportAudio"
         >
           {{ isExporting ? t('audio.exporting') : t('audio.export') }}
@@ -457,6 +457,6 @@ onBeforeUnmount(stop)
       </div>
     </section>
 
-    <p v-if="errorText" class="text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+    <p v-if="errorText" class="text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
   </div>
 </template>

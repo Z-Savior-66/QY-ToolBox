@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
       @click="toggle"
     >
       <span
-        class="block h-full w-full rounded-[3px] border border-black/10 dark:border-white/10"
+        class="block h-full w-full rounded-sm border border-black/10 dark:border-white/10"
         :style="{ backgroundColor: modelValue }"
       ></span>
     </button>
@@ -247,7 +247,7 @@ onBeforeUnmount(() => {
           @pointerdown="onSvDown"
         >
           <span
-            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow"
+            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-sm"
             :style="{ left: `${sat}%`, top: `${100 - val}%`, backgroundColor: colorHex }"
           ></span>
         </div>
@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
         />
         <div class="mt-2 flex items-center gap-1.5">
           <span
-            class="h-6 w-6 shrink-0 rounded border border-gray-200 dark:border-gray-700"
+            class="h-6 w-6 shrink-0 rounded-md border border-gray-200 dark:border-gray-700"
             :style="{ backgroundColor: colorHex }"
           ></span>
           <input
@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
             maxlength="7"
             spellcheck="false"
             :value="colorHex"
-            class="h-7 min-w-0 flex-1 rounded border border-gray-300 bg-white px-1.5 text-xs text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="h-7 min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-1.5 text-xs text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="($event.target as HTMLInputElement).select()"
             @change="onHexChange"
             @keydown.enter.prevent="onHexEnter"
@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
           <button
             v-if="supportsEyeDropper"
             type="button"
-            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-gray-300 text-gray-600 transition hover:bg-gray-200 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-300 text-gray-600 transition hover:bg-gray-200 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
             :aria-label="t('watermark.eyedropper')"
             :title="t('watermark.eyedropper')"
             @click="pickFromScreen"

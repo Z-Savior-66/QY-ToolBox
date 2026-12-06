@@ -929,7 +929,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="index === 0 || isProcessing"
-              class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
               :aria-label="t('video.moveUp')"
               :title="t('video.moveUp')"
               @click="moveItem(index, -1)"
@@ -939,7 +939,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="index === items.length - 1 || isProcessing"
-              class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
               :aria-label="t('video.moveDown')"
               :title="t('video.moveDown')"
               @click="moveItem(index, 1)"
@@ -949,7 +949,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="isProcessing"
-              class="rounded p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
               :aria-label="t('video.remove')"
               :title="t('video.remove')"
               @click="removeItem(index)"
@@ -971,13 +971,13 @@ onBeforeUnmount(() => {
           </span>
           <button
             type="button"
-            class="shrink-0 text-gray-500 transition hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
+            class="shrink-0 text-gray-500 transition hover:text-red-700 dark:text-gray-400 dark:hover:text-red-400"
             @click="clearAudioFile"
           >
             {{ t('video.addAudioClear') }}
           </button>
         </div>
-        <p v-if="audioError" class="text-sm text-red-600 dark:text-red-400">{{ audioError }}</p>
+        <p v-if="audioError" class="text-sm text-red-700 dark:text-red-400">{{ audioError }}</p>
       </div>
 
       <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -1008,7 +1008,7 @@ onBeforeUnmount(() => {
                   max="100"
                   step="1"
                   :disabled="isProcessing"
-                  class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400"
+                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
                   @focus="onNumberFocus"
                   @input="onOriginalVolumeInput"
                 />
@@ -1023,7 +1023,7 @@ onBeforeUnmount(() => {
                 max="100"
                 step="1"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onOriginalVolumeInput"
               />
             </div>
@@ -1039,7 +1039,7 @@ onBeforeUnmount(() => {
                   max="100"
                   step="1"
                   :disabled="isProcessing"
-                  class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400"
+                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
                   @focus="onNumberFocus"
                   @input="onAddedVolumeInput"
                 />
@@ -1054,7 +1054,7 @@ onBeforeUnmount(() => {
                 max="100"
                 step="1"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onAddedVolumeInput"
               />
             </div>
@@ -1070,7 +1070,7 @@ onBeforeUnmount(() => {
                   :max="Math.max(0, info?.duration ?? 0)"
                   step="0.01"
                   :disabled="isProcessing"
-                  class="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400"
+                  class="w-16 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
                   @focus="onNumberFocus"
                   @input="onAudioStartInput"
                   @change="syncAudioStartInput"
@@ -1086,7 +1086,7 @@ onBeforeUnmount(() => {
                 :max="Math.max(0.1, info?.duration ?? 0)"
                 step="0.01"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onAudioStartInput"
               />
             </div>
@@ -1144,7 +1144,7 @@ onBeforeUnmount(() => {
                   max="40"
                   step="1"
                   :disabled="isProcessing"
-                  class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400"
+                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
                   @focus="onNumberFocus"
                   @input="onEffectStrengthInput"
                 />
@@ -1159,7 +1159,7 @@ onBeforeUnmount(() => {
                 max="40"
                 step="1"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onEffectStrengthInput"
               />
             </div>
@@ -1196,7 +1196,7 @@ onBeforeUnmount(() => {
                     :max="Math.max(0, settings.end - 0.05)"
                     step="0.01"
                     :disabled="isProcessing"
-                    class="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-16 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onStartInput"
                     @change="syncStartInput"
@@ -1213,7 +1213,7 @@ onBeforeUnmount(() => {
                 :max="Math.max(0.1, roundTime(info?.duration ?? 0))"
                 step="0.01"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onStartInput"
               />
             </div>
@@ -1232,7 +1232,7 @@ onBeforeUnmount(() => {
                     :max="Math.max(0.1, roundTime(info?.duration ?? 0))"
                     step="0.01"
                     :disabled="isProcessing"
-                    class="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-16 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onEndInput"
                     @change="syncEndInput"
@@ -1249,7 +1249,7 @@ onBeforeUnmount(() => {
                 :max="Math.max(0.1, roundTime(info?.duration ?? 0))"
                 step="0.01"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onEndInput"
               />
             </div>
@@ -1327,7 +1327,7 @@ onBeforeUnmount(() => {
               :value="settings.text"
               type="text"
               :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @input="onTextInput"
             />
           </div>
@@ -1345,7 +1345,7 @@ onBeforeUnmount(() => {
                     max="50"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onSizeInput"
                   />
@@ -1361,7 +1361,7 @@ onBeforeUnmount(() => {
                 max="50"
                 step="1"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onSizeInput"
               />
             </div>
@@ -1380,7 +1380,7 @@ onBeforeUnmount(() => {
                     max="100"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onOpacityInput"
                   />
@@ -1396,7 +1396,7 @@ onBeforeUnmount(() => {
                 max="100"
                 step="1"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onOpacityInput"
               />
             </div>
@@ -1462,7 +1462,7 @@ onBeforeUnmount(() => {
                     max="180"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-12 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onRotationInput"
                   />
@@ -1478,7 +1478,7 @@ onBeforeUnmount(() => {
                 max="180"
                 step="1"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onRotationInput"
               />
             </div>
@@ -1495,7 +1495,7 @@ onBeforeUnmount(() => {
               type="number"
               min="0"
               :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @input="onResizeWidthInput"
             />
           </div>
@@ -1508,7 +1508,7 @@ onBeforeUnmount(() => {
               type="number"
               min="0"
               :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @input="onResizeHeightInput"
             />
           </div>
@@ -1654,7 +1654,7 @@ onBeforeUnmount(() => {
         <div v-if="isProcessing" class="flex min-w-32 flex-1 items-center gap-3">
           <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
             <div
-              class="h-full rounded-full bg-blue-600 transition-[width] dark:bg-blue-400"
+              class="h-full rounded-full bg-indigo-600 transition-[width] dark:bg-indigo-400"
               :style="{ width: `${Math.round(progress * 100)}%` }"
             ></div>
           </div>
@@ -1665,7 +1665,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="isProcessing"
-          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="process"
         >
           <LoaderCircle v-if="isProcessing" :size="14" class="animate-spin" />
@@ -1674,7 +1674,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
@@ -1705,7 +1705,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             @click="clearResult"
           >
             <Trash2 :size="14" />

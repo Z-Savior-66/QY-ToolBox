@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
       <div class="flex items-start justify-between gap-3">
         <div class="flex min-w-0 items-start gap-3">
           <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400"
           >
             <component :is="activeFeature.icon" :size="20" />
           </span>
@@ -499,14 +499,14 @@ onBeforeUnmount(() => {
             rows="3"
             :placeholder="placeholder"
             :disabled="parsing"
-            class="scrollbar-none block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2.5 pr-20 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
+            class="scrollbar-none block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2.5 pr-20 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
             @keydown.enter.ctrl.prevent="submit"
             @keydown.enter.meta.prevent="submit"
             @input="clearError"
           ></textarea>
           <button
             type="button"
-            class="absolute right-2 top-2 inline-flex items-center gap-1 rounded border border-gray-200 bg-white px-2 py-1 text-[11px] font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            class="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
             @click="pasteFromClipboard"
           >
             <Clipboard :size="12" />
@@ -515,12 +515,12 @@ onBeforeUnmount(() => {
         </div>
         <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex min-w-0 items-center gap-2 text-xs">
-            <span class="truncate text-gray-400 dark:text-gray-500">
+            <span class="truncate text-gray-500 dark:text-gray-400">
               {{ t('extract.keyboardHint') }}
             </span>
             <span
               v-if="detectedText"
-              class="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+              class="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
             >
               <Search :size="11" />
               {{ detectedText }}
@@ -547,7 +547,7 @@ onBeforeUnmount(() => {
               v-else
               type="button"
               :disabled="!canParse"
-              class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+              class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
               @click="submit"
             >
               <Search :size="16" />
@@ -564,7 +564,7 @@ onBeforeUnmount(() => {
       role="alert"
       class="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900/60 dark:bg-red-950/30"
     >
-      <AlertTriangle :size="18" class="mt-0.5 shrink-0 text-red-600 dark:text-red-400" />
+      <AlertTriangle :size="18" class="mt-0.5 shrink-0 text-red-700 dark:text-red-400" />
       <div class="min-w-0 flex-1">
         <p class="text-sm font-medium text-red-800 dark:text-red-200">{{ errorTitle }}</p>
         <p v-if="errorDetail" class="mt-1 break-words text-xs leading-relaxed text-red-700 dark:text-red-300">
@@ -573,7 +573,7 @@ onBeforeUnmount(() => {
       </div>
       <button
         type="button"
-        class="rounded p-1 text-red-500 transition hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/40"
+        class="rounded-md p-1 text-red-500 transition hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/40"
         :aria-label="t('extract.dismiss')"
         @click="clearError"
       >
@@ -617,12 +617,12 @@ onBeforeUnmount(() => {
                 loading="lazy"
                 @error="failedCovers.add(item.id)"
               />
-              <div v-else class="flex h-full w-full flex-col items-center justify-center gap-1 text-gray-400 dark:text-gray-500">
+              <div v-else class="flex h-full w-full flex-col items-center justify-center gap-1 text-gray-500 dark:text-gray-400">
                 <ImageIcon :size="24" />
-                <span class="text-[10px]">{{ t('extract.noCover') }}</span>
+                <span class="text-xs">{{ t('extract.noCover') }}</span>
               </div>
               <span
-                class="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white"
+                class="absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white"
               >
                 {{ platformBadge(item) }}
               </span>
@@ -662,7 +662,7 @@ onBeforeUnmount(() => {
                       :href="item.sourceUrl"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1 text-blue-600 transition hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                      class="inline-flex items-center gap-1 text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
                     >
                       {{ t('extract.openSource') }}
                       <ExternalLink :size="11" />
@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
                 </div>
                 <button
                   type="button"
-                  class="shrink-0 rounded p-1 text-gray-400 transition hover:bg-red-50 hover:text-red-600 dark:text-gray-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                  class="shrink-0 rounded-md p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-700 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                   :aria-label="t('extract.remove')"
                   @click="removeResult(item.id)"
                 >
@@ -695,14 +695,14 @@ onBeforeUnmount(() => {
                       loading="lazy"
                       @error="failedImages.add(`${item.id}-${index}`)"
                     />
-                    <ImageIcon v-else :size="20" class="absolute inset-0 m-auto text-gray-400" />
+                    <ImageIcon v-else :size="20" class="absolute inset-0 m-auto text-gray-500 dark:text-gray-400" />
                     <div
                       class="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/70 to-transparent p-1.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100"
                     >
                       <button
                         type="button"
                         :disabled="busy"
-                        class="rounded bg-black/50 p-1 text-white transition hover:bg-black/70 disabled:opacity-50"
+                        class="rounded-md bg-black/50 p-1 text-white transition hover:bg-black/70 disabled:opacity-50"
                         :aria-label="t('extract.downloadImage')"
                         @click="startDownload(item, image, 'image')"
                       >
@@ -712,7 +712,7 @@ onBeforeUnmount(() => {
                         v-if="image.live"
                         type="button"
                         :disabled="busy"
-                        class="rounded bg-black/50 p-1 text-white transition hover:bg-black/70 disabled:opacity-50"
+                        class="rounded-md bg-black/50 p-1 text-white transition hover:bg-black/70 disabled:opacity-50"
                         :aria-label="t('extract.downloadLive')"
                         @click="startDownload(item, image.live, 'live')"
                       >
@@ -721,7 +721,7 @@ onBeforeUnmount(() => {
                     </div>
                     <span
                       v-if="image.live"
-                      class="absolute left-1.5 top-1.5 rounded bg-black/60 px-1 py-0.5 text-[9px] font-medium text-white"
+                      class="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1 py-0.5 text-xs font-medium text-white"
                     >
                       Live
                     </span>
@@ -731,7 +731,7 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     :disabled="busy"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
                     @click="startZip(item)"
                   >
                     <LoaderCircle
@@ -785,7 +785,7 @@ onBeforeUnmount(() => {
                   v-if="item.video"
                   type="button"
                   :disabled="busy"
-                  class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+                  class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
                   @click="startDownload(item, item.video, 'video')"
                 >
                   <LoaderCircle
@@ -823,7 +823,7 @@ onBeforeUnmount(() => {
                     <span v-if="download.total > 0 || download.kind === 'zip'">{{ downloadPercent }}%</span>
                     <button
                       type="button"
-                      class="text-gray-500 transition hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
+                      class="text-gray-500 transition hover:text-red-700 dark:text-gray-400 dark:hover:text-red-400"
                       @click="cancelDownload"
                     >
                       {{ t('extract.cancel') }}
@@ -832,7 +832,7 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
                   <div
-                    class="h-full rounded-full bg-blue-600 transition-[width] duration-200 dark:bg-blue-400"
+                    class="h-full rounded-full bg-indigo-600 transition-[width] duration-200 dark:bg-indigo-400"
                     :class="{ 'w-1/3 animate-pulse': download.total === 0 && download.kind !== 'zip' }"
                     :style="download.total > 0 || download.kind === 'zip' ? { width: `${downloadPercent}%` } : undefined"
                   ></div>

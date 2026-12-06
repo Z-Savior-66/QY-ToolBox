@@ -329,7 +329,7 @@ onBeforeUnmount(stop)
             <button
               type="button"
               :disabled="index === 0 || isExporting"
-              class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
               :aria-label="t('audio.moveUp')"
               :title="t('audio.moveUp')"
               @click="move(index, -1)"
@@ -339,7 +339,7 @@ onBeforeUnmount(stop)
             <button
               type="button"
               :disabled="index === items.length - 1 || isExporting"
-              class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
               :aria-label="t('audio.moveDown')"
               :title="t('audio.moveDown')"
               @click="move(index, 1)"
@@ -349,7 +349,7 @@ onBeforeUnmount(stop)
             <button
               type="button"
               :disabled="isExporting"
-              class="rounded p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
               :aria-label="t('audio.remove')"
               :title="t('audio.remove')"
               @click="remove(index)"
@@ -374,7 +374,7 @@ onBeforeUnmount(stop)
                 max="3"
                 step="0.1"
                 :disabled="isExporting"
-                class="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+                class="w-12 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onCrossfadeInput"
               />
@@ -388,7 +388,7 @@ onBeforeUnmount(stop)
             max="3"
             step="0.1"
             :disabled="isExporting"
-            class="w-full accent-blue-600 disabled:opacity-50"
+            class="w-full accent-indigo-600 disabled:opacity-50"
             @input="onCrossfadeInput"
           />
         </div>
@@ -415,7 +415,7 @@ onBeforeUnmount(stop)
           :max="totalDuration"
           step="0.01"
           :disabled="isExporting"
-          class="min-w-0 flex-1 accent-blue-600 disabled:opacity-50"
+          class="min-w-0 flex-1 accent-indigo-600 disabled:opacity-50"
           :aria-label="t('audio.playbackProgress')"
           @pointerdown="onSeekPointerDown"
           @pointerup="onSeekPointerUp"
@@ -438,7 +438,7 @@ onBeforeUnmount(stop)
             max="100"
             step="1"
             :disabled="isExporting"
-            class="w-24 accent-blue-600 disabled:opacity-50"
+            class="w-24 accent-indigo-600 disabled:opacity-50"
             :aria-label="t('audio.volumeLabel')"
             @input="onVolumeSlider"
           />
@@ -450,7 +450,7 @@ onBeforeUnmount(stop)
               max="100"
               step="1"
               :disabled="isExporting"
-              class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+              class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
               @focus="($event.target as HTMLInputElement).select()"
               @input="onVolumeNumber"
             />
@@ -485,7 +485,7 @@ onBeforeUnmount(stop)
         <button
           type="button"
           :disabled="items.length < 2 || isExporting"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="exportMerge"
         >
           {{ isExporting ? t('audio.exporting') : t('audio.mergeExport') }}
@@ -493,6 +493,6 @@ onBeforeUnmount(stop)
       </div>
     </section>
 
-    <p v-if="errorText" class="text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+    <p v-if="errorText" class="text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
   </div>
 </template>

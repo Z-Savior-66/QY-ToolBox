@@ -69,6 +69,12 @@ function onDocKeydown(e: KeyboardEvent) {
   } else if (e.key === 'ArrowUp') {
     e.preventDefault()
     activeIndex.value = (activeIndex.value - 1 + props.options.length) % props.options.length
+  } else if (e.key === 'Home') {
+    e.preventDefault()
+    activeIndex.value = 0
+  } else if (e.key === 'End') {
+    e.preventDefault()
+    activeIndex.value = props.options.length - 1
   } else if (e.key === 'Enter') {
     e.preventDefault()
     const option = props.options[activeIndex.value]
@@ -101,7 +107,7 @@ onBeforeUnmount(() => {
       ref="triggerRef"
       type="button"
       :disabled="disabled"
-      class="flex w-full items-center justify-between gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-left text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+      class="flex w-full items-center justify-between gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-left text-sm shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
       :aria-label="ariaLabel"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"
@@ -138,7 +144,7 @@ onBeforeUnmount(() => {
           class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors"
           :class="[
             option.value === modelValue
-              ? 'text-blue-700 dark:text-blue-300'
+              ? 'text-indigo-700 dark:text-indigo-300'
               : 'text-gray-700 dark:text-gray-300',
             index === activeIndex
               ? 'bg-gray-100 dark:bg-gray-800'

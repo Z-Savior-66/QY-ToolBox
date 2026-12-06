@@ -86,7 +86,7 @@ function onNumberBlur(field: FieldDef, e: FocusEvent) {
                 max="100"
                 step="1"
                 :disabled="disabled"
-                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onNumberInput(field, $event)"
                 @blur="onNumberBlur(field, $event)"
@@ -103,7 +103,7 @@ function onNumberBlur(field: FieldDef, e: FocusEvent) {
             max="100"
             step="1"
             :disabled="disabled"
-            class="w-full accent-blue-600 disabled:opacity-50"
+            class="w-full accent-indigo-600 disabled:opacity-50"
             @input="
               emit('update', {
                 [field.key]: Number(($event.target as HTMLInputElement).value),

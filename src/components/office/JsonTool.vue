@@ -195,8 +195,8 @@ function valueClass(type: string): string {
   if (type === 'string') return 'text-green-700 dark:text-green-400'
   if (type === 'number') return 'text-amber-700 dark:text-amber-400'
   if (type === 'boolean') return 'text-blue-700 dark:text-blue-400'
-  if (type === 'null') return 'text-gray-400 italic dark:text-gray-500'
-  return 'text-gray-400 dark:text-gray-500'
+  if (type === 'null') return 'text-gray-500 italic dark:text-gray-400'
+  return 'text-gray-500 dark:text-gray-400'
 }
 
 defineExpose({ addFiles })
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
       <div class="ml-auto flex items-center gap-2 pr-1">
         <span
           v-if="source.trim()"
-          class="rounded px-2 py-0.5 text-xs font-medium"
+          class="rounded-md px-2 py-0.5 text-xs font-medium"
           :class="
             isValid
               ? 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300'
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
         >
           {{ isValid ? t('office.json.valid') : t('office.json.invalid') }}
         </span>
-        <span v-if="lineCount" class="text-xs text-gray-400 dark:text-gray-500">
+        <span v-if="lineCount" class="text-xs text-gray-500 dark:text-gray-400">
           {{ t('office.json.lines', { n: lineCount }) }}
         </span>
         <button
@@ -276,14 +276,14 @@ onBeforeUnmount(() => {
           class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-200 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
           @click="copyValue('json', source)"
         >
-          <Check v-if="copiedKey === 'json'" :size="13" class="text-green-600 dark:text-green-400" />
+          <Check v-if="copiedKey === 'json'" :size="13" class="text-green-700 dark:text-green-400" />
           <Copy v-else :size="13" />
           {{ copiedKey === 'json' ? t('office.common.copied') : t('office.json.copy') }}
         </button>
         <button
           type="button"
           :disabled="!source"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="downloadJson"
         >
           <Download :size="13" />
@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
             <Braces :size="15" />
             {{ t('office.json.editor') }}
           </span>
-          <span v-if="errorLocation" class="text-xs text-red-600 dark:text-red-400">{{ errorLocation }}</span>
+          <span v-if="errorLocation" class="text-xs text-red-700 dark:text-red-400">{{ errorLocation }}</span>
         </div>
         <textarea
           v-model="source"
@@ -310,15 +310,15 @@ onBeforeUnmount(() => {
           @focus="selectAllOnFocus"
         ></textarea>
         <div class="border-t border-gray-100 px-4 py-2 dark:border-gray-800">
-          <p v-if="!source.trim()" class="text-xs text-gray-400 dark:text-gray-500">
+          <p v-if="!source.trim()" class="text-xs text-gray-500 dark:text-gray-400">
             {{ t('office.json.empty') }}
           </p>
-          <p v-else-if="isValid" class="text-xs text-green-600 dark:text-green-400">
+          <p v-else-if="isValid" class="text-xs text-green-700 dark:text-green-400">
             {{ t('office.json.valid') }}
           </p>
           <div v-else class="space-y-1">
-            <p class="text-xs text-red-600 dark:text-red-400">{{ t('office.json.invalid') }}<template v-if="errorLocation"> · {{ errorLocation }}</template></p>
-            <p class="break-all font-mono text-xs text-gray-400 dark:text-gray-500">{{ errorMessage }}</p>
+            <p class="text-xs text-red-700 dark:text-red-400">{{ t('office.json.invalid') }}<template v-if="errorLocation"> · {{ errorLocation }}</template></p>
+            <p class="break-all font-mono text-xs text-gray-500 dark:text-gray-400">{{ errorMessage }}</p>
           </div>
         </div>
       </section>
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="!treeRows.length"
-              class="rounded px-1.5 py-0.5 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+              class="rounded-md px-1.5 py-1 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
               @click="expandAll"
             >
               {{ t('office.json.expandAll') }}
@@ -338,7 +338,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="!treeRows.length"
-              class="rounded px-1.5 py-0.5 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+              class="rounded-md px-1.5 py-1 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
               @click="collapseAll"
             >
               {{ t('office.json.collapseAll') }}
@@ -355,15 +355,15 @@ onBeforeUnmount(() => {
             :style="{ paddingLeft: `${8 + row.depth * 16}px` }"
             @click="toggleRow(row)"
           >
-            <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center text-gray-400 dark:text-gray-500">
+            <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center text-gray-500 dark:text-gray-400">
               <ChevronDown v-if="row.container && !collapsed.has(row.path) && row.childCount" :size="12" />
               <ChevronRight v-else-if="row.container && row.childCount" :size="12" />
             </span>
             <span class="shrink-0 font-mono font-medium text-indigo-700 dark:text-indigo-300">{{ row.label }}</span>
-            <span class="shrink-0 font-mono text-gray-400 dark:text-gray-500">:</span>
+            <span class="shrink-0 font-mono text-gray-500 dark:text-gray-400">:</span>
             <span
               v-if="row.container"
-              class="min-w-0 font-mono text-gray-400 dark:text-gray-500"
+              class="min-w-0 font-mono text-gray-500 dark:text-gray-400"
             >
               {{ containerSummary(row) }}
             </span>
@@ -377,20 +377,20 @@ onBeforeUnmount(() => {
             </span>
             <button
               type="button"
-              class="ml-auto shrink-0 rounded p-0.5 text-gray-300 opacity-0 transition group-hover:opacity-100 hover:bg-gray-200 hover:text-gray-600 focus:opacity-100 dark:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+              class="ml-auto shrink-0 rounded-md p-0.5 text-gray-300 opacity-0 transition group-hover:opacity-100 hover:bg-gray-200 hover:text-gray-600 focus:opacity-100 dark:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
               :title="t('office.json.copyPath')"
               :aria-label="t('office.json.copyPath')"
               @click.stop="copyValue(row.path, row.path)"
             >
-              <Check v-if="copiedKey === row.path" :size="12" class="text-green-600 dark:text-green-400" />
+              <Check v-if="copiedKey === row.path" :size="12" class="text-green-700 dark:text-green-400" />
               <Copy v-else :size="12" />
             </button>
           </div>
-          <p v-if="treeTruncated" class="px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+          <p v-if="treeTruncated" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
             {{ t('office.json.tooManyRows') }}
           </p>
         </div>
-        <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-gray-400 dark:text-gray-500">
+        <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-gray-500 dark:text-gray-400">
           <Braces :size="30" />
           <p class="text-sm">{{ t('office.json.treeEmpty') }}</p>
         </div>

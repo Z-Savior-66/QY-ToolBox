@@ -182,7 +182,7 @@ async function submit() {
                 :disabled="submitting"
                 class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
               ></textarea>
-              <div class="mt-1 text-right text-[11px] text-gray-400 dark:text-gray-500">
+              <div class="mt-1 text-right text-xs text-gray-500 dark:text-gray-400">
                 {{ message.length }}/1000
               </div>
             </div>

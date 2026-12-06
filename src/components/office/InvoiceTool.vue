@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { Check, Copy, LoaderCircle, ReceiptText } from 'lucide-vue-next'
 import MultiImageInput from '@/components/office/MultiImageInput.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
 import { copyText, isImageFile, selectAllOnFocus } from '@/utils/office/common'
@@ -28,7 +29,7 @@ let copyTimer: ReturnType<typeof setTimeout> | null = null
 let nextId = 1
 let queueRunning = false
 
-const modeOptions = computed(() => [
+const modeOptions = computed<{ value: 'qr' | 'calc'; label: string }[]>(() => [
   { value: 'qr', label: t('office.invoice.modeQr') },
   { value: 'calc', label: t('office.invoice.modeCalc') },
 ])
@@ -205,22 +206,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-5">
-    <div class="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800">
-      <button
-        v-for="option in modeOptions"
-        :key="option.value"
-        type="button"
-        class="rounded-md px-3 py-1.5 text-sm font-medium transition"
-        :class="
-          mode === option.value
-            ? 'bg-white text-indigo-700 shadow-sm dark:bg-gray-700 dark:text-indigo-300'
-            : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
-        "
-        @click="mode = option.value as 'qr' | 'calc'"
-      >
-        {{ option.label }}
-      </button>
-    </div>
+    <SegmentedControl
+      v-model="mode"
+      :options="modeOptions"
+      :full-width="false"
+    />
 
     <template v-if="mode === 'qr'">
       <section class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
@@ -247,13 +237,13 @@ onBeforeUnmount(() => {
           </div>
           <span
             v-if="doneCount"
-            class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+            class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
           >
             {{ t('office.scan.multiple', { n: doneCount }) }}
           </span>
           <span
             v-if="failedCount"
-            class="rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300"
+            class="rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300"
           >
             {{ t('office.scan.failedCount', { n: failedCount }) }}
           </span>
@@ -266,8 +256,8 @@ onBeforeUnmount(() => {
             class="rounded-lg border border-gray-200 p-4 dark:border-gray-800"
           >
             <div class="mb-2 flex min-w-0 flex-wrap items-center gap-2">
-              <span class="text-xs font-medium text-gray-400 dark:text-gray-500">#{{ index + 1 }}</span>
-              <span class="min-w-0 truncate text-xs text-gray-400 dark:text-gray-500">
+              <span class="text-xs font-medium text-gray-500 dark:text-gray-400">#{{ index + 1 }}</span>
+              <span class="min-w-0 truncate text-xs text-gray-500 dark:text-gray-400">
                 {{ item.name }}
               </span>
             </div>
@@ -280,7 +270,7 @@ onBeforeUnmount(() => {
               {{ t('office.common.processing') }}
             </div>
 
-            <p v-else-if="item.status === 'error'" class="py-2 text-sm text-red-600 dark:text-red-400">
+            <p v-else-if="item.status === 'error'" class="py-2 text-sm text-red-700 dark:text-red-400">
               {{ t('office.invoice.empty') }}
             </p>
 
@@ -314,7 +304,7 @@ onBeforeUnmount(() => {
                 class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
                 @click="copyItem(item)"
               >
-                <Check v-if="copiedId === item.id" :size="14" class="text-green-600 dark:text-green-400" />
+                <Check v-if="copiedId === item.id" :size="14" class="text-green-700 dark:text-green-400" />
                 <Copy v-else :size="14" />
                 {{ copiedId === item.id ? t('office.common.copied') : t('office.invoice.copyInfo') }}
               </button>
@@ -339,7 +329,7 @@ onBeforeUnmount(() => {
             type="number"
             min="0"
             step="0.01"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -374,7 +364,7 @@ onBeforeUnmount(() => {
               min="0"
               max="100"
               step="0.01"
-              class="w-24 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-24 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @focus="selectAllOnFocus"
             />
           </div>
@@ -406,7 +396,7 @@ onBeforeUnmount(() => {
           </p>
         </div>
       </div>
-      <p v-else class="mt-4 text-sm text-red-600 dark:text-red-400">
+      <p v-else class="mt-4 text-sm text-red-700 dark:text-red-400">
         {{ t('office.invoice.invalidAmount') }}
       </p>
 

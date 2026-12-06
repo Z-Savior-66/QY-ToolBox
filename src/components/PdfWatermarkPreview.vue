@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="pageIndex === 0"
-          class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700"
           :aria-label="t('doc.prevPage')"
           @click="changePage(-1)"
         >
@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="pageIndex >= totalPages - 1"
-          class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700"
           :aria-label="t('doc.nextPage')"
           @click="changePage(1)"
         >
@@ -193,11 +193,11 @@ onBeforeUnmount(() => {
       ref="bodyRef"
       class="relative flex max-h-[900px] min-h-[260px] items-center justify-center overflow-auto bg-gray-100 p-4 dark:bg-gray-800/60"
     >
-      <p v-if="error" class="py-16 text-center text-sm text-red-600 dark:text-red-400">
+      <p v-if="error" class="py-16 text-center text-sm text-red-700 dark:text-red-400">
         {{ error }}
       </p>
       <div v-show="!error" ref="stageRef" class="relative">
-        <canvas ref="pageCanvasRef" class="block rounded-sm bg-white shadow-sm"></canvas>
+        <canvas ref="pageCanvasRef" class="block rounded-md bg-white shadow-sm"></canvas>
         <canvas
           ref="overlayCanvasRef"
           class="pointer-events-none absolute left-0 top-0"

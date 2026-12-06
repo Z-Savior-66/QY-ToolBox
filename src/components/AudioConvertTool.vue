@@ -208,7 +208,7 @@ async function convert() {
         <button
           type="button"
           :disabled="isConverting"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="convert"
         >
           {{ isConverting ? t('audio.converting') : t('audio.convert') }}
@@ -216,6 +216,6 @@ async function convert() {
       </div>
     </section>
 
-    <p v-if="errorText" class="text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+    <p v-if="errorText" class="text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
   </div>
 </template>

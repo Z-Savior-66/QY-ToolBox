@@ -64,8 +64,8 @@ function statusLabel(status: ScanItemStatus): string {
 }
 
 function statusClass(status: ScanItemStatus): string {
-  if (status === 'done') return 'text-green-600 dark:text-green-400'
-  if (status === 'error') return 'text-red-600 dark:text-red-400'
+  if (status === 'done') return 'text-green-700 dark:text-green-400'
+  if (status === 'error') return 'text-red-700 dark:text-red-400'
   return 'text-gray-500 dark:text-gray-400'
 }
 
@@ -90,10 +90,10 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
       "
       @click="pick"
     >
-      <ImagePlus :size="34" class="text-gray-400 dark:text-gray-500" />
+      <ImagePlus :size="34" class="text-gray-500 dark:text-gray-400" />
       <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
         {{ prompt || t('office.common.upload') }}
-        <span class="text-blue-600 dark:text-blue-400">{{ t('dropzone.click') }}</span>
+        <span class="text-indigo-600 dark:text-indigo-400">{{ t('dropzone.click') }}</span>
       </p>
       <p v-if="hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
         {{ hint }}
@@ -135,16 +135,16 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
           <img
             :src="item.url"
             :alt="item.name"
-            class="h-14 w-14 shrink-0 rounded border border-gray-100 bg-white object-contain dark:border-gray-700"
+            class="h-14 w-14 shrink-0 rounded-md border border-gray-100 bg-white object-contain dark:border-gray-700"
           />
           <div class="min-w-0 flex-1 pr-4">
             <p class="truncate text-xs font-medium text-gray-700 dark:text-gray-300">
               {{ item.name }}
             </p>
-            <p class="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
+            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
               {{ formatBytes(item.size) }}
             </p>
-            <p class="mt-0.5 inline-flex items-center gap-1 text-[11px]" :class="statusClass(item.status)">
+            <p class="mt-0.5 inline-flex items-center gap-1 text-xs" :class="statusClass(item.status)">
               <LoaderCircle v-if="item.status === 'pending'" :size="11" class="animate-spin" />
               <Check v-else-if="item.status === 'done'" :size="11" />
               <CircleAlert v-else-if="item.status === 'error'" :size="11" />
@@ -153,7 +153,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
           </div>
           <button
             type="button"
-            class="absolute top-1.5 right-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-gray-400 transition hover:bg-gray-200 hover:text-gray-600 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+            class="tap-target-sm absolute top-1.5 right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-200 hover:text-gray-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-300"
             :title="t('office.common.remove')"
             :aria-label="t('office.common.remove')"
             @click="emit('remove', item.id)"

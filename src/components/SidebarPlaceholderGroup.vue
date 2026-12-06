@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
+import { moveListboxFocus } from '@/utils/listboxKeyboard'
 import type { PlaceholderFeature, PlaceholderGroup } from '@/utils/placeholderGroups'
 
 interface MenuTransition {
@@ -47,7 +48,7 @@ const { t } = useI18n()
       <component :is="group.icon" :size="18" />
       <span class="flex-1 truncate">{{ t(group.labelKey) }}</span>
       <span
-        class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+        class="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
       >
         {{ t('nav.soon') }}
       </span>
@@ -71,6 +72,7 @@ const { t } = useI18n()
         <div
           class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
           role="listbox"
+          @keydown="moveListboxFocus"
         >
           <button
             v-for="feature in group.features"

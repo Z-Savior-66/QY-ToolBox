@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
           v-model="text"
           rows="7"
           :placeholder="t('office.textImage.placeholder')"
-          class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
           @focus="selectAllOnFocus"
         ></textarea>
       </label>
@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
             type="number"
             min="8"
             max="200"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
             type="number"
             min="160"
             max="2400"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
             type="number"
             min="0"
             max="200"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -294,7 +294,7 @@ onBeforeUnmount(() => {
             min="1"
             max="3"
             step="0.1"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
         <ToggleSwitch v-model="transparent" />
         {{ t('office.textImage.transparent') }}
       </label>
-      <p class="text-xs text-gray-400 dark:text-gray-500">{{ t('office.textImage.hint') }}</p>
+      <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('office.textImage.hint') }}</p>
     </section>
 
     <section class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
@@ -326,18 +326,18 @@ onBeforeUnmount(() => {
           :aria-label="t('office.common.preview')"
           @click="openPreview"
         >
-          <canvas v-show="hasPreview" ref="canvasRef" class="max-h-full max-w-full rounded shadow-sm"></canvas>
-          <p v-if="!hasPreview" class="max-w-[220px] text-center text-sm text-gray-400 dark:text-gray-500">
+          <canvas v-show="hasPreview" ref="canvasRef" class="max-h-full max-w-full rounded-md shadow-sm"></canvas>
+          <p v-if="!hasPreview" class="max-w-[220px] text-center text-sm text-gray-500 dark:text-gray-400">
             {{ t('office.textImage.empty') }}
           </p>
         </button>
       </div>
-      <p v-if="errorText" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
       <div class="mt-4 grid grid-cols-2 gap-2">
         <button
           type="button"
           :disabled="!hasPreview"
-          class="inline-flex items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center justify-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="exportImage('image/png')"
         >
           <Download :size="15" />
@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
           class="inline-flex items-center justify-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
           @click="copyImage"
         >
-          <Check v-if="copied" :size="15" class="text-green-600 dark:text-green-400" />
+          <Check v-if="copied" :size="15" class="text-green-700 dark:text-green-400" />
           <Copy v-else :size="15" />
           {{ copied ? t('office.textImage.copied') : t('office.textImage.copyImage') }}
         </button>
@@ -384,7 +384,7 @@ onBeforeUnmount(() => {
       >
         <button
           type="button"
-          class="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-700 transition hover:bg-white dark:bg-gray-800/90 dark:text-gray-200 dark:hover:bg-gray-700"
+          class="tap-target absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-700 transition hover:bg-white dark:bg-gray-800/90 dark:text-gray-200 dark:hover:bg-gray-700"
           :aria-label="t('office.common.close')"
           @click="closePreview"
         >

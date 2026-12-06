@@ -104,7 +104,7 @@ async function applyAuto() {
           type="button"
           :disabled="disabled || !imageUrl || isAnalyzing"
           :title="!imageUrl ? t('color.needImage') : undefined"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="applyAuto"
         >
           <Sparkles :size="13" />
@@ -150,7 +150,7 @@ async function applyAuto() {
                 :max="field.max"
                 step="1"
                 :disabled="disabled"
-                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onNumberInput(field, $event)"
                 @blur="onNumberBlur(field, $event)"
@@ -169,7 +169,7 @@ async function applyAuto() {
             :max="field.max"
             step="1"
             :disabled="disabled"
-            class="w-full accent-blue-600 disabled:opacity-50"
+            class="w-full accent-indigo-600 disabled:opacity-50"
             @input="update(field, Number(($event.target as HTMLInputElement).value))"
           />
         </div>
@@ -195,7 +195,7 @@ async function applyAuto() {
                 :max="field.max"
                 step="1"
                 :disabled="disabled"
-                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onNumberInput(field, $event)"
                 @blur="onNumberBlur(field, $event)"
@@ -214,7 +214,7 @@ async function applyAuto() {
             :max="field.max"
             step="1"
             :disabled="disabled"
-            class="w-full accent-blue-600 disabled:opacity-50"
+            class="w-full accent-indigo-600 disabled:opacity-50"
             @input="update(field, Number(($event.target as HTMLInputElement).value))"
           />
         </div>

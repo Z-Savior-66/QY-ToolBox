@@ -216,7 +216,7 @@ function toggleIcoSize(size: number) {
                 max="100"
                 step="1"
                 :disabled="disabled || !isQualityEnabled"
-                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onQualityInput"
                 @blur="onQualityBlur"
@@ -232,12 +232,12 @@ function toggleIcoSize(size: number) {
             min="1"
             max="100"
             :disabled="disabled || !isQualityEnabled"
-            class="w-full accent-blue-600 disabled:opacity-50"
+            class="w-full accent-indigo-600 disabled:opacity-50"
           />
           <!-- 悬停提示：无损格式下滑块不可用 -->
           <span
             v-if="losslessHint"
-            class="pointer-events-none absolute -top-6 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:bg-gray-100 dark:text-gray-900"
+            class="pointer-events-none absolute -top-6 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:bg-gray-100 dark:text-gray-900"
           >
             {{ t(losslessHint) }}
           </span>
@@ -259,7 +259,7 @@ function toggleIcoSize(size: number) {
                 max="180"
                 step="1"
                 :disabled="disabled"
-                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onRotateInput"
                 @blur="onRotateBlur"
@@ -276,7 +276,7 @@ function toggleIcoSize(size: number) {
             max="180"
             step="1"
             :disabled="disabled"
-            class="w-full accent-blue-600 disabled:opacity-50"
+            class="w-full accent-indigo-600 disabled:opacity-50"
             @input="update('rotate', Number(($event.target as HTMLInputElement).value))"
           />
         </div>
@@ -311,7 +311,7 @@ function toggleIcoSize(size: number) {
             class="shrink-0 rounded-md border px-2.5 py-2.5 text-xs font-medium transition disabled:opacity-50"
             :class="
               settings.icoFull
-                ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
+                ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
                 : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
             "
             :title="t('settings.icoFullTitle')"
@@ -327,7 +327,7 @@ function toggleIcoSize(size: number) {
             class="flex-1 rounded-md border px-1.5 py-2.5 text-xs font-medium transition disabled:opacity-50"
             :class="
               settings.icoSizes.includes(size)
-                ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
+                ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
                 : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
             "
             :title="`${size}×${size}`"
@@ -353,7 +353,7 @@ function toggleIcoSize(size: number) {
                 max="100"
                 step="1"
                 :disabled="disabled"
-                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onPercentInput"
                 @blur="onPercentBlur"
@@ -369,7 +369,7 @@ function toggleIcoSize(size: number) {
             min="1"
             max="100"
             :disabled="disabled"
-            class="w-full accent-blue-600 disabled:opacity-50"
+            class="w-full accent-indigo-600 disabled:opacity-50"
             @input="update('percent', Number(($event.target as HTMLInputElement).value))"
           />
         </div>

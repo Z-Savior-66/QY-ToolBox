@@ -124,7 +124,7 @@ onMounted(() => {
           type="button"
           :disabled="disabled || !hasImage || isAnalyzing"
           :title="!hasImage ? t('restore.needImage') : undefined"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="applyAuto"
         >
           <Sparkles :size="13" />
@@ -157,7 +157,7 @@ onMounted(() => {
                 :max="field.max"
                 step="1"
                 :disabled="disabled"
-                class="w-9 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onNumberInput(field, $event)"
                 @blur="onNumberBlur(field, $event)"
@@ -174,7 +174,7 @@ onMounted(() => {
             :max="field.max"
             step="1"
             :disabled="disabled"
-            class="w-full accent-blue-600 disabled:opacity-50"
+            class="w-full accent-indigo-600 disabled:opacity-50"
             @input="update(field, Number(($event.target as HTMLInputElement).value))"
           />
         </div>
@@ -182,18 +182,18 @@ onMounted(() => {
     </div>
 
     <div
-      class="mt-5 rounded-lg border border-blue-100 bg-blue-50/50 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/20"
+      class="mt-5 rounded-lg border border-indigo-100 bg-indigo-50/50 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/20"
     >
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-start gap-2.5">
-          <ScanFace :size="18" class="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
+          <ScanFace :size="18" class="mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-sm font-medium text-gray-800 dark:text-gray-200">
                 {{ t('restore.ai') }}
               </span>
               <span
-                class="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-blue-700 dark:bg-blue-900/60 dark:text-blue-300"
+                class="rounded-md bg-indigo-100 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300"
               >
                 GFPGAN
               </span>
@@ -210,7 +210,7 @@ onMounted(() => {
           :aria-label="t('restore.ai')"
           :disabled="disabled"
           class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50"
-          :class="aiEnabled ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'"
+          :class="aiEnabled ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-gray-700'"
           @click="toggleAi"
         >
           <span
@@ -222,17 +222,17 @@ onMounted(() => {
 
       <div
         v-if="aiEnabled"
-        class="mt-2.5 border-t border-blue-100 pt-2.5 dark:border-blue-900/50"
+        class="mt-2.5 border-t border-indigo-100 pt-2.5 dark:border-indigo-900/50"
       >
         <div class="flex items-center justify-between gap-2">
           <p
             class="text-xs"
             :class="
               aiFaceState.status === 'error'
-                ? 'text-red-600 dark:text-red-400'
+                ? 'text-red-700 dark:text-red-400'
                 : aiFaceState.status === 'ready'
                   ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-blue-600 dark:text-blue-400'
+                  : 'text-indigo-600 dark:text-indigo-400'
             "
             :title="aiFaceState.status === 'error' ? aiFaceState.error : undefined"
           >
@@ -254,7 +254,7 @@ onMounted(() => {
             v-if="aiFaceState.status === 'error'"
             type="button"
             :disabled="disabled"
-            class="shrink-0 text-xs font-medium text-blue-600 underline underline-offset-2 disabled:opacity-50 dark:text-blue-400"
+            class="shrink-0 text-xs font-medium text-indigo-600 underline underline-offset-2 disabled:opacity-50 dark:text-indigo-400"
             @click="retryAi"
           >
             {{ t('restore.aiRetry') }}
@@ -263,10 +263,10 @@ onMounted(() => {
 
         <div
           v-if="aiFaceState.status === 'downloading'"
-          class="mt-1.5 h-1 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900/60"
+          class="mt-1.5 h-1 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-900/60"
         >
           <div
-            class="h-full rounded-full bg-blue-600 transition-[width] duration-200 dark:bg-blue-400"
+            class="h-full rounded-full bg-indigo-600 transition-[width] duration-200 dark:bg-indigo-400"
             :style="{ width: `${Math.round(aiFaceState.fraction * 100)}%` }"
           ></div>
         </div>

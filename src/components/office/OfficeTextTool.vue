@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
             v-model="oldText"
             rows="9"
             :placeholder="t('office.diff.originalPlaceholder')"
-            class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           ></textarea>
         </label>
@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
             v-model="newText"
             rows="9"
             :placeholder="t('office.diff.modifiedPlaceholder')"
-            class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           ></textarea>
         </label>
@@ -229,16 +229,16 @@ onBeforeUnmount(() => {
     <section class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
       <div class="mb-3 flex flex-wrap items-center gap-3 text-sm">
         <h3 class="font-semibold text-gray-900 dark:text-gray-100">{{ t('office.common.output') }}</h3>
-        <span class="rounded bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-950 dark:text-green-300">
+        <span class="rounded-md bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-950 dark:text-green-300">
           {{ t('office.diff.added') }} {{ lineDiff?.added ?? 0 }}
         </span>
-        <span class="rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300">
+        <span class="rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300">
           {{ t('office.diff.removed') }} {{ lineDiff?.removed ?? 0 }}
         </span>
       </div>
 
       <p v-if="diffEmpty" class="text-sm text-gray-500 dark:text-gray-400">{{ t('office.diff.empty') }}</p>
-      <p v-else-if="diffSame" class="text-sm text-green-600 dark:text-green-400">
+      <p v-else-if="diffSame" class="text-sm text-green-700 dark:text-green-400">
         {{ t('office.diff.same') }}
       </p>
 
@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
           >{{ change.value }}</span
         >
       </div>
-      <p v-if="diffLoading" class="mt-2 text-xs text-gray-400 dark:text-gray-500">
+      <p v-if="diffLoading" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
         {{ t('office.common.processing') }}
       </p>
     </section>
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
       v-model="wordText"
       rows="12"
       :placeholder="t('office.wordCount.placeholder')"
-      class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+      class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
       @focus="selectAllOnFocus"
     ></textarea>
     <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -348,7 +348,7 @@ onBeforeUnmount(() => {
         v-model="caseInput"
         rows="5"
         :placeholder="t('office.case.placeholder')"
-        class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
         @focus="selectAllOnFocus"
       ></textarea>
     </section>
@@ -368,10 +368,10 @@ onBeforeUnmount(() => {
           </span>
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
             @click="copyValue(item.style, item.value)"
           >
-            <Check v-if="copiedKey === item.style" :size="12" class="text-green-600 dark:text-green-400" />
+            <Check v-if="copiedKey === item.style" :size="12" class="text-green-700 dark:text-green-400" />
             <Copy v-else :size="12" />
             {{ copiedKey === item.style ? t('office.common.copied') : t('office.common.copy') }}
           </button>
@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
           v-model="dedupeInput"
           rows="12"
           :placeholder="t('office.dedupe.placeholder')"
-          class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
           @focus="selectAllOnFocus"
         ></textarea>
       </div>

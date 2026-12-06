@@ -48,7 +48,7 @@ function setFit(fit: PresetFrame['fit']) {
         class="rounded-md border px-2 py-2 text-left transition disabled:opacity-50"
         :class="
           props.settings.preset.id === preset.id
-            ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/50'
+            ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50'
             : 'border-gray-300 bg-white hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700'
         "
         @click="selectPreset(preset)"
@@ -57,13 +57,13 @@ function setFit(fit: PresetFrame['fit']) {
           class="block text-sm font-medium"
           :class="
             props.settings.preset.id === preset.id
-              ? 'text-blue-700 dark:text-blue-300'
+              ? 'text-indigo-700 dark:text-indigo-300'
               : 'text-gray-700 dark:text-gray-300'
           "
         >
           {{ t(`preset.${preset.id}`) }}
         </span>
-        <span class="block text-[11px] text-gray-500 dark:text-gray-400">
+        <span class="block text-xs text-gray-500 dark:text-gray-400">
           {{ preset.width }} × {{ preset.height }}
         </span>
       </button>

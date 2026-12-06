@@ -81,6 +81,7 @@ import {
   type PlaceholderFeature,
 } from '@/utils/placeholderGroups'
 import { useTheme } from '@/composables/useTheme'
+import { moveListboxFocus } from '@/utils/listboxKeyboard'
 import { useI18n } from '@/composables/useI18n'
 import { blobToExt } from '@/utils/format'
 import { splitIcoBySize } from '@/utils/image'
@@ -1001,7 +1002,7 @@ onBeforeUnmount(() => {
       >
         <button
           type="button"
-          class="mr-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 lg:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative mr-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 lg:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           :title="t('nav.menu')"
           :aria-label="t('nav.menu')"
           aria-controls="toolbox-sidebar"
@@ -1012,7 +1013,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="rounded-full border border-gray-200 bg-white p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           :title="theme === 'dark' ? t('theme.light') : t('theme.dark')"
           :aria-label="theme === 'dark' ? t('theme.light') : t('theme.dark')"
           @click="toggleTheme"
@@ -1022,7 +1023,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           :title="t('lang.switch')"
           :aria-label="t('lang.switch')"
           @click="toggleLocale"
@@ -1031,7 +1032,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           :title="t('feedback.button')"
           :aria-label="t('feedback.button')"
           @click="feedbackOpen = true"
@@ -1064,7 +1065,7 @@ onBeforeUnmount(() => {
         <button
           v-if="expandVisible"
           type="button"
-          class="fixed left-3 top-3 z-40 hidden rounded-full border border-gray-200 bg-white p-2 text-gray-500 shadow-sm transition hover:bg-gray-200 hover:text-gray-700 lg:inline-flex dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target fixed left-3 top-3 z-40 hidden rounded-full border border-gray-200 bg-white p-2 text-gray-500 shadow-sm transition hover:bg-gray-200 hover:text-gray-700 lg:inline-flex dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           :title="t('nav.expand')"
           :aria-label="t('nav.expand')"
           @click="expandSidebar"
@@ -1114,7 +1115,7 @@ onBeforeUnmount(() => {
               </p>
               <button
                 type="button"
-                class="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-500 transition hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+                class="tap-target-sm absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-500 transition hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
                 :title="isDesktop ? t('nav.collapse') : t('nav.close')"
                 :aria-label="isDesktop ? t('nav.collapse') : t('nav.close')"
                 @click="closeSidebar"
@@ -1179,6 +1180,7 @@ onBeforeUnmount(() => {
                     ref="imageMenuRef"
                     class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
+                    @keydown="moveListboxFocus"
                   >
                   <div
                     v-if="activeTool !== 'audio'"
@@ -1209,7 +1211,7 @@ onBeforeUnmount(() => {
                     <span class="flex-1 truncate">{{ t(tool.labelKey) }}</span>
                     <span
                       v-if="!tool.available"
-                      class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                      class="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
                     >
                       {{ t('nav.soon') }}
                     </span>
@@ -1266,6 +1268,7 @@ onBeforeUnmount(() => {
                     ref="docMenuRef"
                     class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
+                    @keydown="moveListboxFocus"
                   >
                     <div
                       v-if="activeTool === 'doc'"
@@ -1347,6 +1350,7 @@ onBeforeUnmount(() => {
                     ref="convertMenuRef"
                     class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
+                    @keydown="moveListboxFocus"
                   >
                     <div
                       v-if="activeTool === 'convert'"
@@ -1442,6 +1446,7 @@ onBeforeUnmount(() => {
                     ref="videoMenuRef"
                     class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
+                    @keydown="moveListboxFocus"
                   >
                     <div
                       v-if="activeTool === 'video'"
@@ -1472,7 +1477,7 @@ onBeforeUnmount(() => {
                       <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
                       <span
                         v-if="feature.available === false"
-                        class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                        class="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
                       >
                         {{ t('nav.soon') }}
                       </span>
@@ -1529,6 +1534,7 @@ onBeforeUnmount(() => {
                     ref="audioMenuRef"
                     class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
+                    @keydown="moveListboxFocus"
                   >
                   <div
                     v-if="activeTool === 'audio'"
@@ -1559,7 +1565,7 @@ onBeforeUnmount(() => {
                     <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
                     <span
                       v-if="feature.available === false"
-                      class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                      class="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
                     >
                       {{ t('nav.soon') }}
                     </span>
@@ -1598,7 +1604,7 @@ onBeforeUnmount(() => {
                   <span class="flex-1 truncate">{{ t('nav.extract') }}</span>
                   <span
                     v-if="extractComingSoon"
-                    class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                    class="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
                   >
                     {{ t('nav.soon') }}
                   </span>
@@ -1624,6 +1630,7 @@ onBeforeUnmount(() => {
                     ref="extractMenuRef"
                     class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
+                    @keydown="moveListboxFocus"
                   >
                     <div
                       v-if="activeTool === 'extract'"
@@ -1705,6 +1712,7 @@ onBeforeUnmount(() => {
                     ref="officeMenuRef"
                     class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
                     role="listbox"
+                    @keydown="moveListboxFocus"
                   >
                     <div
                       v-if="activeTool === 'office'"

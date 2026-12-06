@@ -153,13 +153,13 @@ onBeforeUnmount(() => {
         </div>
         <span
           v-if="doneCount"
-          class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+          class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
         >
           {{ t('office.scan.multiple', { n: doneCount }) }}
         </span>
         <span
           v-if="failedCount"
-          class="rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300"
+          class="rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300"
         >
           {{ t('office.scan.failedCount', { n: failedCount }) }}
         </span>
@@ -172,14 +172,14 @@ onBeforeUnmount(() => {
           class="rounded-lg border border-gray-200 p-4 dark:border-gray-800"
         >
           <div class="mb-2 flex min-w-0 flex-wrap items-center gap-2">
-            <span class="text-xs font-medium text-gray-400 dark:text-gray-500">#{{ index + 1 }}</span>
+            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">#{{ index + 1 }}</span>
             <span
               v-if="item.format"
-              class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+              class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
             >
               {{ item.format }}
             </span>
-            <span class="min-w-0 truncate text-xs text-gray-400 dark:text-gray-500">
+            <span class="min-w-0 truncate text-xs text-gray-500 dark:text-gray-400">
               {{ item.name }}
             </span>
           </div>
@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
             {{ t('office.common.processing') }}
           </div>
 
-          <p v-else-if="item.status === 'error'" class="py-2 text-sm text-red-600 dark:text-red-400">
+          <p v-else-if="item.status === 'error'" class="py-2 text-sm text-red-700 dark:text-red-400">
             {{ t('office.scan.noBarcode') }}
           </p>
 
@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
             class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-sm text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           ></textarea>
 
-          <p v-if="copyErrorId === item.id" class="mt-2 text-xs text-red-600 dark:text-red-400">
+          <p v-if="copyErrorId === item.id" class="mt-2 text-xs text-red-700 dark:text-red-400">
             {{ t('office.common.copyFailed') }}
           </p>
 
@@ -225,13 +225,13 @@ onBeforeUnmount(() => {
               class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
               @click="copyItem(item)"
             >
-              <Check v-if="copiedId === item.id" :size="14" class="text-green-600 dark:text-green-400" />
+              <Check v-if="copiedId === item.id" :size="14" class="text-green-700 dark:text-green-400" />
               <Copy v-else :size="14" />
               {{ copiedId === item.id ? t('office.common.copied') : t('office.common.copy') }}
             </button>
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40"
+              class="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40"
               @click="removeItem(item.id)"
             >
               <Trash2 :size="14" />

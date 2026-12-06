@@ -31,10 +31,35 @@ html.theme-transition *::after {
     color 300ms ease !important;
 }
 
-/* 键盘焦点：按钮统一可见轮廓 */
+/* 键盘焦点：按钮统一可见轮廓。
+   用中性深色/白色而非强调色，才能在浅色页面与实心 indigo/red 主按钮上都达到 3:1。 */
 button:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid #111827;
   outline-offset: 2px;
+}
+.dark button:focus-visible {
+  outline-color: #ffffff;
+}
+
+/* 触摸目标：视觉尺寸不变，用伪元素把可点击范围撑大。
+   仅用于图标类小控件——带文字按钮的实际面积已足够，无需扩张以免遮挡相邻内容。
+   元素本身必须已定位（relative / absolute）。
+   tap-target 用于周围有余量的独立按钮；tap-target-sm 用于紧凑组内的控件。 */
+.tap-target::after,
+.tap-target-sm::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.tap-target::after {
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+}
+.tap-target-sm::after {
+  width: max(100%, 36px);
+  height: max(100%, 36px);
 }
 
 /* 尊重系统「减弱动效」设置 */

@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
           <input
             v-model="value"
             type="text"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             :placeholder="t('office.barcode.contentPlaceholder')"
             @focus="selectAllOnFocus"
           />
@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
             type="number"
             min="1"
             max="8"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
             type="number"
             min="24"
             max="300"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
             type="number"
             min="0"
             max="60"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
             min="8"
             max="48"
             :disabled="!displayValue"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
         </label>
@@ -212,11 +212,11 @@ onBeforeUnmount(() => {
       </div>
       <div class="mt-4 flex min-h-[200px] flex-1 items-center justify-center overflow-hidden rounded-md border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-800/40">
         <canvas v-show="hasPreview" ref="canvasRef" class="max-h-[260px] max-w-full"></canvas>
-        <p v-if="!hasPreview" class="max-w-[220px] text-center text-sm text-gray-400 dark:text-gray-500">
+        <p v-if="!hasPreview" class="max-w-[220px] text-center text-sm text-gray-500 dark:text-gray-400">
           {{ errorText || t('office.barcode.contentPlaceholder') }}
         </p>
       </div>
-      <p v-if="errorText && hasPreview" class="mt-3 text-sm text-red-600 dark:text-red-400">
+      <p v-if="errorText && hasPreview" class="mt-3 text-sm text-red-700 dark:text-red-400">
         {{ errorText }}
       </p>
       <div class="mt-4 grid grid-cols-2 gap-2">
@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="!hasPreview"
-          class="inline-flex items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center justify-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="downloadPng"
         >
           <Download :size="15" />

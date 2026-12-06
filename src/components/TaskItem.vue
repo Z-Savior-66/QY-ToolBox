@@ -100,22 +100,26 @@ const statusText = computed(() => {
       return t('task.done')
     case 'error':
       return t('task.error')
+    default:
+      return ''
   }
 })
 
 const statusColor = computed(() => {
   if (props.task.converting) {
-    return 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
+    return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
   }
   switch (props.task.status) {
     case 'pending':
       return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
     case 'processing':
-      return 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
+      return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
     case 'done':
       return 'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-300'
     case 'error':
       return 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300'
+    default:
+      return ''
   }
 })
 
@@ -137,7 +141,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
     <div
       role="button"
       tabindex="0"
-      class="relative h-20 w-20 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-gray-800"
+      class="relative h-20 w-20 flex-shrink-0 cursor-zoom-in overflow-hidden rounded-md bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-gray-800"
       :title="
         task.status === 'done'
           ? t('task.previewResult')
@@ -159,7 +163,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
       />
       <div
         v-else
-        class="flex h-full w-full items-center justify-center text-gray-400 dark:text-gray-500"
+        class="flex h-full w-full items-center justify-center text-gray-500 dark:text-gray-400"
       >
         <LoaderCircle :size="18" class="animate-spin" />
       </div>
@@ -204,15 +208,15 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
               class="ml-1.5 font-medium"
               :class="
                 ratio >= 0
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-amber-600 dark:text-amber-400'
+                  ? 'text-green-700 dark:text-green-400'
+                  : 'text-amber-700 dark:text-amber-400'
               "
             >
               {{ ratio >= 0 ? '-' : '+' }}{{ Math.abs(ratio).toFixed(1) }}%
             </span>
           </template>
         </p>
-        <p v-if="task.status === 'error'" class="mt-1 text-xs text-red-600 dark:text-red-400">
+        <p v-if="task.status === 'error'" class="mt-1 text-xs text-red-700 dark:text-red-400">
           {{ task.error?.startsWith('task.error') ? t(task.error) : task.error }}
         </p>
       </div>
@@ -226,11 +230,11 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
         <div class="flex w-[188px] max-w-full items-center">
           <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
             <div
-              class="h-full rounded-full bg-blue-500 transition-all duration-200"
+              class="h-full rounded-full bg-indigo-500 transition-all duration-200"
               :style="{ width: `${task.progress}%` }"
             ></div>
           </div>
-          <span class="ml-2 shrink-0 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
+          <span class="ml-2 shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
             {{ t(task.stage) }} {{ task.progress }}%
           </span>
         </div>
@@ -241,7 +245,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
         <button
           v-if="task.status === 'done'"
           type="button"
-          class="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           :disabled="disabled"
           @click="emit('download', task)"
         >
@@ -266,7 +270,7 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
           </span>
           <button
             type="button"
-            class="inline-flex w-16 shrink-0 items-center justify-center gap-1 rounded-md border border-transparent py-1 text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            class="inline-flex w-16 shrink-0 items-center justify-center gap-1 rounded-md border border-transparent py-1 text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             :disabled="disabled || task.status === 'processing'"
             @click="emit('remove', task.id)"
           >

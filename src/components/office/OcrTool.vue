@@ -289,7 +289,7 @@ onBeforeUnmount(() => {
             {{ t(language.labelKey) }}
           </button>
         </div>
-        <p v-if="usesRemote" class="mt-2 text-xs text-amber-600 dark:text-amber-400">
+        <p v-if="usesRemote" class="mt-2 text-xs text-amber-700 dark:text-amber-400">
           {{ t('office.ocr.remoteHint') }}
         </p>
       </div>
@@ -298,7 +298,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="!items.length || busy"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="recognize"
         >
           <LoaderCircle v-if="busy" :size="15" class="animate-spin" />
@@ -332,7 +332,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
         </h3>
         <span
           v-if="items.filter((item) => item.status === 'done').length"
-          class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+          class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
         >
           {{ t('office.scan.multiple', { n: items.filter((item) => item.status === 'done').length }) }}
         </span>
@@ -358,8 +358,8 @@ onBeforeUnmount(() => {
           class="rounded-lg border border-gray-200 p-4 dark:border-gray-800"
         >
           <div class="mb-2 flex min-w-0 flex-wrap items-center gap-3">
-            <span class="text-xs font-medium text-gray-400 dark:text-gray-500">#{{ index + 1 }}</span>
-            <span class="min-w-0 flex-1 truncate text-xs text-gray-400 dark:text-gray-500" :title="item.name">
+            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">#{{ index + 1 }}</span>
+            <span class="min-w-0 flex-1 truncate text-xs text-gray-500 dark:text-gray-400" :title="item.name">
               {{ item.name }}
             </span>
             <span v-if="item.confidence" class="text-xs text-gray-500 dark:text-gray-400">
@@ -370,7 +370,7 @@ onBeforeUnmount(() => {
             </span>
           </div>
 
-          <p v-if="item.status === 'error'" class="py-2 text-sm text-red-600 dark:text-red-400">
+          <p v-if="item.status === 'error'" class="py-2 text-sm text-red-700 dark:text-red-400">
             {{ t('office.ocr.empty') }}
           </p>
           <textarea
@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
             readonly
             rows="8"
             :placeholder="t('office.ocr.placeholder')"
-            class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+            class="scrollbar-none w-full resize-y rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
             @focus="selectAllOnFocus"
           ></textarea>
 
@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
               class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
               @click="copyItem(item)"
             >
-              <Check v-if="copiedId === item.id" :size="14" class="text-green-600 dark:text-green-400" />
+              <Check v-if="copiedId === item.id" :size="14" class="text-green-700 dark:text-green-400" />
               <Copy v-else :size="14" />
               {{ copiedId === item.id ? t('office.common.copied') : t('office.common.copy') }}
             </button>

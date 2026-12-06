@@ -615,17 +615,17 @@ onBeforeUnmount(() => {
         </p>
         <button
           type="button"
-          class="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center transition hover:border-blue-400 hover:bg-blue-50/40 dark:border-gray-700 dark:bg-gray-800/40 dark:hover:border-blue-600 dark:hover:bg-blue-950/20"
+          class="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-gray-700 dark:bg-gray-800/40 dark:hover:border-indigo-600 dark:hover:bg-indigo-950/20"
           @click="zipInputRef?.click()"
         >
-          <FileArchive :size="28" class="text-gray-400 dark:text-gray-500" />
+          <FileArchive :size="28" class="text-gray-500 dark:text-gray-400" />
           <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ archiveName || t('office.unzip.hint') }}
           </span>
-          <span v-if="archiveName" class="text-xs text-gray-400 dark:text-gray-500">
+          <span v-if="archiveName" class="text-xs text-gray-500 dark:text-gray-400">
             {{ formatBytes(archiveSize) }}
           </span>
-          <span v-else class="text-xs text-gray-400 dark:text-gray-500">
+          <span v-else class="text-xs text-gray-500 dark:text-gray-400">
             {{ t('office.common.dropHint') }}
           </span>
         </button>
@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
         {{ t('office.unzip.loading') }}
       </div>
 
-      <p v-if="loadError" class="text-sm text-red-600 dark:text-red-400">{{ loadError }}</p>
+      <p v-if="loadError" class="text-sm text-red-700 dark:text-red-400">{{ loadError }}</p>
 
       <template v-if="entries.length">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -651,7 +651,7 @@ onBeforeUnmount(() => {
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="rounded px-1.5 py-0.5 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+              class="rounded-md px-1.5 py-1 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
               @click="selectedPaths.length === fileEntries.length ? deselectAll() : selectAll()"
             >
               {{ selectedPaths.length === fileEntries.length ? t('office.unzip.deselectAll') : t('office.unzip.selectAll') }}
@@ -663,10 +663,10 @@ onBeforeUnmount(() => {
           <div
             v-for="entry in entries"
             :key="entry.name"
-            class="flex items-center gap-2 border-b border-gray-100 px-2.5 py-1.5 text-sm last:border-b-0 dark:border-gray-800"
+            class="relative flex items-center gap-2 border-b border-gray-100 px-2.5 py-1.5 text-sm last:border-b-0 dark:border-gray-800"
             :class="
               previewEntry?.name === entry.name
-                ? 'bg-blue-50 dark:bg-blue-950/40'
+                ? 'bg-indigo-50 dark:bg-indigo-950/40'
                 : entry.dir
                   ? 'bg-gray-50/60 dark:bg-gray-800/40'
                   : 'hover:bg-gray-100 dark:hover:bg-gray-800/60'
@@ -679,7 +679,7 @@ onBeforeUnmount(() => {
             <input
               v-if="!entry.dir"
               type="checkbox"
-              class="h-3.5 w-3.5 shrink-0 rounded border-gray-300 accent-blue-600"
+              class="h-3.5 w-3.5 shrink-0 rounded-md border-gray-300 accent-indigo-600"
               :checked="selectedPaths.includes(entry.path)"
               @click.stop
               @change="toggleSelect(entry.path)"
@@ -691,17 +691,17 @@ onBeforeUnmount(() => {
               :size="15"
               class="shrink-0 text-purple-500"
             />
-            <FileText v-else :size="15" class="shrink-0 text-gray-400 dark:text-gray-500" />
+            <FileText v-else :size="15" class="shrink-0 text-gray-500 dark:text-gray-400" />
             <span class="min-w-0 flex-1 break-words text-gray-700 dark:text-gray-300">
               {{ entry.path }}
             </span>
-            <span v-if="!entry.dir" class="shrink-0 text-xs text-gray-400 dark:text-gray-500">
+            <span v-if="!entry.dir" class="shrink-0 text-xs text-gray-500 dark:text-gray-400">
               {{ formatBytes(entry.size) }}
             </span>
             <button
               v-if="!entry.dir"
               type="button"
-              class="shrink-0 rounded p-1 text-gray-400 transition hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+              class="shrink-0 rounded-md p-1 text-gray-500 transition dark:text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
               :title="t('office.unzip.download')"
               :aria-label="t('office.unzip.download')"
               @click.stop="downloadOne(entry)"
@@ -711,11 +711,11 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <p class="text-xs text-gray-400 dark:text-gray-500">{{ t('office.unzip.multiHint') }}</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('office.unzip.multiHint') }}</p>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <p
             v-if="selectedPaths.length"
-            class="mr-auto shrink-0 text-xs text-gray-400 dark:text-gray-500"
+            class="mr-auto shrink-0 text-xs text-gray-500 dark:text-gray-400"
           >
             {{ t('office.unzip.selected', { n: selectedPaths.length }) }}
           </p>
@@ -742,7 +742,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="!selectedPaths.length"
-              class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-transparent bg-blue-600 px-1.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+              class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-transparent bg-indigo-600 px-1.5 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
               @click="downloadSelected"
             >
               <Download :size="13" />
@@ -751,12 +751,12 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
-        <p v-if="extractDone" class="text-xs text-green-600 dark:text-green-400">
+        <p v-if="extractDone" class="text-xs text-green-700 dark:text-green-400">
           {{ t('office.unzip.extractDone', { n: extractDone }) }}
         </p>
       </template>
 
-      <p v-else-if="!loading && !loadError && !archiveName" class="text-xs text-gray-400 dark:text-gray-500">
+      <p v-else-if="!loading && !loadError && !archiveName" class="text-xs text-gray-500 dark:text-gray-400">
         {{ t('office.unzip.hint') }}
       </p>
       <p v-else-if="!loading && !loadError" class="text-sm text-gray-500 dark:text-gray-400">
@@ -772,7 +772,7 @@ onBeforeUnmount(() => {
         <button
           v-if="previewEntry"
           type="button"
-          class="rounded p-1 text-gray-400 transition hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target-sm relative rounded-md p-1 text-gray-500 transition dark:text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           :aria-label="t('office.common.close')"
           @click="previewEntry = null; clearPreview()"
         >
@@ -780,24 +780,24 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div v-if="previewLoading" class="flex flex-1 items-center justify-center text-sm text-gray-400 dark:text-gray-500">
+      <div v-if="previewLoading" class="flex flex-1 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
         <LoaderCircle :size="18" class="mr-2 animate-spin" />
         {{ t('office.common.processing') }}
       </div>
       <div v-else-if="previewKind === 'image'" class="flex flex-1 items-start justify-center overflow-auto">
-        <img :src="previewUrl" :alt="previewEntry?.path" class="max-h-[460px] max-w-full rounded border border-gray-200 object-contain dark:border-gray-800" />
+        <img :src="previewUrl" :alt="previewEntry?.path" class="max-h-[460px] max-w-full rounded-md border border-gray-200 object-contain dark:border-gray-800" />
       </div>
       <div v-else-if="previewKind === 'text'" class="flex min-h-0 flex-1 flex-col">
         <pre class="scrollbar-none max-h-[500px] flex-1 overflow-auto rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-xs leading-5 break-all whitespace-pre-wrap text-gray-700 dark:border-gray-800 dark:bg-gray-800/40 dark:text-gray-300">{{ previewText }}</pre>
-        <p v-if="previewNote" class="mt-2 text-xs text-amber-600 dark:text-amber-400">{{ previewNote }}</p>
+        <p v-if="previewNote" class="mt-2 text-xs text-amber-700 dark:text-amber-400">{{ previewNote }}</p>
       </div>
-      <div v-else-if="previewKind === 'binary'" class="flex flex-1 items-center justify-center text-sm text-gray-400 dark:text-gray-500">
+      <div v-else-if="previewKind === 'binary'" class="flex flex-1 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
         {{ t('office.unzip.binary') }}
       </div>
-      <div v-else-if="previewKind === 'large'" class="flex flex-1 items-center justify-center text-sm text-gray-400 dark:text-gray-500">
+      <div v-else-if="previewKind === 'large'" class="flex flex-1 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
         {{ t('office.unzip.fileTooLarge') }}
       </div>
-      <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 text-gray-400 dark:text-gray-500">
+      <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
         <Archive :size="30" />
         <p class="text-sm">{{ t('office.unzip.selectHint') }}</p>
       </div>
@@ -810,7 +810,7 @@ onBeforeUnmount(() => {
         class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-7 text-center transition"
         :class="
           zipDragging
-            ? 'border-blue-400 bg-blue-50/60 dark:border-blue-600 dark:bg-blue-950/30'
+            ? 'border-indigo-400 bg-indigo-50/60 dark:border-indigo-600 dark:bg-indigo-950/30'
             : 'border-gray-300 bg-gray-50 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-800/40 dark:hover:border-gray-600'
         "
         @click="fileInputRef?.click()"
@@ -818,9 +818,9 @@ onBeforeUnmount(() => {
         @dragleave.prevent="zipDragging = false"
         @drop.prevent="onZipDrop"
       >
-        <FolderPlus :size="28" class="text-gray-400 dark:text-gray-500" />
+        <FolderPlus :size="28" class="text-gray-500 dark:text-gray-400" />
         <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('office.zip.upload') }}</p>
-        <p class="text-xs text-gray-400 dark:text-gray-500">{{ t('office.common.dropHint') }}</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('office.common.dropHint') }}</p>
         <button
           type="button"
           class="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition hover:border-gray-400 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-gray-500 dark:hover:bg-gray-700"
@@ -846,7 +846,7 @@ onBeforeUnmount(() => {
           <p class="text-xs text-gray-500 dark:text-gray-400">{{ zipStats }}</p>
           <button
             type="button"
-            class="rounded px-1.5 py-0.5 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            class="rounded-md px-1.5 py-1 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
             @click="clearLocalFiles"
           >
             {{ t('office.common.clear') }}
@@ -856,7 +856,7 @@ onBeforeUnmount(() => {
           <div
             v-for="row in localRows"
             :key="row.node.path"
-            class="flex items-center gap-2 border-b border-gray-100 px-2.5 py-1.5 text-sm last:border-b-0 dark:border-gray-800"
+            class="relative flex items-center gap-2 border-b border-gray-100 px-2.5 py-1.5 text-sm last:border-b-0 dark:border-gray-800"
             :style="{ paddingLeft: `${10 + row.depth * 16}px` }"
           >
             <template v-if="row.node.dir">
@@ -868,18 +868,18 @@ onBeforeUnmount(() => {
               >
                 <ChevronRight
                   :size="14"
-                  class="shrink-0 text-gray-400 transition-transform dark:text-gray-500"
+                  class="shrink-0 text-gray-500 transition-transform dark:text-gray-400"
                   :class="collapsedDirs.has(row.node.path) ? '' : 'rotate-90'"
                 />
                 <Folder :size="15" class="shrink-0 text-amber-500 dark:text-amber-400" />
                 <span class="min-w-0 flex-1 break-words text-gray-700 dark:text-gray-300">
                   {{ row.node.name }}
                 </span>
-                <span class="shrink-0 text-xs text-gray-400 dark:text-gray-500">{{ dirFileCount(row.node) }}</span>
+                <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ dirFileCount(row.node) }}</span>
               </button>
               <button
                 type="button"
-                class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                class="tap-target-sm relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-500 transition hover:bg-red-50 dark:text-gray-400 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                 :aria-label="`${t('office.common.remove')} ${row.node.name}`"
                 :title="t('office.common.remove')"
                 @click="removeLocalDir(row.node)"
@@ -889,14 +889,14 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <span class="w-[14px] shrink-0"></span>
-              <FileText :size="15" class="shrink-0 text-gray-400 dark:text-gray-500" />
+              <FileText :size="15" class="shrink-0 text-gray-500 dark:text-gray-400" />
               <span class="min-w-0 flex-1 break-words text-gray-700 dark:text-gray-300">
                 {{ row.node.name }}
               </span>
-              <span class="shrink-0 text-xs text-gray-400 dark:text-gray-500">{{ formatBytes(row.node.entry!.size) }}</span>
+              <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ formatBytes(row.node.entry!.size) }}</span>
               <button
                 type="button"
-                class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                class="tap-target-sm relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-500 transition hover:bg-red-50 dark:text-gray-400 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                 :aria-label="`${t('office.common.remove')} ${row.node.name}`"
                 :title="t('office.common.remove')"
                 @click="removeLocalFile(row.node.entry!.id)"
@@ -907,14 +907,14 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </template>
-      <p v-else class="mt-3 text-xs text-gray-400 dark:text-gray-500">{{ t('office.zip.empty') }}</p>
+      <p v-else class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ t('office.zip.empty') }}</p>
 
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <label class="block">
           <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('office.zip.name') }}
           </span>
-          <div class="flex items-center rounded-md border border-gray-300 bg-white shadow-sm focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 dark:border-gray-700 dark:bg-gray-800">
+          <div class="flex items-center rounded-md border border-gray-300 bg-white shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800">
             <input
               v-model="zipName"
               type="text"
@@ -923,7 +923,7 @@ onBeforeUnmount(() => {
               @input="onZipNameInput"
               @focus="selectAllOnFocus"
             />
-            <span class="shrink-0 pr-3 text-xs text-gray-400 dark:text-gray-500">.zip</span>
+            <span class="shrink-0 pr-3 text-xs text-gray-500 dark:text-gray-400">.zip</span>
           </div>
         </label>
         <label class="block">
@@ -934,11 +934,11 @@ onBeforeUnmount(() => {
         </label>
       </div>
 
-      <p class="mt-4 text-xs text-gray-400 dark:text-gray-500">{{ t('office.zip.localHint') }}</p>
+      <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">{{ t('office.zip.localHint') }}</p>
       <div class="mt-2 flex flex-wrap items-center gap-3">
         <span v-if="zipping" class="text-sm text-gray-500 dark:text-gray-400">{{ Math.round(zipProgress) }}%</span>
         <template v-if="zipResult && !zipping">
-          <span class="inline-flex items-center gap-1 text-sm text-green-600 dark:text-green-400">
+          <span class="inline-flex items-center gap-1 text-sm text-green-700 dark:text-green-400">
             <CheckCircle2 :size="15" />
             {{ t('office.zip.done') }}
           </span>
@@ -957,7 +957,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="zipping || !localFiles.length"
-          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="compress"
         >
           <LoaderCircle v-if="zipping" :size="15" class="animate-spin" />
@@ -967,11 +967,11 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="zipping" class="mt-3 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
         <div
-          class="h-full rounded-full bg-blue-500 transition-[width] duration-200"
+          class="h-full rounded-full bg-indigo-500 transition-[width] duration-200"
           :style="{ width: `${zipProgress}%` }"
         ></div>
       </div>
-      <p v-if="zipError" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ zipError }}</p>
+      <p v-if="zipError" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ zipError }}</p>
     </section>
   </div>
 </template>

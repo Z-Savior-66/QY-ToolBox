@@ -134,7 +134,7 @@ onBeforeUnmount(stop)
         tabindex="0"
         :aria-label="t('gif.previewTitle')"
         :title="t('preview.open')"
-        class="max-h-full max-w-full cursor-zoom-in rounded shadow-md"
+        class="max-h-full max-w-full cursor-zoom-in rounded-md shadow-md"
         @click="openLightbox"
         @keydown.enter.prevent="openLightbox"
         @keydown.space.prevent="openLightbox"

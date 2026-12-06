@@ -179,7 +179,7 @@ defineExpose({ addFiles })
           <button
             type="button"
             :disabled="!items.length || isExporting"
-            class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
             @click="exportGif"
           >
             <Download :size="14" />
@@ -198,7 +198,7 @@ defineExpose({ addFiles })
           >
             <img :src="item.url" alt="" class="h-20 w-full object-cover" />
             <span
-              class="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-[10px] font-medium text-white"
+              class="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-xs font-medium text-white"
             >
               {{ index + 1 }}
             </span>
@@ -207,7 +207,7 @@ defineExpose({ addFiles })
             <button
               type="button"
               :disabled="index === 0"
-              class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
               :aria-label="t('gif.moveUp')"
               :title="t('gif.moveUp')"
               @click="move(index, -1)"
@@ -217,7 +217,7 @@ defineExpose({ addFiles })
             <button
               type="button"
               :disabled="index === items.length - 1"
-              class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
               :aria-label="t('gif.moveDown')"
               :title="t('gif.moveDown')"
               @click="move(index, 1)"
@@ -226,7 +226,7 @@ defineExpose({ addFiles })
             </button>
             <button
               type="button"
-              class="rounded p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-600 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-700 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
               :aria-label="t('gif.remove')"
               :title="t('gif.remove')"
               @click="remove(index)"
@@ -236,7 +236,7 @@ defineExpose({ addFiles })
           </div>
         </div>
       </div>
-      <p v-if="errorText" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="mt-2 text-xs text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
   </div>
 </template>

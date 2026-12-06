@@ -6,8 +6,10 @@ const props = withDefaults(
     modelValue: T
     options: { value: T; label: string; title?: string }[]
     disabled?: boolean
+    /** 默认撑满容器；内容较多、需要按文案自适应宽度时传 false */
+    fullWidth?: boolean
   }>(),
-  { disabled: false },
+  { disabled: false, fullWidth: true },
 )
 
 const emit = defineEmits<{
@@ -51,7 +53,8 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 <template>
   <div
     ref="rootRef"
-    class="relative inline-flex w-full rounded-lg bg-gray-100 p-[3px] dark:bg-gray-800"
+    class="relative rounded-lg bg-gray-100 p-[3px] dark:bg-gray-800"
+    :class="fullWidth ? 'flex w-full' : 'inline-flex'"
   >
     <span
       v-if="activeIndex !== -1 && sliderWidth > 0"
@@ -71,12 +74,13 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       type="button"
       :disabled="disabled"
       :title="option.title"
-      class="relative z-10 flex-1 rounded-md px-2 py-1.5 text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-50"
-      :class="
+      class="relative z-10 rounded-md py-1.5 text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-50"
+      :class="[
+        fullWidth ? 'flex-1 px-2' : 'px-3',
         option.value === modelValue
           ? 'text-indigo-700 dark:text-indigo-300'
-          : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
-      "
+          : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
+      ]"
       @click="emit('update:modelValue', option.value)"
     >
       {{ option.label }}

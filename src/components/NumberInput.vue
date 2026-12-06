@@ -66,7 +66,7 @@ function stepBy(delta: number) {
       :step="step ?? 1"
       :disabled="disabled"
       :placeholder="placeholder"
-      class="w-full rounded-md border border-gray-300 bg-white py-2 pl-2 pr-7 text-center text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+      class="w-full rounded-md border border-gray-300 bg-white py-2 pl-2 pr-7 text-center text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
       @focus="($event.target as HTMLInputElement).select()"
       @input="onInput"
       @blur="onBlur"

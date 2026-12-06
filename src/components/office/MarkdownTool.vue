@@ -236,7 +236,7 @@ void updatePreview()
         v-for="item in toolbar"
         :key="item.key"
         type="button"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+        class="tap-target-sm relative inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
         :title="item.title"
         :aria-label="item.title"
         @click="item.action"
@@ -259,7 +259,7 @@ void updatePreview()
         class="hidden"
         @change="onPick"
       />
-      <span class="ml-auto pr-1 text-xs text-gray-400 dark:text-gray-500">{{ statsText }}</span>
+      <span class="ml-auto pr-1 text-xs text-gray-500 dark:text-gray-400">{{ statsText }}</span>
     </div>
 
     <div class="grid gap-3 lg:grid-cols-2">
@@ -293,7 +293,7 @@ void updatePreview()
             v-html="renderedHtml"
           ></div>
           <!-- eslint-enable vue/no-v-html -->
-          <p v-else class="text-sm text-gray-400 dark:text-gray-500">
+          <p v-else class="text-sm text-gray-500 dark:text-gray-400">
             {{ t('office.md.emptyPreview') }}
           </p>
         </div>
@@ -306,7 +306,7 @@ void updatePreview()
         class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         @click="copyValue('md', source)"
       >
-        <Check v-if="copiedKey === 'md'" :size="14" class="text-green-600 dark:text-green-400" />
+        <Check v-if="copiedKey === 'md'" :size="14" class="text-green-700 dark:text-green-400" />
         <Copy v-else :size="14" />
         {{ copiedKey === 'md' ? t('office.common.copied') : t('office.md.copyMd') }}
       </button>
@@ -315,7 +315,7 @@ void updatePreview()
         class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         @click="copyHtml"
       >
-        <Check v-if="copiedKey === 'html'" :size="14" class="text-green-600 dark:text-green-400" />
+        <Check v-if="copiedKey === 'html'" :size="14" class="text-green-700 dark:text-green-400" />
         <Copy v-else :size="14" />
         {{ copiedKey === 'html' ? t('office.common.copied') : t('office.md.copyHtml') }}
       </button>
@@ -330,7 +330,7 @@ void updatePreview()
       <button
         type="button"
         :disabled="!renderedHtml"
-        class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
         @click="downloadHtml"
       >
         <Download :size="14" />

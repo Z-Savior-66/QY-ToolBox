@@ -264,7 +264,7 @@ defineExpose({ addFiles })
                   min="0"
                   :max="Math.max(0, gifWidth - 1)"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onCropX"
                   @change="syncNumberInput($event, cropX)"
@@ -278,7 +278,7 @@ defineExpose({ addFiles })
                   min="0"
                   :max="Math.max(0, gifHeight - 1)"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onCropY"
                   @change="syncNumberInput($event, cropY)"
@@ -292,7 +292,7 @@ defineExpose({ addFiles })
                   min="1"
                   :max="Math.max(1, gifWidth - cropX)"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onCropWidth"
                   @change="syncNumberInput($event, cropWidth)"
@@ -306,7 +306,7 @@ defineExpose({ addFiles })
                   min="1"
                   :max="Math.max(1, gifHeight - cropY)"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onCropHeight"
                   @change="syncNumberInput($event, cropHeight)"
@@ -343,7 +343,7 @@ defineExpose({ addFiles })
           <div v-if="isProcessing" class="space-y-1">
             <div class="h-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
               <div
-                class="h-full rounded-full bg-blue-600 transition-[width] dark:bg-blue-400"
+                class="h-full rounded-full bg-indigo-600 transition-[width] dark:bg-indigo-400"
                 :style="{ width: `${Math.round(progress * 100)}%` }"
               ></div>
             </div>
@@ -364,7 +364,7 @@ defineExpose({ addFiles })
             <button
               type="button"
               :disabled="isProcessing"
-              class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+              class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
               @click="process"
             >
               <LoaderCircle v-if="isProcessing" :size="14" class="animate-spin" />
@@ -375,7 +375,7 @@ defineExpose({ addFiles })
         </div>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
@@ -395,7 +395,7 @@ defineExpose({ addFiles })
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             @click="clearResult"
           >
             <Trash2 :size="14" />
@@ -413,6 +413,6 @@ defineExpose({ addFiles })
       </div>
     </section>
 
-    <p v-if="errorText && !file" class="text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+    <p v-if="errorText && !file" class="text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
   </div>
 </template>

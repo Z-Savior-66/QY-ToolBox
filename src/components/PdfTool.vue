@@ -634,7 +634,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="index === 0 || isProcessing"
-              class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
               :aria-label="t('doc.moveUp')"
               @click="moveItem(index, -1)"
             >
@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="index === items.length - 1 || isProcessing"
-              class="rounded p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-gray-200 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
               :aria-label="t('doc.moveDown')"
               @click="moveItem(index, 1)"
             >
@@ -652,7 +652,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="isProcessing"
-              class="rounded p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              class="rounded-md p-1 text-gray-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
               :aria-label="t('doc.remove')"
               @click="removeItem(index)"
             >
@@ -724,13 +724,13 @@ onBeforeUnmount(() => {
                   min="1"
                   :max="Math.max(1, pageCount)"
                   :disabled="isProcessing"
-                  class="w-24 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-24 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onPagesPerFile"
                 />
                 <button
                   type="button"
-                  class="text-xs text-blue-600 hover:underline dark:text-blue-400"
+                  class="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
                   @click="pagesPerFile = 1"
                 >
                   {{ t('doc.onePageEach') }}
@@ -750,7 +750,7 @@ onBeforeUnmount(() => {
               :value="rangeText"
               type="text"
               :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               :placeholder="t('doc.pageRangesHint')"
               @input="onRangeInput"
             />
@@ -838,7 +838,7 @@ onBeforeUnmount(() => {
                 type="password"
                 autocomplete="off"
                 :disabled="isProcessing"
-                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                 :placeholder="t('doc.passwordOptional')"
               />
             </div>
@@ -855,7 +855,7 @@ onBeforeUnmount(() => {
               v-model="watermarkText"
               type="text"
               :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
           <div>
@@ -868,7 +868,7 @@ onBeforeUnmount(() => {
               min="1"
               max="200"
               :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @focus="onNumberFocus"
               @input="onWatermarkSize"
               @change="syncWatermarkSize"
@@ -888,7 +888,7 @@ onBeforeUnmount(() => {
                     max="100"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-10 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onWatermarkOpacity"
                     @change="syncWatermarkOpacity"
@@ -905,7 +905,7 @@ onBeforeUnmount(() => {
                 max="100"
                 step="1"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onWatermarkOpacity"
               />
             </div>
@@ -934,7 +934,7 @@ onBeforeUnmount(() => {
                     max="180"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-12 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onWatermarkRotation"
                     @change="syncWatermarkRotation"
@@ -951,7 +951,7 @@ onBeforeUnmount(() => {
                 max="180"
                 step="1"
                 :disabled="isProcessing"
-                class="w-full accent-blue-600 disabled:opacity-50"
+                class="w-full accent-indigo-600 disabled:opacity-50"
                 @input="onWatermarkRotation"
               />
             </div>
@@ -979,7 +979,7 @@ onBeforeUnmount(() => {
               type="password"
               autocomplete="new-password"
               :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
           <div>
@@ -991,7 +991,7 @@ onBeforeUnmount(() => {
               type="password"
               autocomplete="new-password"
               :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               :placeholder="t('doc.ownerPasswordHint')"
             />
           </div>
@@ -1038,7 +1038,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             :disabled="isProcessing"
-            class="text-xs text-blue-600 hover:underline dark:text-blue-400"
+            class="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
             @click="resetPages"
           >
             {{ t('doc.resetPages') }}
@@ -1062,14 +1062,14 @@ onBeforeUnmount(() => {
                   max="270"
                   step="90"
                   :disabled="isProcessing"
-                  class="w-9 rounded border border-transparent bg-transparent px-0.5 py-0 text-right text-[10px] text-gray-500 transition hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+                  class="w-9 rounded-md border border-transparent bg-transparent px-0.5 py-0 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
                   @focus="onNumberFocus"
                   @change="onPageRotationChange(index, $event)"
                 />
-                <span class="text-gray-400">°</span>
+                <span class="text-gray-500 dark:text-gray-400">°</span>
               </span>
             </div>
-            <div class="mt-2 flex h-28 items-center justify-center overflow-hidden rounded bg-white dark:bg-gray-900">
+            <div class="mt-2 flex h-28 items-center justify-center overflow-hidden rounded-md bg-white dark:bg-gray-900">
               <img
                 v-if="pageThumbs[page.index]"
                 :src="pageThumbs[page.index]"
@@ -1077,7 +1077,7 @@ onBeforeUnmount(() => {
                 class="max-h-24 max-w-full object-contain transition-transform"
                 :style="{ transform: `rotate(${page.rotation}deg)` }"
               />
-              <div v-else class="flex items-center gap-1 text-gray-400">
+              <div v-else class="flex items-center gap-1 text-gray-500 dark:text-gray-400">
                 <LoaderCircle v-if="thumbsLoading" :size="14" class="animate-spin" />
                 <span v-else>{{ page.index + 1 }}</span>
               </div>
@@ -1086,7 +1086,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 :disabled="index === 0"
-                class="rounded p-1 text-gray-500 hover:bg-gray-200 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700"
+                class="rounded-md p-1 text-gray-500 hover:bg-gray-200 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700"
                 :aria-label="t('doc.moveUp')"
                 @click="movePage(index, -1)"
               >
@@ -1095,7 +1095,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 :disabled="index === pages.length - 1"
-                class="rounded p-1 text-gray-500 hover:bg-gray-200 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700"
+                class="rounded-md p-1 text-gray-500 hover:bg-gray-200 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700"
                 :aria-label="t('doc.moveDown')"
                 @click="movePage(index, 1)"
               >
@@ -1103,7 +1103,7 @@ onBeforeUnmount(() => {
               </button>
               <button
                 type="button"
-                class="rounded p-1 text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
+                class="rounded-md p-1 text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
                 :aria-label="t('doc.rotatePage')"
                 @click="rotatePage(index)"
               >
@@ -1111,7 +1111,7 @@ onBeforeUnmount(() => {
               </button>
               <button
                 type="button"
-                class="rounded p-1 text-gray-500 hover:bg-red-50 hover:text-red-600 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                class="rounded-md p-1 text-gray-500 hover:bg-red-50 hover:text-red-700 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                 :aria-label="t('doc.deletePage')"
                 @click="removePage(index)"
               >
@@ -1126,7 +1126,7 @@ onBeforeUnmount(() => {
         <div v-if="isProcessing" class="flex min-w-32 flex-1 items-center gap-3">
           <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
             <div
-              class="h-full rounded-full bg-blue-600 transition-[width] dark:bg-blue-400"
+              class="h-full rounded-full bg-indigo-600 transition-[width] dark:bg-indigo-400"
               :style="{ width: `${Math.round(progress * 100)}%` }"
             ></div>
           </div>
@@ -1137,7 +1137,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="isProcessing"
-          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="process"
         >
           <LoaderCircle v-if="isProcessing" :size="14" class="animate-spin" />
@@ -1146,7 +1146,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
@@ -1178,7 +1178,7 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             @click="clearResult"
           >
             <Trash2 :size="14" />
@@ -1196,7 +1196,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <p v-if="errorText && !file && !items.length" class="text-sm text-red-600 dark:text-red-400">
+    <p v-if="errorText && !file && !items.length" class="text-sm text-red-700 dark:text-red-400">
       {{ errorText }}
     </p>
   </div>

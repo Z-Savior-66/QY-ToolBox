@@ -46,7 +46,7 @@ function onDrop(e: DragEvent) {
     @dragleave="dragging = false"
     @drop.prevent.stop="onDrop"
   >
-    <FileUp :size="36" class="text-gray-400 dark:text-gray-500" />
+    <FileUp :size="36" class="text-gray-500 dark:text-gray-400" />
     <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
       {{ t('convert.drop') }}
     </p>

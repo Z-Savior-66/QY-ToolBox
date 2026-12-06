@@ -228,7 +228,7 @@ watch(
 
               <!-- 分界线 -->
               <div class="pointer-events-none absolute inset-y-0" :style="{ left: `${split}%` }">
-                <div class="h-full w-0.5 -translate-x-1/2 bg-white/90 shadow"></div>
+                <div class="h-full w-0.5 -translate-x-1/2 bg-white/90 shadow-sm"></div>
                 <div
                   class="absolute top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-gray-700 shadow-lg"
                 >
@@ -238,12 +238,12 @@ watch(
 
               <!-- 标签 -->
               <span
-                class="absolute left-2 top-2 rounded bg-black/50 px-2 py-0.5 text-xs text-white"
+                class="absolute left-2 top-2 rounded-md bg-black/50 px-2 py-0.5 text-xs text-white"
               >
                 {{ t('preview.before') }}
               </span>
               <span
-                class="absolute right-2 top-2 rounded bg-black/50 px-2 py-0.5 text-xs text-white"
+                class="absolute right-2 top-2 rounded-md bg-black/50 px-2 py-0.5 text-xs text-white"
               >
                 {{ t('preview.after') }}
               </span>

@@ -60,7 +60,7 @@ function openPicker() {
     class="relative flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 text-center transition"
     :class="[
       isDragging
-        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
+        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
         : 'border-gray-300 bg-gray-50 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-800/40 dark:hover:border-gray-600',
     ]"
     @click="openPicker"
@@ -68,9 +68,9 @@ function openPicker() {
     @dragleave="onDragLeave"
     @drop.stop="onDrop"
   >
-    <ImagePlus :size="48" class="mb-3 text-gray-400" />
+    <ImagePlus :size="48" class="mb-3 text-gray-500 dark:text-gray-400" />
     <p class="text-sm font-medium text-gray-700 dark:text-gray-200">
-      {{ t(dragKey) }}<span class="text-blue-600 dark:text-blue-400">{{ t('dropzone.click') }}</span>
+      {{ t(dragKey) }}<span class="text-indigo-600 dark:text-indigo-400">{{ t('dropzone.click') }}</span>
     </p>
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
       {{ t(hintKey) }}

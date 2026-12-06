@@ -41,25 +41,25 @@ const strengthInfo = computed(() => {
       labelKey: 'office.password.strengthWeak',
       width: 25,
       bar: 'bg-red-500',
-      text: 'text-red-600 dark:text-red-400',
+      text: 'text-red-700 dark:text-red-400',
     },
     fair: {
       labelKey: 'office.password.strengthFair',
       width: 50,
       bar: 'bg-amber-500',
-      text: 'text-amber-600 dark:text-amber-400',
+      text: 'text-amber-700 dark:text-amber-400',
     },
     strong: {
       labelKey: 'office.password.strengthStrong',
       width: 75,
-      bar: 'bg-blue-500',
-      text: 'text-blue-600 dark:text-blue-400',
+      bar: 'bg-indigo-500',
+      text: 'text-indigo-600 dark:text-indigo-400',
     },
     veryStrong: {
       labelKey: 'office.password.strengthVeryStrong',
       width: 100,
       bar: 'bg-green-500',
-      text: 'text-green-600 dark:text-green-400',
+      text: 'text-green-700 dark:text-green-400',
     },
   }
   return { entropy, ...map[level] }
@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
           min="4"
           max="128"
           step="1"
-          class="w-full accent-blue-600"
+          class="w-full accent-indigo-600"
         />
         <div class="mt-2 flex items-center gap-2">
           <input
@@ -133,10 +133,10 @@ onBeforeUnmount(() => {
             type="number"
             min="4"
             max="128"
-            class="w-24 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-24 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
-          <span class="text-xs text-gray-400 dark:text-gray-500">{{ t('office.common.charCount', { n: options.length }) }}</span>
+          <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('office.common.charCount', { n: options.length }) }}</span>
         </div>
       </div>
 
@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
           type="number"
           min="1"
           max="20"
-          class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
           @focus="selectAllOnFocus"
         />
       </label>
@@ -193,16 +193,16 @@ onBeforeUnmount(() => {
             :style="{ width: `${strengthInfo.width}%` }"
           ></div>
         </div>
-        <p class="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
+        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
           {{ t('office.password.entropy', { n: strengthInfo.entropy }) }}
         </p>
       </div>
 
-      <p class="flex items-start gap-1.5 text-xs text-gray-400 dark:text-gray-500">
+      <p class="flex items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400">
         <ShieldCheck :size="14" class="mt-0.5 shrink-0" />
         {{ t('office.password.hint') }}
       </p>
-      <p v-if="errorText" class="text-sm text-red-600 dark:text-red-400">{{ errorText }}</p>
+      <p v-if="errorText" class="text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
           :key="`${index}-${password}`"
           class="group flex items-center gap-3 rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-gray-800 dark:bg-gray-800/50"
         >
-          <span class="w-5 shrink-0 text-right font-mono text-xs text-gray-400 dark:text-gray-500">
+          <span class="w-5 shrink-0 text-right font-mono text-xs text-gray-500 dark:text-gray-400">
             {{ index + 1 }}
           </span>
           <code class="min-w-0 flex-1 break-all font-mono text-sm text-gray-800 select-all dark:text-gray-200">
@@ -227,16 +227,16 @@ onBeforeUnmount(() => {
           </code>
           <button
             type="button"
-            class="shrink-0 rounded p-1.5 text-gray-400 transition hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            class="tap-target-sm relative shrink-0 rounded-md p-1.5 text-gray-500 transition dark:text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
             :aria-label="t('office.common.copy')"
             @click="copyValue(String(index), password)"
           >
-            <Check v-if="copiedKey === String(index)" :size="15" class="text-green-600 dark:text-green-400" />
+            <Check v-if="copiedKey === String(index)" :size="15" class="text-green-700 dark:text-green-400" />
             <Copy v-else :size="15" />
           </button>
         </div>
       </div>
-      <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-gray-400 dark:text-gray-500">
+      <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-gray-500 dark:text-gray-400">
         <KeyRound :size="30" />
         <p class="text-sm">{{ errorText || t('office.password.empty') }}</p>
       </div>
@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="!passwords.length"
-          class="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="copyAll"
         >
           <Check v-if="copiedKey === 'all'" :size="14" />
