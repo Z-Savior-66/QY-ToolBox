@@ -30,6 +30,7 @@ import {
   Lightbulb,
   Menu,
   Briefcase,
+  Calculator,
 } from 'lucide-vue-next'
 import AudioCompressTool from '@/components/AudioCompressTool.vue'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
@@ -60,6 +61,7 @@ import PresetSettings from '@/components/PresetSettings.vue'
 import StitchTool from '@/components/StitchTool.vue'
 import SvgToPngTool from '@/components/SvgToPngTool.vue'
 import OfficeTool from '@/components/OfficeTool.vue'
+import DigitalTool from '@/components/DigitalTool.vue'
 import SidebarPlaceholderGroup from '@/components/SidebarPlaceholderGroup.vue'
 import VideoTool from '@/components/VideoTool.vue'
 import VideoExtractTool from '@/components/VideoExtractTool.vue'
@@ -75,6 +77,7 @@ import { EXTRACT_FEATURES, isLocalExtractPage } from '@/utils/extractFeatures'
 import { DOC_FEATURES } from '@/utils/docFeatures'
 import { CONVERT_FEATURES, CONVERT_FEATURE_MAP } from '@/utils/convertFeatures'
 import { OFFICE_FEATURES } from '@/utils/officeFeatures'
+import { DIGITAL_FEATURES } from '@/utils/digitalFeatures'
 import {
   PLACEHOLDER_GROUPS_AFTER_AUDIO,
   PLACEHOLDER_GROUPS_BEFORE_VIDEO,
@@ -206,6 +209,7 @@ const activeTool = ref<
   | 'convert'
   | 'extract'
   | 'office'
+  | 'digital'
 >('image')
 /** 侧边栏图片工具下拉菜单（仅点击触发器切换展开状态） */
 const toolMenuOpen = ref(false)
@@ -230,6 +234,9 @@ const selectedExtract = ref<string>(EXTRACT_FEATURES[0].key)
 /** 办公辅助下拉菜单与当前工具项 */
 const officeMenuOpen = ref(false)
 const selectedOffice = ref<string>(OFFICE_FEATURES[0].key)
+/** 数字工具下拉菜单与当前工具项 */
+const digitalMenuOpen = ref(false)
+const selectedDigital = ref<string>(DIGITAL_FEATURES[0].key)
 
 /** 主区域顶部的功能主标题；办公辅助与视频提取自带标题，不在此重复 */
 const activeModuleHeader = computed<{ icon: Component; title: string } | null>(() => {
@@ -274,6 +281,7 @@ function toggleImageMenu() {
     convertMenuOpen.value = false
     extractMenuOpen.value = false
     officeMenuOpen.value = false
+    digitalMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到图片处理分组
     if (
@@ -282,7 +290,8 @@ function toggleImageMenu() {
       activeTool.value === 'doc' ||
       activeTool.value === 'convert' ||
       activeTool.value === 'extract' ||
-      activeTool.value === 'office'
+      activeTool.value === 'office' ||
+      activeTool.value === 'digital'
     ) {
       previewTask.value = null
       activeTool.value = selectedTool.value as typeof activeTool.value
@@ -299,6 +308,7 @@ function toggleAudioMenu() {
     convertMenuOpen.value = false
     extractMenuOpen.value = false
     officeMenuOpen.value = false
+    digitalMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到音频处理分组
     if (activeTool.value !== 'audio') {
@@ -317,6 +327,7 @@ function toggleVideoMenu() {
     convertMenuOpen.value = false
     extractMenuOpen.value = false
     officeMenuOpen.value = false
+    digitalMenuOpen.value = false
     placeholderMenuOpen.value = null
     // 展开即切换到视频处理分组
     if (activeTool.value !== 'video') {
@@ -336,6 +347,7 @@ function toggleDocMenu() {
     convertMenuOpen.value = false
     extractMenuOpen.value = false
     officeMenuOpen.value = false
+    digitalMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'doc') {
       previewTask.value = null
@@ -361,6 +373,7 @@ function toggleConvertMenu() {
     docMenuOpen.value = false
     extractMenuOpen.value = false
     officeMenuOpen.value = false
+    digitalMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'convert') {
       previewTask.value = null
@@ -387,6 +400,7 @@ function toggleExtractMenu() {
     docMenuOpen.value = false
     convertMenuOpen.value = false
     officeMenuOpen.value = false
+    digitalMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'extract') {
       previewTask.value = null
@@ -412,6 +426,7 @@ function toggleOfficeMenu() {
     docMenuOpen.value = false
     convertMenuOpen.value = false
     extractMenuOpen.value = false
+    digitalMenuOpen.value = false
     placeholderMenuOpen.value = null
     if (activeTool.value !== 'office') {
       previewTask.value = null
@@ -427,6 +442,32 @@ function selectOffice(key: string) {
   closeMobileSidebar()
 }
 
+/** 数字工具菜单展开与项切换 */
+function toggleDigitalMenu() {
+  digitalMenuOpen.value = !digitalMenuOpen.value
+  if (digitalMenuOpen.value) {
+    toolMenuOpen.value = false
+    audioMenuOpen.value = false
+    videoMenuOpen.value = false
+    docMenuOpen.value = false
+    convertMenuOpen.value = false
+    extractMenuOpen.value = false
+    officeMenuOpen.value = false
+    placeholderMenuOpen.value = null
+    if (activeTool.value !== 'digital') {
+      previewTask.value = null
+      activeTool.value = 'digital'
+    }
+  }
+}
+
+function selectDigital(key: string) {
+  selectedDigital.value = key
+  if (activeTool.value !== 'digital') previewTask.value = null
+  activeTool.value = 'digital'
+  closeMobileSidebar()
+}
+
 /** 占位分组展开时收起其它菜单，但不切换主内容 */
 function togglePlaceholderMenu(key: string) {
   placeholderMenuOpen.value = placeholderMenuOpen.value === key ? null : key
@@ -438,6 +479,7 @@ function togglePlaceholderMenu(key: string) {
     convertMenuOpen.value = false
     extractMenuOpen.value = false
     officeMenuOpen.value = false
+    digitalMenuOpen.value = false
   }
 }
 
@@ -543,6 +585,7 @@ const docMenuRef = ref<HTMLElement | null>(null)
 const convertMenuRef = ref<HTMLElement | null>(null)
 const extractMenuRef = ref<HTMLElement | null>(null)
 const officeMenuRef = ref<HTMLElement | null>(null)
+const digitalMenuRef = ref<HTMLElement | null>(null)
 const imageHighlightTop = ref(0)
 const imageHighlightHeight = ref(36)
 const audioHighlightTop = ref(0)
@@ -557,6 +600,8 @@ const extractHighlightTop = ref(0)
 const extractHighlightHeight = ref(36)
 const officeHighlightTop = ref(0)
 const officeHighlightHeight = ref(36)
+const digitalHighlightTop = ref(0)
+const digitalHighlightHeight = ref(36)
 
 function updateMenuHighlights() {
   nextTick(() => {
@@ -584,6 +629,9 @@ function updateMenuHighlights() {
     if (officeMenuOpen.value) {
       measure(officeMenuRef.value, officeHighlightTop, officeHighlightHeight)
     }
+    if (digitalMenuOpen.value) {
+      measure(digitalMenuRef.value, digitalHighlightTop, digitalHighlightHeight)
+    }
   })
 }
 
@@ -596,6 +644,7 @@ watch(
     convertMenuOpen,
     extractMenuOpen,
     officeMenuOpen,
+    digitalMenuOpen,
     selectedTool,
     selectedAudio,
     selectedVideo,
@@ -603,6 +652,7 @@ watch(
     selectedConvert,
     selectedExtract,
     selectedOffice,
+    selectedDigital,
     activeTool,
   ],
   updateMenuHighlights,
@@ -749,11 +799,23 @@ const pdfRef = ref<InstanceType<typeof PdfTool> | null>(null)
 const excelRef = ref<InstanceType<typeof ExcelTool> | null>(null)
 const convertRef = ref<InstanceType<typeof DocConvertTool> | null>(null)
 const officeRef = ref<InstanceType<typeof OfficeTool> | null>(null)
+const digitalRef = ref<InstanceType<typeof DigitalTool> | null>(null)
+
+/** 数字工具中只有文本与进制互转支持导入文件 */
+const digitalAcceptsFiles = computed(
+  () =>
+    activeTool.value === 'digital' &&
+    (selectedDigital.value === 'radixToText' || selectedDigital.value === 'textToRadix'),
+)
 
 async function onFiles(files: FileList) {
   if (activeTool.value === 'extract') return
   if (activeTool.value === 'office') {
     officeRef.value?.addFiles(Array.from(files))
+    return
+  }
+  if (activeTool.value === 'digital') {
+    if (digitalAcceptsFiles.value) digitalRef.value?.addFiles(Array.from(files))
     return
   }
   if (activeTool.value === 'stitch') {
@@ -810,6 +872,7 @@ function hasFiles(e: DragEvent) {
 /** 全页面拖拽导入：阻止浏览器默认打开文件的行为 */
 function onWindowDragEnter(e: DragEvent) {
   if (activeTool.value === 'extract') return
+  if (activeTool.value === 'digital' && !digitalAcceptsFiles.value) return
   if (!hasFiles(e)) return
   e.preventDefault()
   dragDepth++
@@ -832,6 +895,7 @@ function onWindowDrop(e: DragEvent) {
   dragDepth = 0
   isDragOver.value = false
   if (activeTool.value === 'extract') return
+  if (activeTool.value === 'digital' && !digitalAcceptsFiles.value) return
   if (!hasFiles(e)) return
   // 上传区已处理（AudioDropZone / VideoDropZone 使用 @drop.prevent）
   if (e.defaultPrevented) return
@@ -1140,11 +1204,13 @@ onBeforeUnmount(() => {
                   activeTool === 'convert' ||
                   activeTool === 'extract' ||
                   activeTool === 'office' ||
+                  activeTool === 'digital' ||
                   videoMenuOpen ||
                   docMenuOpen ||
                   convertMenuOpen ||
                   extractMenuOpen ||
                   officeMenuOpen ||
+                  digitalMenuOpen ||
                   placeholderMenuOpen
                     ? 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
                     : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
@@ -1752,6 +1818,88 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
+            <!-- 数字工具下拉选择 -->
+            <div>
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+                <button
+                  type="button"
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                  :class="
+                    activeTool === 'digital' && !placeholderMenuOpen
+                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                  "
+                  :style="{
+                    borderBottomLeftRadius: sidebarScrolled && digitalMenuOpen ? '0' : undefined,
+                    borderBottomRightRadius: sidebarScrolled && digitalMenuOpen ? '0' : undefined,
+                  }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="digitalMenuOpen"
+                  @click="toggleDigitalMenu"
+                >
+                  <Calculator :size="18" />
+                  <span class="flex-1 truncate">{{ t('nav.digital') }}</span>
+                  <ChevronDown
+                    :size="16"
+                    class="shrink-0 transition-transform duration-200"
+                    :class="{ 'rotate-180': digitalMenuOpen }"
+                  />
+                </button>
+              </div>
+
+              <Transition
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
+              >
+                <div v-if="digitalMenuOpen" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="digitalMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    role="listbox"
+                    @keydown="moveListboxFocus"
+                  >
+                    <div
+                      v-if="activeTool === 'digital'"
+                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                      :style="{
+                        height: `${digitalHighlightHeight}px`,
+                        transform: `translateY(${digitalHighlightTop}px)`,
+                      }"
+                    ></div>
+                    <button
+                      v-for="feature in DIGITAL_FEATURES"
+                      :key="feature.key"
+                      type="button"
+                      role="option"
+                      :aria-selected="feature.key === selectedDigital && activeTool === 'digital'"
+                      :data-selected="
+                        feature.key === selectedDigital && activeTool === 'digital' ? 'true' : undefined
+                      "
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      :class="
+                        feature.key === selectedDigital && activeTool === 'digital'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                      "
+                      @click="selectDigital(feature.key)"
+                    >
+                      <component :is="feature.icon" :size="18" />
+                      <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <Check
+                        v-if="feature.key === selectedDigital && activeTool === 'digital'"
+                        :size="14"
+                        class="shrink-0"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
+
             <!-- 常用工具占位分组（音频处理之后） -->
             <SidebarPlaceholderGroup
               v-for="group in PLACEHOLDER_GROUPS_AFTER_AUDIO"
@@ -1802,6 +1950,7 @@ onBeforeUnmount(() => {
           <AudioCompressTool v-show="activeTool === 'audio' && selectedAudio === 'compress'" />
           <VideoExtractTool v-show="activeTool === 'extract'" :feature="selectedExtract" />
           <OfficeTool v-show="activeTool === 'office'" ref="officeRef" :feature="selectedOffice" />
+          <DigitalTool v-show="activeTool === 'digital'" ref="digitalRef" :feature="selectedDigital" />
           <template
             v-if="
               activeTool !== 'stitch' &&
@@ -1813,7 +1962,8 @@ onBeforeUnmount(() => {
               activeTool !== 'doc' &&
               activeTool !== 'convert' &&
               activeTool !== 'extract' &&
-              activeTool !== 'office'
+              activeTool !== 'office' &&
+              activeTool !== 'digital'
             "
           >
           <!-- 上传区 -->

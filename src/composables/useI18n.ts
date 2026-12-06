@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { officeEn, officeZh } from './officeI18n'
+import { digitalEn, digitalZh } from './digitalI18n'
 
 export type Locale = 'zh' | 'en'
 
@@ -870,6 +871,7 @@ const zh = {
   'toast.zipError': '打包失败：{msg}',
 
   ...officeZh,
+  ...digitalZh,
 }
 
 export type MessageKey = keyof typeof zh
@@ -1741,6 +1743,7 @@ const en: Record<MessageKey, string> = {
   'toast.zipError': 'Packing failed: {msg}',
 
   ...officeEn,
+  ...digitalEn,
 }
 
 const messages: Record<Locale, Record<MessageKey, string>> = { zh, en }

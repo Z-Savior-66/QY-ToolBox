@@ -1,13 +1,8 @@
 import {
-  Binary,
   Box,
-  Calculator,
-  Calendar,
-  Clock,
   Compass,
   FileCode,
   FileCode2,
-  FileText,
   Flame,
   Footprints,
   Gauge,
@@ -15,7 +10,6 @@ import {
   Hash,
   Link,
   Lock,
-  Percent,
   PlugZap,
   Radio,
   Ruler,
@@ -47,21 +41,6 @@ export interface PlaceholderGroup {
 
 /** 常用工具占位分组，后续按分组逐步实现 */
 export const PLACEHOLDER_GROUPS: PlaceholderGroup[] = [
-  {
-    key: 'digital',
-    labelKey: 'nav.digital',
-    icon: Calculator,
-    features: [
-      { key: 'timestamp', labelKey: 'digital.timestamp', icon: Clock },
-      { key: 'radix', labelKey: 'digital.radix', icon: Binary },
-      { key: 'random', labelKey: 'digital.random', icon: Hash },
-      { key: 'dateCalc', labelKey: 'digital.dateCalc', icon: Calendar },
-      { key: 'percent', labelKey: 'digital.percent', icon: Percent },
-      { key: 'rmbUpper', labelKey: 'digital.rmbUpper', icon: Type },
-      { key: 'radixToText', labelKey: 'digital.radixToText', icon: FileText },
-      { key: 'textToRadix', labelKey: 'digital.textToRadix', icon: Binary },
-    ],
-  },
   {
     key: 'security',
     labelKey: 'nav.security',
