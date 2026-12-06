@@ -4,7 +4,7 @@
 
 绝大多数功能**在浏览器本地完成，不上传服务器**，无水印、无次数限制。仅两个例外：站点建议会跳转到 GitHub Issue 提交页；「视频提取」需要在本机运行轻量解析服务，用于访问平台公开页面。
 
-线上地址：<https://z-gxfjnb-35.github.io/QY-ToolBox/>
+线上地址：<https://z-savior-66.github.io/QY-ToolBox/>
 
 ## ✨ 项目亮点
 
@@ -211,7 +211,7 @@ npm run extract
 npm run build
 ```
 
-- 推送到 `main` 后由 `.github/workflows/deploy-pages.yml` 自动构建并发布，站点位于 `https://z-gxfjnb-35.github.io/QY-ToolBox/`
+- 推送到 `main` 后由 `.github/workflows/deploy-pages.yml` 自动构建并发布，站点位于 `https://z-savior-66.github.io/QY-ToolBox/`
 - 项目站点位于 `/<仓库名>/` 下，工作流通过 `PAGES_BASE` 传入仓库名；本地验证可执行 `PAGES_BASE=QY-ToolBox npm run build`，再运行 `PAGES_BASE=QY-ToolBox npm run preview`
 - GitHub Pages 为纯静态托管，站点建议会跳转到 GitHub Issue 提交页（需要 GitHub 账号）
 - `public/ort`、`public/tesseract` 由构建前脚本生成，不纳入 Git；AI 模型不随仓库发布，运行时回退到公共镜像
