@@ -1778,96 +1778,6 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
-            <!-- 视频解析下拉选择 -->
-            <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
-                <button
-                  type="button"
-                  :disabled="extractComingSoon"
-                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                  :class="
-                    activeTool === 'extract' && !placeholderMenuOpen
-                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
-                  "
-                  :style="{
-                    borderBottomLeftRadius: sidebarScrolled && extractMenuOpen ? '0' : undefined,
-                    borderBottomRightRadius: sidebarScrolled && extractMenuOpen ? '0' : undefined,
-                  }"
-                  aria-haspopup="listbox"
-                  :aria-expanded="extractComingSoon ? false : extractMenuOpen"
-                  @click="toggleExtractMenu"
-                >
-                  <CloudDownload :size="18" />
-                  <span class="flex-1 truncate">{{ t('nav.extract') }}</span>
-                  <span
-                    v-if="extractComingSoon"
-                    class="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-                  >
-                    {{ t('nav.soon') }}
-                  </span>
-                  <ChevronDown
-                    v-else
-                    :size="16"
-                    class="shrink-0 transition-transform duration-200"
-                    :class="{ 'rotate-180': extractMenuOpen }"
-                  />
-                </button>
-              </div>
-
-              <Transition
-                :css="false"
-                @before-enter="menuTransition.beforeEnter"
-                @enter="menuTransition.enter"
-                @before-leave="menuTransition.beforeLeave"
-                @leave="menuTransition.leave"
-              >
-                <div v-if="extractMenuOpen && !extractComingSoon" class="overflow-hidden">
-                  <div class="h-1"></div>
-                  <div
-                    ref="extractMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
-                    role="listbox"
-                    @keydown="moveListboxFocus"
-                  >
-                    <div
-                      v-if="activeTool === 'extract'"
-                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
-                      :style="{
-                        height: `${extractHighlightHeight}px`,
-                        transform: `translateY(${extractHighlightTop}px)`,
-                      }"
-                    ></div>
-                    <button
-                      v-for="feature in EXTRACT_FEATURES"
-                      :key="feature.key"
-                      type="button"
-                      role="option"
-                      :aria-selected="feature.key === selectedExtract && activeTool === 'extract'"
-                      :data-selected="
-                        feature.key === selectedExtract && activeTool === 'extract' ? 'true' : undefined
-                      "
-                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
-                      :class="
-                        feature.key === selectedExtract && activeTool === 'extract'
-                          ? 'text-indigo-700 dark:text-indigo-300'
-                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
-                      "
-                      @click="selectExtract(feature.key)"
-                    >
-                      <component :is="feature.icon" :size="18" />
-                      <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
-                      <Check
-                        v-if="feature.key === selectedExtract && activeTool === 'extract'"
-                        :size="14"
-                        class="shrink-0"
-                      />
-                    </button>
-                  </div>
-                </div>
-              </Transition>
-            </div>
-
             <!-- 办公辅助下拉选择 -->
             <div>
               <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
@@ -2189,6 +2099,96 @@ onBeforeUnmount(() => {
                       <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
                       <Check
                         v-if="feature.key === selectedUnit && activeTool === 'unit'"
+                        :size="14"
+                        class="shrink-0"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
+
+            <!-- 视频解析下拉选择 -->
+            <div>
+              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+                <button
+                  type="button"
+                  :disabled="extractComingSoon"
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                  :class="
+                    activeTool === 'extract' && !placeholderMenuOpen
+                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                  "
+                  :style="{
+                    borderBottomLeftRadius: sidebarScrolled && extractMenuOpen ? '0' : undefined,
+                    borderBottomRightRadius: sidebarScrolled && extractMenuOpen ? '0' : undefined,
+                  }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="extractComingSoon ? false : extractMenuOpen"
+                  @click="toggleExtractMenu"
+                >
+                  <CloudDownload :size="18" />
+                  <span class="flex-1 truncate">{{ t('nav.extract') }}</span>
+                  <span
+                    v-if="extractComingSoon"
+                    class="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                  >
+                    {{ t('nav.soon') }}
+                  </span>
+                  <ChevronDown
+                    v-else
+                    :size="16"
+                    class="shrink-0 transition-transform duration-200"
+                    :class="{ 'rotate-180': extractMenuOpen }"
+                  />
+                </button>
+              </div>
+
+              <Transition
+                :css="false"
+                @before-enter="menuTransition.beforeEnter"
+                @enter="menuTransition.enter"
+                @before-leave="menuTransition.beforeLeave"
+                @leave="menuTransition.leave"
+              >
+                <div v-if="extractMenuOpen && !extractComingSoon" class="overflow-hidden">
+                  <div class="h-1"></div>
+                  <div
+                    ref="extractMenuRef"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    role="listbox"
+                    @keydown="moveListboxFocus"
+                  >
+                    <div
+                      v-if="activeTool === 'extract'"
+                      class="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-indigo-50 transition-[transform,height] duration-200 ease-out dark:bg-indigo-950/50"
+                      :style="{
+                        height: `${extractHighlightHeight}px`,
+                        transform: `translateY(${extractHighlightTop}px)`,
+                      }"
+                    ></div>
+                    <button
+                      v-for="feature in EXTRACT_FEATURES"
+                      :key="feature.key"
+                      type="button"
+                      role="option"
+                      :aria-selected="feature.key === selectedExtract && activeTool === 'extract'"
+                      :data-selected="
+                        feature.key === selectedExtract && activeTool === 'extract' ? 'true' : undefined
+                      "
+                      class="relative flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
+                      :class="
+                        feature.key === selectedExtract && activeTool === 'extract'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
+                      "
+                      @click="selectExtract(feature.key)"
+                    >
+                      <component :is="feature.icon" :size="18" />
+                      <span class="flex-1 truncate">{{ t(feature.labelKey) }}</span>
+                      <Check
+                        v-if="feature.key === selectedExtract && activeTool === 'extract'"
                         :size="14"
                         class="shrink-0"
                       />
