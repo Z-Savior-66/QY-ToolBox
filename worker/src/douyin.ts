@@ -3,8 +3,7 @@
  *
  * Worker 不接收用户 Cookie，只解析公开作品。抖音分享页需要匿名 ttwid
  * 访客标识，因此先向固定接口注册，再读取页面中的 _ROUTER_DATA。
- * 分享页不可用时回退到网页详情接口。解析思路参考 pwh-pwh/douyinVd
- * （MIT）与本机 scripts/extract/douyin.mjs。
+ * 分享页不可用时回退到网页详情接口。解析思路参考 pwh-pwh/douyinVd（MIT）。
  */
 
 import { ExtractError, type ExtractErrorCode } from './shared'

@@ -37,7 +37,7 @@ export function featureByKey(key: string): ExtractFeature {
   return EXTRACT_FEATURES.find((item) => item.key === key) ?? EXTRACT_FEATURES[5]
 }
 
-/** 解析服务只随本机工具箱启动，本机页面可使用全部平台 */
+/** 本地调试页面，忽略遗留的回环服务地址限制 */
 export function isLocalExtractPage(): boolean {
   if (typeof window === 'undefined') return false
   const host = window.location.hostname.toLowerCase()
@@ -50,12 +50,12 @@ export function isLocalExtractPage(): boolean {
   )
 }
 
-/** 线上版通过 Serverless Worker 提供解析，构建时由 VITE_EXTRACT_SERVICE_URL 注入 */
+/** Worker 通过构建时注入的 VITE_EXTRACT_SERVICE_URL 提供解析 */
 export const REMOTE_EXTRACT_SERVICE_URL = normalizeRemoteExtractUrl(
   import.meta.env.VITE_EXTRACT_SERVICE_URL,
 )
 
-/** 线上 Worker 支持全部平台；通用链接仅限直链媒体 */
+/** Worker 支持全部平台；通用链接仅限直链媒体 */
 export const REMOTE_EXTRACT_PLATFORMS: ExtractPlatform[] = [
   'douyin',
   'kuaishou',

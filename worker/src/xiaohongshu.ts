@@ -102,7 +102,7 @@ function restrictionHint(finalUrl: string, html: string): string {
     return '该笔记被小红书限制访问（暂时无法浏览），请确认链接在浏览器中可以打开'
   }
   if (/website-login/.test(finalUrl)) {
-    return '该笔记需要登录后才能查看，请在本机版配置 Cookie 后重试'
+    return '该笔记需要登录后才能查看，请确认链接在浏览器中可以打开'
   }
   return ''
 }

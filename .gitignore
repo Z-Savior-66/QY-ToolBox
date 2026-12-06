@@ -51,10 +51,6 @@ public/tesseract/
 # 本地 issue 追踪（mattpocock-skills）
 .scratch/
 
-# 视频解析本地服务
-extract-config.json
-tools/parse-video/
-
 # 视频解析 Worker 本地配置与缓存
 worker/.dev.vars
 worker/.wrangler/

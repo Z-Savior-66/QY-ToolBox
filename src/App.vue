@@ -280,7 +280,7 @@ const activeModuleHeader = computed<{ icon: Component; title: string } | null>((
   }
   return null
 })
-/** 本机版使用完整解析服务，线上版通过 Worker 解析各平台公开内容 */
+/** 视频解析通过 Worker 解析各平台公开内容；未配置 Worker 地址时保持占位 */
 const extractComingSoon = !isLocalExtractPage() && !hasRemoteExtractService()
 /** 占位工具分组：同一时间只展开一个 */
 const placeholderMenuOpen = ref<string | null>(null)

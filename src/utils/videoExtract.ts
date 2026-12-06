@@ -58,12 +58,6 @@ export interface ExtractResult {
   parsedAt: number
 }
 
-export interface ExtractCookieFlags {
-  douyin: boolean
-  redbook: boolean
-  weibo: boolean
-}
-
 export interface ExtractServiceStatus {
   ok: boolean
   service: string
@@ -71,14 +65,6 @@ export interface ExtractServiceStatus {
   engine: boolean
   engineVersion: string
   platforms: number
-  cookies: ExtractCookieFlags
-  configPath: string
-}
-
-export interface ExtractCookieInput {
-  douyinCookie?: string
-  redbookCookie?: string
-  weiboCookie?: string
 }
 
 export interface DownloadProgress {
@@ -147,50 +133,6 @@ export async function checkService(url: string): Promise<ExtractServiceStatus | 
   } catch {
     return null
   }
-}
-
-export async function fetchCookieFlags(url: string): Promise<ExtractCookieFlags | null> {
-  try {
-    const response = await fetch(`${url}/config`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(3000),
-    })
-    if (!response.ok) return null
-    const data = (await response.json()) as { ok?: boolean; cookies?: ExtractCookieFlags }
-    return data.ok && data.cookies ? data.cookies : null
-  } catch {
-    return null
-  }
-}
-
-export async function saveCookies(
-  url: string,
-  input: ExtractCookieInput,
-): Promise<ExtractCookieFlags> {
-  let response: Response
-  try {
-    response = await fetch(`${url}/config`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-      signal: AbortSignal.timeout(30000),
-    })
-  } catch {
-    throw new ExtractServiceError('无法连接解析服务，请稍后重试', 'ENGINE_OFFLINE')
-  }
-  const data = (await response.json().catch(() => ({}))) as {
-    ok?: boolean
-    cookies?: ExtractCookieFlags
-    error?: { message?: string; code?: string }
-  }
-  if (!response.ok || !data.ok || !data.cookies) {
-    throw new ExtractServiceError(
-      data.error?.message || '保存 Cookie 失败',
-      data.error?.code || 'CONFIG_FAILED',
-      response.status,
-    )
-  }
-  return data.cookies
 }
 
 export async function parseVideo(
