@@ -74,6 +74,7 @@ import WatermarkSettings from '@/components/WatermarkSettings.vue'
 import Toolbar from '@/components/Toolbar.vue'
 import TaskList from '@/components/TaskList.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
+import SeasonBackground from '@/components/SeasonBackground.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import { AUDIO_FEATURES } from '@/utils/audioFeatures'
 import { VIDEO_FEATURES } from '@/utils/videoFeatures'
@@ -1192,10 +1193,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="flex min-h-screen flex-col bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100"
+    class="isolate flex min-h-screen flex-col bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100"
   >
+    <SeasonBackground :theme="theme" />
     <!-- 顶部标题栏（全宽，吸顶） -->
-    <header class="sticky top-0 z-30 bg-gray-50 select-none dark:bg-gray-950">
+    <header class="sticky top-0 z-30 select-none">
       <div
         class="flex items-center justify-end gap-2 px-4 pt-4 lg:absolute lg:right-4 lg:top-4 lg:px-0 lg:pt-0"
       >

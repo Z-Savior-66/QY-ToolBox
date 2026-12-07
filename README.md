@@ -9,6 +9,7 @@
 - **本地处理**：图片、音视频、文档与文本工具全部在浏览器内完成，文件不离开本机。
 - **批量与队列**：支持多文件导入、分批追加、实时进度与任务取消，多文件结果自动打包为 ZIP。
 - **两种主题、两种语言**：深色 / 浅色主题随系统或手动切换，中文 / English 界面一键切换。
+- **四季动态背景**：背景随春夏秋冬自动切换，樱花、绿叶、银杏与雪花随风飘落，深色模式自动适配。
 - **可安装**：支持 PWA，安装后可像桌面应用一样打开，常用页面断网可用。
 - **响应式**：桌面端侧边栏与移动端抽屉导航，手机、平板均可操作。
 
@@ -95,6 +96,7 @@ MD5、SHA-1、SHA-256、SHA-512、MD2 摘要；Base64 编码 / 解码；URL 编�
 - **文档**：pdfjs-dist 读取与渲染、pdf-lib 生成、qpdf WebAssembly 处理 PDF 结构、@silurus/ooxml 渲染 Office、ExcelJS 与 SheetJS 读写表格、docx / pptxgenjs / mammoth / html-to-docx 处理 Word 与 PPT
 - **文本与识别**：tesseract.js 本地 OCR，marked / turndown 处理 Markdown，diff 文本对比，DOMPurify 清洗 HTML
 - **AI**：ONNX Runtime Web 运行 YuNet 与 GFPGAN，优先 WebGPU，不可用时回退 WASM
+- **视觉**：tsParticles 季节粒子背景，按需加载
 - **其它**：qrcode、jsQR、ZXing、JsBarcode、JSZip、FileSaver
 
 ## 🚀 快速开始
