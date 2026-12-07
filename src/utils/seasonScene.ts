@@ -1,6 +1,7 @@
 import type { Theme } from '@/composables/useTheme'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
+export type SceneLayout = 'desktop' | 'mobile'
 
 /** 北半球月份对应的季节：3-5 春、6-8 夏、9-11 秋、其余为冬 */
 export function getSeasonFromMonth(month: number): Season {
@@ -30,6 +31,20 @@ interface ScenePalette {
   bird: string
   star: string
   snow?: string
+}
+
+interface SceneGeometry {
+  width: number
+  height: number
+  orb: { cx: number; cy: number; glowRadius: number; radius: number }
+  stars: [number, number][]
+  clouds: [number, number, number, number][]
+  birds: string[]
+  farRidge: string
+  midHill: string
+  nearHill: string
+  mist: { y: number; height: number }
+  trees: { x: number; baseY: number; scale: number }[]
 }
 
 const PALETTES: Record<Season, Record<Tone, ScenePalette>> = {
@@ -189,41 +204,129 @@ const PALETTES: Record<Season, Record<Tone, ScenePalette>> = {
   },
 }
 
-const FAR_RIDGE =
-  'M0 672C150 560 280 566 414 626 548 686 632 512 776 528 920 544 976 648 1114 630 1252 612 1336 516 1474 540 1612 564 1692 646 1814 620 1870 608 1900 592 1920 580L1920 1080 0 1080Z'
-const MID_HILL =
-  'M0 812C236 742 422 786 618 766 814 746 968 700 1168 728 1368 756 1548 704 1728 734 1816 748 1888 740 1920 726L1920 1080 0 1080Z'
-const NEAR_HILL =
-  'M0 952C292 874 560 918 844 898 1128 878 1384 832 1660 868 1786 884 1870 876 1920 858L1920 1080 0 1080Z'
-
-const STAR_POINTS: [number, number][] = [
-  [180, 120],
-  [320, 210],
-  [460, 96],
-  [610, 170],
-  [760, 110],
-  [900, 200],
-  [1080, 120],
-  [1230, 210],
-  [1360, 96],
-  [1560, 180],
-  [1700, 120],
-  [1840, 220],
-  [250, 320],
-  [540, 300],
-  [1250, 330],
-  [1430, 300],
-]
-
-function starField(color: string): string {
-  return STAR_POINTS.map(
-    ([x, y], index) =>
-      `<circle cx="${x}" cy="${y}" r="${index % 4 === 0 ? 2 : 1.3}" fill="${color}" opacity="${index % 3 === 0 ? 0.55 : 0.3}"/>`,
-  ).join('')
+const DESKTOP_GEOMETRY: SceneGeometry = {
+  width: 1920,
+  height: 1080,
+  orb: { cx: 1780, cy: 200, glowRadius: 330, radius: 88 },
+  stars: [
+    [180, 120],
+    [320, 210],
+    [460, 96],
+    [610, 170],
+    [760, 110],
+    [900, 200],
+    [1080, 120],
+    [1230, 210],
+    [1360, 96],
+    [1560, 180],
+    [1700, 120],
+    [1840, 220],
+    [250, 320],
+    [540, 300],
+    [1250, 330],
+    [1430, 300],
+  ],
+  clouds: [
+    [380, 246, 168, 42],
+    [470, 222, 118, 36],
+    [292, 224, 92, 30],
+    [1060, 158, 118, 28],
+    [1128, 142, 82, 24],
+    [1712, 382, 96, 24],
+    [1766, 368, 66, 20],
+  ],
+  birds: [
+    'M700 320c9-9 17-9 26 0 9-9 17-9 26 0',
+    'M838 262c7-7 14-7 21 0 7-7 14-7 21 0',
+    'M922 342c6-6 12-6 18 0 6-6 12-6 18 0',
+  ],
+  farRidge:
+    'M0 672C150 560 280 566 414 626 548 686 632 512 776 528 920 544 976 648 1114 630 1252 612 1336 516 1474 540 1612 564 1692 646 1814 620 1870 608 1900 592 1920 580L1920 1080 0 1080Z',
+  midHill:
+    'M0 812C236 742 422 786 618 766 814 746 968 700 1168 728 1368 756 1548 704 1728 734 1816 748 1888 740 1920 726L1920 1080 0 1080Z',
+  nearHill:
+    'M0 952C292 874 560 918 844 898 1128 878 1384 832 1660 868 1786 884 1870 876 1920 858L1920 1080 0 1080Z',
+  mist: { y: 560, height: 340 },
+  trees: [
+    { x: 1006, baseY: 742, scale: 0.62 },
+    { x: 1536, baseY: 736, scale: 0.95 },
+    { x: 1664, baseY: 722, scale: 1.12 },
+    { x: 1784, baseY: 754, scale: 0.82 },
+    { x: 318, baseY: 768, scale: 0.78 },
+  ],
 }
 
-function clouds(palette: ScenePalette): string {
-  return `<g fill="${palette.cloud}" opacity="${palette.cloudOpacity}"><ellipse cx="380" cy="246" rx="168" ry="42"/><ellipse cx="470" cy="222" rx="118" ry="36"/><ellipse cx="292" cy="224" rx="92" ry="30"/><ellipse cx="1060" cy="158" rx="118" ry="28"/><ellipse cx="1128" cy="142" rx="82" ry="24"/><ellipse cx="1712" cy="382" rx="96" ry="24"/><ellipse cx="1766" cy="368" rx="66" ry="20"/></g>`
+/** 竖屏构图：内容卡片占据画面中部，把天空、日/月与山树分布在上下可见区域 */
+const MOBILE_GEOMETRY: SceneGeometry = {
+  width: 1080,
+  height: 1920,
+  orb: { cx: 880, cy: 300, glowRadius: 340, radius: 88 },
+  stars: [
+    [120, 220],
+    [260, 360],
+    [400, 200],
+    [540, 320],
+    [680, 180],
+    [820, 300],
+    [940, 220],
+    [180, 520],
+    [360, 470],
+    [520, 560],
+    [700, 480],
+    [880, 540],
+    [80, 760],
+    [300, 700],
+    [620, 720],
+    [900, 760],
+  ],
+  clouds: [
+    [280, 430, 150, 38],
+    [370, 408, 100, 30],
+    [200, 410, 80, 26],
+    [800, 330, 110, 26],
+    [860, 316, 72, 20],
+    [840, 760, 90, 22],
+    [890, 748, 58, 18],
+  ],
+  birds: [
+    'M500 760c9-9 17-9 26 0 9-9 17-9 26 0',
+    'M610 690c7-7 14-7 21 0 7-7 14-7 21 0',
+    'M660 812c6-6 12-6 18 0 6-6 12-6 18 0',
+  ],
+  farRidge:
+    'M0 1310C120 1190 250 1192 380 1262 510 1332 592 1150 722 1170 852 1190 908 1288 1012 1268 1046 1262 1066 1248 1080 1238L1080 1920 0 1920Z',
+  midHill:
+    'M0 1512C170 1430 332 1450 502 1428 672 1406 792 1362 912 1392 982 1410 1042 1402 1080 1384L1080 1920 0 1920Z',
+  nearHill: 'M0 1724C210 1644 412 1682 612 1654 812 1626 950 1598 1080 1624L1080 1920 0 1920Z',
+  mist: { y: 1060, height: 480 },
+  trees: [
+    { x: 214, baseY: 1666, scale: 0.98 },
+    { x: 366, baseY: 1692, scale: 0.74 },
+    { x: 700, baseY: 1586, scale: 0.95 },
+    { x: 846, baseY: 1612, scale: 1.22 },
+    { x: 986, baseY: 1656, scale: 0.86 },
+  ],
+}
+
+const GEOMETRIES: Record<SceneLayout, SceneGeometry> = {
+  desktop: DESKTOP_GEOMETRY,
+  mobile: MOBILE_GEOMETRY,
+}
+
+function starField(points: [number, number][], color: string): string {
+  return points
+    .map(
+      ([x, y], index) =>
+        `<circle cx="${x}" cy="${y}" r="${index % 4 === 0 ? 2 : 1.3}" fill="${color}" opacity="${index % 3 === 0 ? 0.55 : 0.3}"/>`,
+    )
+    .join('')
+}
+
+function clouds(list: [number, number, number, number][], palette: ScenePalette): string {
+  const shapes = list
+    .map(([cx, cy, rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`)
+    .join('')
+  return `<g fill="${palette.cloud}" opacity="${palette.cloudOpacity}">${shapes}</g>`
 }
 
 /** 圆冠阔叶树，春季为花冠、秋季为暖色树冠 */
@@ -242,23 +345,26 @@ function pineTree(x: number, baseY: number, scale: number, palette: ScenePalette
   return `<rect x="${x - 5 * scale}" y="${baseY - 34 * scale}" width="${10 * scale}" height="${38 * scale}" fill="${palette.trunk}" opacity="0.85"/><path d="M${x} ${baseY - 186 * scale}L${x - 40 * scale} ${baseY - 96 * scale}L${x + 40 * scale} ${baseY - 96 * scale}Z" fill="${palette.leaves[0]}" opacity="${opacity}"/><path d="M${x} ${baseY - 140 * scale}L${x - 52 * scale} ${baseY - 44 * scale}L${x + 52 * scale} ${baseY - 44 * scale}Z" fill="${palette.leaves[1]}" opacity="${opacity}"/><path d="M${x - 2 * scale} ${baseY - 178 * scale}L${x - 24 * scale} ${baseY - 126 * scale}L${x + 12 * scale} ${baseY - 130 * scale}Z" fill="${snow}" opacity="0.8"/><path d="M${x - 8 * scale} ${baseY - 128 * scale}L${x - 36 * scale} ${baseY - 72 * scale}L${x + 16 * scale} ${baseY - 78 * scale}Z" fill="${snow}" opacity="0.65"/>`
 }
 
-function buildSvg(season: Season, tone: Tone): string {
+function buildSvg(season: Season, tone: Tone, layout: SceneLayout): string {
   const palette = PALETTES[season][tone]
+  const geometry = GEOMETRIES[layout]
   const isWinter = season === 'winter'
   const treeAt = isWinter ? pineTree : roundTree
-  const trees =
-    treeAt(1006, 742, 0.62, palette) +
-    treeAt(1536, 736, 0.95, palette) +
-    treeAt(1664, 722, 1.12, palette) +
-    treeAt(1784, 754, 0.82, palette) +
-    treeAt(318, 768, 0.78, palette)
-  const birds = `<g fill="none" stroke="${palette.bird}" stroke-width="3.2" stroke-linecap="round" opacity="${tone === 'dark' ? 0.5 : 0.6}"><path d="M700 320c9-9 17-9 26 0 9-9 17-9 26 0"/><path d="M838 262c7-7 14-7 21 0 7-7 14-7 21 0"/><path d="M922 342c6-6 12-6 18 0 6-6 12-6 18 0"/></g>`
-  const stars = tone === 'dark' ? starField(palette.star) : ''
+  const trees = geometry.trees
+    .map(({ x, baseY, scale }) => treeAt(x, baseY, scale, palette))
+    .join('')
+  const birds = `<g fill="none" stroke="${palette.bird}" stroke-width="3.2" stroke-linecap="round" opacity="${tone === 'dark' ? 0.5 : 0.6}">${geometry.birds.map((d) => `<path d="${d}"/>`).join('')}</g>`
+  const stars = tone === 'dark' ? starField(geometry.stars, palette.star) : ''
+  const { cx, cy, glowRadius, radius } = geometry.orb
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${palette.sky[0]}"/><stop offset="0.58" stop-color="${palette.sky[1]}"/><stop offset="1" stop-color="${palette.sky[2]}"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="${palette.glow}" stop-opacity="0.75"/><stop offset="0.45" stop-color="${palette.glow}" stop-opacity="0.28"/><stop offset="1" stop-color="${palette.glow}" stop-opacity="0"/></radialGradient><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${palette.sky[2]}" stop-opacity="0"/><stop offset="0.55" stop-color="${palette.sky[2]}" stop-opacity="${tone === 'dark' ? 0.22 : 0.5}"/><stop offset="1" stop-color="${palette.sky[2]}" stop-opacity="0"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#sky)"/>${stars}<circle cx="1780" cy="200" r="330" fill="url(#glow)"/><circle cx="1780" cy="200" r="88" fill="${palette.orb}" opacity="0.92"/>${clouds(palette)}${birds}<path d="${FAR_RIDGE}" fill="${palette.far}" opacity="${palette.farOpacity}"/><rect x="0" y="560" width="1920" height="340" fill="url(#mist)"/><path d="${MID_HILL}" fill="${palette.mid}" opacity="${palette.midOpacity}"/><path d="${NEAR_HILL}" fill="${palette.near}" opacity="${palette.nearOpacity}"/>${trees}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${geometry.width} ${geometry.height}"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${palette.sky[0]}"/><stop offset="0.58" stop-color="${palette.sky[1]}"/><stop offset="1" stop-color="${palette.sky[2]}"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="${palette.glow}" stop-opacity="0.75"/><stop offset="0.45" stop-color="${palette.glow}" stop-opacity="0.28"/><stop offset="1" stop-color="${palette.glow}" stop-opacity="0"/></radialGradient><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${palette.sky[2]}" stop-opacity="0"/><stop offset="0.55" stop-color="${palette.sky[2]}" stop-opacity="${tone === 'dark' ? 0.22 : 0.5}"/><stop offset="1" stop-color="${palette.sky[2]}" stop-opacity="0"/></linearGradient></defs><rect width="${geometry.width}" height="${geometry.height}" fill="url(#sky)"/>${stars}<circle cx="${cx}" cy="${cy}" r="${glowRadius}" fill="url(#glow)"/><circle cx="${cx}" cy="${cy}" r="${radius}" fill="${palette.orb}" opacity="0.92"/>${clouds(geometry.clouds, palette)}${birds}<path d="${geometry.farRidge}" fill="${palette.far}" opacity="${palette.farOpacity}"/><rect x="0" y="${geometry.mist.y}" width="${geometry.width}" height="${geometry.mist.height}" fill="url(#mist)"/><path d="${geometry.midHill}" fill="${palette.mid}" opacity="${palette.midOpacity}"/><path d="${geometry.nearHill}" fill="${palette.near}" opacity="${palette.nearOpacity}"/>${trees}</svg>`
 }
 
-export function buildSeasonScene(season: Season, theme: Theme): string {
-  const svg = buildSvg(season, theme === 'dark' ? 'dark' : 'light')
+export function buildSeasonScene(
+  season: Season,
+  theme: Theme,
+  layout: SceneLayout = 'desktop',
+): string {
+  const svg = buildSvg(season, theme === 'dark' ? 'dark' : 'light', layout)
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }

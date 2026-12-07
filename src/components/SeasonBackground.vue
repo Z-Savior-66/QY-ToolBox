@@ -2,7 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Container, ISourceOptions } from '@tsparticles/engine'
 import type { Theme } from '@/composables/useTheme'
-import { buildSeasonScene, getSeasonFromMonth, type Season } from '@/utils/seasonScene'
+import {
+  buildSeasonScene,
+  getSeasonFromMonth,
+  type SceneLayout,
+  type Season,
+} from '@/utils/seasonScene'
 
 const props = defineProps<{
   theme: Theme
@@ -232,6 +237,11 @@ const reduceMotionQuery =
   typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
 const reducedMotion = ref(reduceMotionQuery?.matches ?? false)
 
+/** 竖屏使用竖版构图，横屏（含手机横屏）使用横版构图 */
+const portraitQuery =
+  typeof window !== 'undefined' ? window.matchMedia('(orientation: portrait)') : null
+const sceneLayout = ref<SceneLayout>(portraitQuery?.matches ? 'mobile' : 'desktop')
+
 /** 背景季节随月份自动切换 */
 const season = ref<Season>(getSeasonFromMonth(new Date().getMonth() + 1))
 
@@ -240,7 +250,7 @@ let loadToken = 0
 let seasonTimer: number | null = null
 
 const sceneStyle = computed(() => ({
-  backgroundImage: `url("${buildSeasonScene(season.value, props.theme)}")`,
+  backgroundImage: `url("${buildSeasonScene(season.value, props.theme, sceneLayout.value)}")`,
   backgroundPosition: 'center',
   backgroundSize: 'cover',
   backgroundRepeat: 'no-repeat',
@@ -320,6 +330,10 @@ function onReduceMotionChange() {
   void rebuild()
 }
 
+function syncSceneLayout() {
+  sceneLayout.value = portraitQuery?.matches ? 'mobile' : 'desktop'
+}
+
 watch(season, rebuild, { flush: 'post' })
 watch(
   () => props.theme,
@@ -329,6 +343,7 @@ watch(
 
 onMounted(() => {
   reduceMotionQuery?.addEventListener('change', onReduceMotionChange)
+  portraitQuery?.addEventListener('change', syncSceneLayout)
   document.addEventListener('visibilitychange', syncSeason)
   seasonTimer = window.setInterval(syncSeason, 30 * 60 * 1000)
   void rebuild()
@@ -337,6 +352,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   loadToken++
   reduceMotionQuery?.removeEventListener('change', onReduceMotionChange)
+  portraitQuery?.removeEventListener('change', syncSceneLayout)
   document.removeEventListener('visibilitychange', syncSeason)
   if (seasonTimer !== null) window.clearInterval(seasonTimer)
   container?.destroy(true)
@@ -347,11 +363,14 @@ onBeforeUnmount(() => {
 <template>
   <div
     aria-hidden="true"
-    class="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+    class="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[100lvh] transform-gpu overflow-hidden"
     :style="sceneStyle"
   ></div>
   <!-- 粒子层置于内容之上（z-20），保证雪花等可见于卡片表面；仍低于标题栏、侧边栏与弹窗 -->
-  <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-20 overflow-hidden">
+  <div
+    aria-hidden="true"
+    class="pointer-events-none fixed inset-x-0 top-0 z-20 h-[100lvh] transform-gpu overflow-hidden"
+  >
     <canvas ref="canvasRef" class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
   </div>
 </template>
