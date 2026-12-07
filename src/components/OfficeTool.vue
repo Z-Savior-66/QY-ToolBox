@@ -13,6 +13,8 @@ import OcrTool from '@/components/office/OcrTool.vue'
 import TextToImageTool from '@/components/office/TextToImageTool.vue'
 import MarkdownTool from '@/components/office/MarkdownTool.vue'
 import ArchiveTool from '@/components/office/ArchiveTool.vue'
+import ArchiveExtraTool from '@/components/office/ArchiveExtraTool.vue'
+import ScreenRecordTool from '@/components/office/ScreenRecordTool.vue'
 import PasswordTool from '@/components/office/PasswordTool.vue'
 import JsonTool from '@/components/office/JsonTool.vue'
 
@@ -29,6 +31,7 @@ const invoiceRef = ref<InstanceType<typeof InvoiceTool> | null>(null)
 const textToolRef = ref<InstanceType<typeof OfficeTextTool> | null>(null)
 const ocrRef = ref<InstanceType<typeof OcrTool> | null>(null)
 const archiveRef = ref<InstanceType<typeof ArchiveTool> | null>(null)
+const archiveExtraRef = ref<InstanceType<typeof ArchiveExtraTool> | null>(null)
 const markdownRef = ref<InstanceType<typeof MarkdownTool> | null>(null)
 const jsonRef = ref<InstanceType<typeof JsonTool> | null>(null)
 
@@ -50,6 +53,10 @@ async function addFiles(files: File[]) {
     case 'unzip':
     case 'zip':
       await archiveRef.value?.addFiles(files)
+      break
+    case 'gzip':
+    case 'tar':
+      archiveExtraRef.value?.addFiles(files)
       break
     case 'markdownEditor':
       await markdownRef.value?.addFiles(files)
@@ -102,6 +109,12 @@ defineExpose({ addFiles })
       ref="archiveRef"
       :feature="feature"
     />
+    <ArchiveExtraTool
+      v-else-if="feature === 'gzip' || feature === 'tar'"
+      ref="archiveExtraRef"
+      :feature="feature"
+    />
+    <ScreenRecordTool v-else-if="feature === 'screenRecord'" />
     <PasswordTool v-else-if="feature === 'password'" />
     <JsonTool v-else-if="feature === 'jsonEditor'" ref="jsonRef" />
   </div>

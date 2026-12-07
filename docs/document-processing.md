@@ -1,6 +1,6 @@
 # 文档处理
 
-文档工具全部在浏览器本地完成，不上传文件。PDF 页面操作基于 **pdf-lib**，压缩与加解密使用 **qpdf WebAssembly**，Excel 处理使用 **ExcelJS**，拆分结果通过 **JSZip** 打包。
+文档工具全部在浏览器本地完成，不上传文件。PDF 页面操作与叠加文字层基于 **pdf-lib**，结构检查、压缩与加解密使用 **qpdf WebAssembly**，页面渲染与文字提取使用 **pdfjs-dist**，文本对比使用 **diff**，OCR 使用 **tesseract.js**，Excel 处理使用 **ExcelJS**，拆分结果通过 **JSZip** 打包。
 
 ## 功能与实现
 
@@ -15,8 +15,25 @@
 | PDF 添加水印 | 用 Canvas 将文字渲染为透明 PNG，再嵌入每页；支持中文、平铺/居中/右下角、字号、颜色、透明度和旋转 |
 | PDF 加密 | qpdf `encrypt` 使用 AES-256，支持打开密码、所有者密码和打印/复制/修改权限 |
 | PDF 页面管理 | 页面列表支持拖动顺序（上移/下移）、旋转 90°、删除和重置 |
+| PDF OCR | pdfjs 渲染页面，tesseract.js 识别文字，pdf-lib 以透明文字叠加层写回，生成可搜索 PDF |
+| PDF 页码 | 按位置、起始页码、字号与边距为每页绘制页码 |
+| PDF 页面裁剪 | 用 `setCropBox` 裁掉四边页边距，单位毫米、应用于全部页面 |
+| PDF 表单填写 | 遍历 AcroForm 字段，文本框、复选框、单选、下拉与列表写入值，可选扁平化 |
+| PDF 图片盖章 | 在九宫格位置嵌入 PNG / JPG 图片，可调宽度百分比、透明度与边距 |
+| PDF 文本对比 | pdfjs 逐页提取文字，CJK 用 `diffChars`、其余用 `diffWords`，按页展示增删差异 |
+| PDF 修复 | qpdf `check` 输出结构警告，`--object-streams=generate` 重写文件修复交叉引用与损坏对象 |
+| PDF 多页拼版 | `embedPages` 嵌入全部页面，按 2 / 4 / 6 / 9 宫格缩放绘制到 A4、Letter 或原页面尺寸的新页面 |
 | Excel 合并 | ExcelJS 读取多个工作簿，通过 `worksheet.model` 复制工作表，保留样式、合并单元格和图片 |
 | Excel 分割 | 按工作表拆分为多个文件，或按行数拆分并重复标题行；多文件打包为 ZIP |
+
+## PDF 增强与 OCR
+
+- OCR 将页面按最长边约 2200 像素渲染后识别，按行写入 `opacity: 0` 的透明文字，页面外观不变，复制、搜索与 PDF 转文本可读取文字层；页面旋转会同步换算文字坐标与旋转角。
+- 中文文字层使用 Noto Sans SC 子集字体，仅在识别语种包含中文时加载；置信度低于 25 的行不写入。
+- 文本对比最多读取前 200 页，单页差异片段上限 4000 段、文本上限 60000 字符，超出会截断；扫描件没有文字层，需先运行 PDF OCR。
+- PDF 修复可打开 pdf-lib 无法解析的损坏文件：先执行 qpdf 结构检查，警告会逐条列出，再重写为规范 PDF；修复不保证恢复已丢失的对象。
+- 多页拼版保持原页面方向，2 宫格自动横排；页边距与格间距以毫米为单位，页面按比例缩放居中，不裁剪内容。
+- 页码、裁剪与盖章作用于全部页面；裁剪边距之和超过页面尺寸时会拒绝处理；盖章仅接受 PNG / JPG，透明 PNG 可直接作为电子印章。
 
 ## 依赖与限制
 
@@ -30,10 +47,14 @@
 ## 相关文件
 
 - `src/utils/pdf.ts`：PDF 页面操作、水印、压缩、加解密入口
-- `src/utils/qpdf.ts`：qpdf Worker 封装
+- `src/utils/pdfExtra.ts`：页码、裁剪、表单、盖章、对比、修复与拼版
+- `src/utils/pdfOcr.ts`：可搜索 PDF 生成
+- `src/utils/qpdf.ts`：qpdf Worker 封装（含结构检查）
 - `src/workers/qpdf.worker.ts`：qpdf WebAssembly Worker
 - `src/utils/excel.ts`：Excel 合并与拆分
-- `src/components/PdfTool.vue`：PDF 工具界面
+- `src/components/PdfTool.vue`：PDF 页面工具界面
+- `src/components/PdfExtraTool.vue`：PDF 增强工具界面
+- `src/components/PdfOcrTool.vue`：PDF OCR 界面
 - `src/components/ExcelTool.vue`：Excel 工具界面
 - `src/components/DocDropZone.vue`：文档上传区
-- `src/utils/docFeatures.ts`：文档工具列表
+- `src/utils/docFeatures.ts`：文档工具列表（19 项）

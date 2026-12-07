@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ImageUp, X } from 'lucide-vue-next'
+import { ImageUp } from 'lucide-vue-next'
 import ColorPickerField from '@/components/ColorPickerField.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
@@ -208,10 +208,9 @@ function onRotationBlur(e: FocusEvent) {
               v-if="watermarkImageUrl"
               type="button"
               :disabled="controlsDisabled"
-              class="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm text-gray-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              class="clear-btn"
               @click="emit('clearWatermarkImage')"
             >
-              <X :size="14" />
               {{ t('watermark.removeImage') }}
             </button>
             <span v-if="!watermarkImageUrl" class="text-xs text-gray-500 dark:text-gray-400">
@@ -237,7 +236,7 @@ function onRotationBlur(e: FocusEvent) {
                 max="50"
                 step="1"
                 :disabled="controlsDisabled"
-                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onSizeInput"
                 @blur="onSizeBlur"
@@ -277,7 +276,7 @@ function onRotationBlur(e: FocusEvent) {
                 max="100"
                 step="1"
                 :disabled="controlsDisabled"
-                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onOpacityInput"
                 @blur="onOpacityBlur"
@@ -314,7 +313,7 @@ function onRotationBlur(e: FocusEvent) {
                 max="180"
                 step="5"
                 :disabled="controlsDisabled || wm.irregular"
-                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                class="w-9 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onRotationInput"
                 @blur="onRotationBlur"

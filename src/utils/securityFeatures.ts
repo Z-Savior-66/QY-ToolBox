@@ -1,4 +1,5 @@
 import {
+  Boxes,
   FileCode,
   FileCode2,
   Hash,
@@ -30,5 +31,7 @@ export const SECURITY_FEATURES: SecurityFeature[] = [
   { key: 'utf8Decode', labelKey: 'security.utf8Decode', icon: Text },
   { key: 'sha1', labelKey: 'security.sha1', icon: Shield },
   { key: 'sha512', labelKey: 'security.sha512', icon: ShieldCheck },
+  { key: 'sha3', labelKey: 'security.sha3', icon: ShieldCheck },
+  { key: 'blake3', labelKey: 'security.blake3', icon: Boxes },
   { key: 'md2', labelKey: 'security.md2', icon: Hash },
 ]

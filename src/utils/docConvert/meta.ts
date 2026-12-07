@@ -1,4 +1,5 @@
 /** 读取所选文件的摘要信息：页数、工作表数、图片尺寸等 */
+import JSZip from 'jszip'
 import type { ConvertKind } from '@/utils/convertFeatures'
 import { readFileText } from './common'
 
@@ -67,7 +68,6 @@ async function probeCsv(file: File): Promise<ConvertFileMeta | null> {
 }
 
 async function probeDocx(file: File): Promise<ConvertFileMeta | null> {
-  const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(await file.arrayBuffer())
   const entry = zip.file('word/document.xml')
   if (!entry) return null
@@ -77,7 +77,6 @@ async function probeDocx(file: File): Promise<ConvertFileMeta | null> {
 }
 
 async function probePptx(file: File): Promise<ConvertFileMeta | null> {
-  const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(await file.arrayBuffer())
   const entry = zip.file('ppt/presentation.xml')
   if (!entry) return null

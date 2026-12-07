@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { saveAs } from 'file-saver'
-import { Download, LoaderCircle, Pause, Play, RotateCcw, Trash2 } from 'lucide-vue-next'
+import { Download, LoaderCircle, Pause, Play, RotateCcw } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -79,6 +79,16 @@ function draw() {
   const buf = buffer.value
   if (!canvas || !buf) return
   drawWaveform(canvas, buf)
+}
+
+function clearFile() {
+  if (isExporting.value) return
+  stop()
+  clearResult()
+  file.value = null
+  buffer.value = null
+  playProgress.value = 0
+  errorText.value = ''
 }
 
 async function load(input: File) {
@@ -263,14 +273,24 @@ onBeforeUnmount(() => {
       v-if="buffer && info"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline gap-2">
-        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
-          {{ t('audio.reverse') }}
-        </h2>
-        <p class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
-          {{ file?.name }} · {{ info.duration }} · {{ info.sampleRate }} · {{ info.channels }} ·
-          {{ info.size }}
-        </p>
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {{ t('audio.reverse') }}
+          </h2>
+          <p class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
+            {{ file?.name }} · {{ info.duration }} · {{ info.sampleRate }} · {{ info.channels }} ·
+            {{ info.size }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="clear-btn"
+          :disabled="isExporting"
+          @click="clearFile"
+        >
+          {{ t('audio.clear') }}
+        </button>
       </div>
 
       <div class="relative overflow-hidden rounded-md">
@@ -335,7 +355,7 @@ onBeforeUnmount(() => {
               max="100"
               step="1"
               :disabled="isExporting"
-              class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+              class="w-9 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
               @focus="onNumberFocus"
               @input="onVolumeNumber"
             />
@@ -344,8 +364,10 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
+      <p v-if="errorText" class="mt-4 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
+
+      <div class="mt-5 flex flex-wrap items-end gap-4">
+        <div class="w-40">
           <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('audio.outputFormat') }}
           </label>
@@ -356,7 +378,7 @@ onBeforeUnmount(() => {
             @update:model-value="onFormatChange"
           />
         </div>
-        <div v-if="isLossyFormat(format)">
+        <div v-if="isLossyFormat(format)" class="w-40">
           <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('audio.bitrate') }}
           </label>
@@ -367,44 +389,37 @@ onBeforeUnmount(() => {
             @update:model-value="bitrate = Number($event)"
           />
         </div>
-        <div class="flex items-end sm:col-span-2 lg:col-span-2 lg:justify-end">
-          <button
-            type="button"
-            :disabled="isExporting"
-            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-            @click="exportReverse"
-          >
-            <LoaderCircle v-if="isExporting" :size="14" class="animate-spin" />
-            <RotateCcw v-else :size="14" />
-            {{ isExporting ? t('audio.exporting') : t('audio.reverseExport') }}
-          </button>
-        </div>
+        <button
+          type="button"
+          :disabled="isExporting"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          @click="exportReverse"
+        >
+          <LoaderCircle v-if="isExporting" :size="14" class="animate-spin" />
+          <RotateCcw v-else :size="14" />
+          {{ isExporting ? t('audio.exporting') : t('audio.reverseExport') }}
+        </button>
       </div>
-
-      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
       v-if="resultUrl"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
-        {{ t('audio.reverseResult') }}
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+          {{ t('audio.reverseResult') }}
+        </h2>
+        <button type="button" class="clear-btn" @click="clearResult">
+          {{ t('common.clearResult') }}
+        </button>
+      </div>
       <audio :src="resultUrl" controls class="w-full"></audio>
       <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-500 dark:text-gray-400">
           {{ resultName }} · {{ formatBytes(resultSize) }}
         </p>
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-            @click="clearResult"
-          >
-            <Trash2 :size="14" />
-            {{ t('audio.reverseClear') }}
-          </button>
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

@@ -7,10 +7,24 @@ import { fileURLToPath, URL } from 'node:url'
 // GitHub Pages 项目站点位于 /<仓库名>/，构建时通过 PAGES_BASE 传入仓库名
 const baseName = (process.env.PAGES_BASE || '').trim().replace(/^\/+|\/+$/g, '')
 const base = baseName ? `/${baseName}/` : '/'
+const qpdfNodeShim = fileURLToPath(new URL('./src/shims/qpdfNode.ts', import.meta.url))
 
 export default defineConfig({
   base,
   plugins: [
+    {
+      // file-type 的流式读取仅用于 Node，浏览器构建中改为显式报错以移除 eval
+      name: 'file-type-browser-stream',
+      enforce: 'pre',
+      transform(code, id) {
+        if (!/node_modules[\\/]file-type[\\/]core\.js$/.test(id)) return null
+        if (!code.includes("eval('require')")) return null
+        return code.replace(
+          "eval('require')",
+          "(() => { throw new Error('浏览器不支持流式文件类型检测') })",
+        )
+      },
+    },
     vue(),
     tailwindcss(),
     VitePWA({
@@ -44,6 +58,8 @@ export default defineConfig({
           '**/avif_*.wasm',
           '**/models/**',
           '**/ort/**',
+          '**/ort-transformers/**',
+          '**/ort-wasm-*.wasm',
           '**/tesseract/**',
           '**/rnnoise-*.js',
         ],
@@ -51,7 +67,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // ONNX Runtime 的 JS/WASM 首次使用时缓存，之后可离线加载
-            urlPattern: /\/ort\/.*\.(?:wasm|mjs)$/,
+            urlPattern: /\/(?:ort|ort-transformers)\/.*\.(?:wasm|mjs)$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'qingyan-ort-assets',
@@ -90,8 +106,17 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    // qpdf-wasm 同时包含浏览器与 Node 分支，用占位模块替换 Node 内置模块以消除外部化警告
+    alias: [
+      { find: /^node:fs\/promises$/, replacement: qpdfNodeShim },
+      { find: /^module$/, replacement: qpdfNodeShim },
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+    ],
+  },
+  server: {
+    watch: {
+      // 大体积模型与 ORT 文件由脚本复制，无需参与 HMR 监听
+      ignored: ['**/public/ort/**', '**/public/ort-transformers/**', '**/public/models/**'],
     },
   },
   optimizeDeps: {
@@ -106,5 +131,9 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
+  },
+  build: {
+    // RNNoise 等大型引擎均为按需加载，单文件本身超过默认 500KB 阈值
+    chunkSizeWarningLimit: 5120,
   },
 })

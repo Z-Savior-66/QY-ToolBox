@@ -20,11 +20,13 @@ import {
 import { formatBytes, getBaseName } from '@/utils/format'
 import {
   addAudioToVideo,
+  changeVideoSpeed,
   convertVideo,
   inferVideoFormat,
   mergeVideos,
   probeVideo,
   processVideoFrames,
+  removeVideoAudio,
   videoToGif,
   VIDEO_FORMAT_META,
   type VideoCodec,
@@ -108,6 +110,7 @@ const settings = reactive({
   audioStart: 0,
   loopAudio: false,
   addedAudioBitrate: 192,
+  speed: 2,
 })
 
 const FEATURE_TITLES: Record<string, string> = {
@@ -121,6 +124,8 @@ const FEATURE_TITLES: Record<string, string> = {
   removeWatermark: 'video.removeWatermark',
   addAudio: 'video.addAudio',
   toGif: 'video.toGif',
+  mute: 'video.mute',
+  speed: 'video.speed',
 }
 
 const title = computed(() => t(FEATURE_TITLES[props.feature] ?? 'video.format'))
@@ -133,6 +138,8 @@ const isToGif = computed(() => props.feature === 'toGif')
 const isCompress = computed(() => props.feature === 'compress')
 const isAddAudio = computed(() => props.feature === 'addAudio')
 const isRemoveWatermark = computed(() => props.feature === 'removeWatermark')
+const isMute = computed(() => props.feature === 'mute')
+const isSpeed = computed(() => props.feature === 'speed')
 
 const formatOptions = [
   { value: 'mp4', label: 'MP4' },
@@ -434,6 +441,14 @@ function clearItems() {
   clearResult()
 }
 
+function clearFile() {
+  if (isProcessing.value) return
+  resetForFeature()
+  revokeVideoUrl()
+  file.value = null
+  info.value = null
+}
+
 function observePreview() {
   resizeObserver?.disconnect()
   const el = previewWrap.value
@@ -557,6 +572,12 @@ function onRotationInput(e: Event) {
   const value = Number((e.target as HTMLInputElement).value)
   if (!Number.isFinite(value)) return
   settings.rotation = Math.max(-180, Math.min(180, Math.round(value)))
+}
+
+function onSpeedInput(e: Event) {
+  const value = Number((e.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) return
+  settings.speed = Math.max(0.25, Math.min(4, Math.round(value * 100) / 100))
 }
 
 function onAudioFormatChange(value: string | number) {
@@ -695,6 +716,10 @@ async function process() {
     errorText.value = t('video.noAudio')
     return
   }
+  if (isMute.value && !info.value?.hasAudio) {
+    errorText.value = t('video.noAudio')
+    return
+  }
 
   isProcessing.value = true
   progress.value = 0
@@ -784,6 +809,21 @@ async function process() {
         (value) => (progress.value = value),
       )
       setResult(blob, `${baseName()}-去水印.${VIDEO_FORMAT_META[settings.format].extension}`)
+    } else if (isMute.value && currentFile) {
+      const blob = await removeVideoAudio(
+        currentFile,
+        (value) => (progress.value = value),
+      )
+      const ext = VIDEO_FORMAT_META[inferVideoFormat(currentFile)].extension
+      setResult(blob, `${baseName()}-去声音.${ext}`)
+    } else if (isSpeed.value && currentFile && info.value) {
+      const size = targetSize(info.value)
+      const blob = await changeVideoSpeed(
+        currentFile,
+        { ...outputOptions(size), speed: settings.speed },
+        (value) => (progress.value = value),
+      )
+      setResult(blob, `${baseName()}-变速.${VIDEO_FORMAT_META[settings.format].extension}`)
     } else if (currentFile && info.value) {
       const size = targetSize(info.value)
       const blob = await convertVideo(
@@ -862,11 +902,10 @@ onBeforeUnmount(() => {
           </p>
         </div>
         <button
-          v-if="isMerge"
           type="button"
           :disabled="isProcessing"
-          class="rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-200 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-700"
-          @click="clearItems"
+          class="clear-btn"
+          @click="isMerge ? clearItems() : clearFile()"
         >
           {{ t('video.clear') }}
         </button>
@@ -971,7 +1010,7 @@ onBeforeUnmount(() => {
           </span>
           <button
             type="button"
-            class="shrink-0 text-gray-500 transition hover:text-red-700 dark:text-gray-400 dark:hover:text-red-400"
+            class="clear-btn shrink-0"
             @click="clearAudioFile"
           >
             {{ t('video.addAudioClear') }}
@@ -980,7 +1019,14 @@ onBeforeUnmount(() => {
         <p v-if="audioError" class="text-sm text-red-700 dark:text-red-400">{{ audioError }}</p>
       </div>
 
-      <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <p v-if="isMute" class="mt-5 text-xs text-gray-500 dark:text-gray-400">
+        {{ t('video.muteHint') }}
+      </p>
+
+      <p v-if="errorText" class="mt-4 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
+
+      <div class="mt-5 flex flex-wrap items-end gap-4">
+        <div v-if="!isMute" class="grid min-w-0 flex-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <template v-if="isAddAudio">
           <div v-if="hasAudio">
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -1008,7 +1054,7 @@ onBeforeUnmount(() => {
                   max="100"
                   step="1"
                   :disabled="isProcessing"
-                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
+                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
                   @focus="onNumberFocus"
                   @input="onOriginalVolumeInput"
                 />
@@ -1039,7 +1085,7 @@ onBeforeUnmount(() => {
                   max="100"
                   step="1"
                   :disabled="isProcessing"
-                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
+                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
                   @focus="onNumberFocus"
                   @input="onAddedVolumeInput"
                 />
@@ -1070,7 +1116,7 @@ onBeforeUnmount(() => {
                   :max="Math.max(0, info?.duration ?? 0)"
                   step="0.01"
                   :disabled="isProcessing"
-                  class="w-16 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
+                  class="w-16 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
                   @focus="onNumberFocus"
                   @input="onAudioStartInput"
                   @change="syncAudioStartInput"
@@ -1144,7 +1190,7 @@ onBeforeUnmount(() => {
                   max="40"
                   step="1"
                   :disabled="isProcessing"
-                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
+                  class="w-10 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400"
                   @focus="onNumberFocus"
                   @input="onEffectStrengthInput"
                 />
@@ -1196,7 +1242,7 @@ onBeforeUnmount(() => {
                     :max="Math.max(0, settings.end - 0.05)"
                     step="0.01"
                     :disabled="isProcessing"
-                    class="w-16 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-16 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onStartInput"
                     @change="syncStartInput"
@@ -1232,7 +1278,7 @@ onBeforeUnmount(() => {
                     :max="Math.max(0.1, roundTime(info?.duration ?? 0))"
                     step="0.01"
                     :disabled="isProcessing"
-                    class="w-16 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-16 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onEndInput"
                     @change="syncEndInput"
@@ -1345,7 +1391,7 @@ onBeforeUnmount(() => {
                     max="50"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onSizeInput"
                   />
@@ -1380,7 +1426,7 @@ onBeforeUnmount(() => {
                     max="100"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onOpacityInput"
                   />
@@ -1462,7 +1508,7 @@ onBeforeUnmount(() => {
                     max="180"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-12 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-12 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onRotationInput"
                   />
@@ -1485,6 +1531,34 @@ onBeforeUnmount(() => {
           </div>
         </template>
 
+        <template v-if="isSpeed">
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label
+              class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              <span>{{ t('video.speedFactor') }}</span>
+              <span class="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                {{ settings.speed.toFixed(2) }}×
+              </span>
+            </label>
+            <div class="flex h-[38px] items-center">
+              <input
+                :value="settings.speed"
+                type="range"
+                min="0.25"
+                max="4"
+                step="0.05"
+                :disabled="isProcessing"
+                class="w-full accent-indigo-600 disabled:opacity-50"
+                @input="onSpeedInput"
+              />
+            </div>
+            <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+              {{ t('video.speedHint') }}
+            </p>
+          </div>
+        </template>
+
         <template v-if="isResize">
           <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -1495,6 +1569,7 @@ onBeforeUnmount(() => {
               type="number"
               min="0"
               :disabled="isProcessing"
+              @focus="($event.target as HTMLInputElement).select()"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @input="onResizeWidthInput"
             />
@@ -1508,6 +1583,7 @@ onBeforeUnmount(() => {
               type="number"
               min="0"
               :disabled="isProcessing"
+              @focus="($event.target as HTMLInputElement).select()"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @input="onResizeHeightInput"
             />
@@ -1649,19 +1725,6 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </div>
-
-      <div class="mt-5 flex flex-wrap items-center gap-3">
-        <div v-if="isProcessing" class="flex min-w-32 flex-1 items-center gap-3">
-          <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-            <div
-              class="h-full rounded-full bg-indigo-600 transition-[width] dark:bg-indigo-400"
-              :style="{ width: `${Math.round(progress * 100)}%` }"
-            ></div>
-          </div>
-          <span class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
-            {{ Math.round(progress * 100) }}%
-          </span>
-        </div>
         <button
           type="button"
           :disabled="isProcessing"
@@ -1674,16 +1737,31 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
+      <div v-if="isProcessing" class="mt-3 flex items-center gap-3">
+        <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+          <div
+            class="h-full rounded-full bg-indigo-600 transition-[width] dark:bg-indigo-400"
+            :style="{ width: `${Math.round(progress * 100)}%` }"
+          ></div>
+        </div>
+        <span class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+          {{ Math.round(progress * 100) }}%
+        </span>
+      </div>
     </section>
 
     <section
       v-if="resultUrl"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
-        {{ t('video.result') }}
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+          {{ t('video.result') }}
+        </h2>
+        <button type="button" class="clear-btn" @click="clearResult">
+          {{ t('common.clearResult') }}
+        </button>
+      </div>
       <video
         v-if="resultKind === 'video'"
         :src="resultUrl"
@@ -1703,14 +1781,6 @@ onBeforeUnmount(() => {
           {{ resultName }} · {{ formatBytes(resultSize) }}
         </p>
         <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-            @click="clearResult"
-          >
-            <Trash2 :size="14" />
-            {{ t('video.clearResult') }}
-          </button>
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

@@ -615,10 +615,10 @@ onBeforeUnmount(() => {
         </div>
         <button
           type="button"
-          class="rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+          class="clear-btn"
           @click="clearResults"
         >
-          {{ t('extract.clearResults') }}
+          {{ t('common.clearResult') }}
         </button>
       </div>
 

@@ -1,6 +1,6 @@
 /** 加密工具的界面文案（工具名称仍由 useI18n 维护） */
 export const securityZh = {
-  'security.common.clear': '清空',
+  'security.common.clear': '移除',
   'security.common.empty': '暂无结果',
   'security.common.input': '输入',
   'security.common.importFile': '导入文件',
@@ -95,7 +95,7 @@ export const securityZh = {
 export type SecurityMessageKey = keyof typeof securityZh
 
 export const securityEn: Record<SecurityMessageKey, string> = {
-  'security.common.clear': 'Clear',
+  'security.common.clear': 'Remove',
   'security.common.empty': 'No result yet',
   'security.common.input': 'Input',
   'security.common.importFile': 'Import file',

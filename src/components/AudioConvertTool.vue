@@ -79,6 +79,13 @@ function onChannelsChange(value: string | number) {
   channels.value = Number(value)
 }
 
+function clearFile() {
+  if (isConverting.value) return
+  file.value = null
+  buffer.value = null
+  errorText.value = ''
+}
+
 const info = computed(() => {
   const buf = buffer.value
   if (!buf) return null
@@ -120,13 +127,23 @@ async function convert() {
       v-if="buffer && info"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline gap-2">
-        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
-          {{ t('audio.format') }}
-        </h2>
-        <p class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
-          {{ file?.name }}
-        </p>
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {{ t('audio.format') }}
+          </h2>
+          <p class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
+            {{ file?.name }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="clear-btn"
+          :disabled="isConverting"
+          @click="clearFile"
+        >
+          {{ t('audio.clear') }}
+        </button>
       </div>
 
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -208,7 +225,7 @@ async function convert() {
         <button
           type="button"
           :disabled="isConverting"
-          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="convert"
         >
           {{ isConverting ? t('audio.converting') : t('audio.convert') }}

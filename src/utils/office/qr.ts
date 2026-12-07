@@ -1,5 +1,6 @@
 /** 二维码 / 条形码的生成、解析与内容识别 */
 import type { DecodedCode, InvoiceInfo } from '@/types/office'
+import { canvasFromImage, loadImageFromFile } from './common'
 
 export type QrContentType = 'text' | 'wifi' | 'vcard'
 
@@ -258,7 +259,6 @@ export const BARCODE_FORMATS: BarcodeFormatOption[] = [
 ]
 
 export async function decodeQrImage(file: Blob): Promise<string | null> {
-  const { loadImageFromFile, canvasFromImage } = await import('./common')
   const image = await loadImageFromFile(file)
   try {
     const canvas = canvasFromImage(image, { maxSide: 2000 })
@@ -288,7 +288,6 @@ const ZXING_FORMATS = [
 ] as const
 
 export async function decodeBarcodeImage(file: Blob): Promise<DecodedCode | null> {
-  const { loadImageFromFile, canvasFromImage } = await import('./common')
   const image = await loadImageFromFile(file)
   try {
     const canvas = canvasFromImage(image, { maxSide: 2400 })

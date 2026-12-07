@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { saveAs } from 'file-saver'
-import { Download, FileImage, LoaderCircle, Play, Trash2 } from 'lucide-vue-next'
+import { Download, FileImage, LoaderCircle, Play } from 'lucide-vue-next'
 import ColorPickerField from '@/components/ColorPickerField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -209,7 +209,9 @@ onBeforeUnmount(() => {
     >
       <FileImage :size="36" class="text-gray-500 dark:text-gray-400" />
       <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-        {{ t('svg.upload') }}
+        {{ t('svg.upload') }}<span class="text-indigo-600 dark:text-indigo-400">{{
+          t('dropzone.click')
+        }}</span>
       </p>
       <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('svg.uploadHint') }}</p>
       <input
@@ -237,7 +239,7 @@ onBeforeUnmount(() => {
         </div>
         <button
           type="button"
-          class="rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="clear-btn"
           @click="clearFile"
         >
           {{ t('svg.clearFile') }}
@@ -267,7 +269,7 @@ onBeforeUnmount(() => {
                   min="1"
                   max="8192"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onWidthInput"
                   @change="syncWidth"
@@ -283,7 +285,7 @@ onBeforeUnmount(() => {
                   min="1"
                   max="8192"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onHeightInput"
                   @change="syncHeight"
@@ -354,9 +356,14 @@ onBeforeUnmount(() => {
       v-if="resultUrl"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
-        {{ t('svg.result') }}
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+          {{ t('svg.result') }}
+        </h2>
+        <button type="button" class="clear-btn" @click="clearResult">
+          {{ t('common.clearResult') }}
+        </button>
+      </div>
       <div
         class="checkerboard flex min-h-[200px] items-center justify-center overflow-hidden rounded-md border border-gray-200 p-4 dark:border-gray-800"
       >
@@ -367,14 +374,6 @@ onBeforeUnmount(() => {
           {{ resultName }} · {{ formatBytes(resultSize) }}
         </p>
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-            @click="clearResult"
-          >
-            <Trash2 :size="14" />
-            {{ t('svg.clearResult') }}
-          </button>
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

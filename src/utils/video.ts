@@ -56,6 +56,29 @@ export interface AddAudioOptions {
   audioBitrate: number
 }
 
+export interface VideoSpeedOptions extends VideoFrameOptions {
+  /** 播放速度倍率，0.25–4 */
+  speed: number
+}
+
+export interface VideoFrameExtractOptions {
+  start: number
+  end: number
+  /** interval 模式下的抽帧间隔（秒） */
+  interval: number
+  /** count 模式下均匀抽取的帧数 */
+  count: number
+  mode: 'interval' | 'count'
+  /** 输出宽度，0 表示原始宽度 */
+  width: number
+  format: 'jpeg' | 'png'
+}
+
+export interface ExtractedVideoFrame {
+  time: number
+  blob: Blob
+}
+
 export class VideoCancelledError extends Error {
   constructor() {
     super('已取消')
@@ -163,6 +186,195 @@ export async function convertVideo(
   await conversion.execute()
   if (!target.buffer) throw new Error('视频导出失败')
   return new Blob([target.buffer], { type: format.mimeType })
+}
+
+/** 无音轨输出时的兜底编码，仅在无法直接复制视频包时使用 */
+const FALLBACK_VIDEO_CODEC: Record<VideoOutputFormat, VideoCodec> = {
+  mp4: 'avc',
+  webm: 'vp9',
+  mov: 'avc',
+  mkv: 'avc',
+}
+
+/** 去除视频音轨：优先直接复制视频包，不重新编码画面 */
+export async function removeVideoAudio(
+  file: Blob,
+  onProgress?: (progress: number) => void,
+  shouldCancel?: () => boolean,
+): Promise<Blob> {
+  const mb = await loadMedia()
+  const formatKey = inferVideoFormat(file as File)
+  const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS })
+  const videoTrack = await input.getPrimaryVideoTrack()
+  if (!videoTrack) throw new Error('无法读取视频轨道')
+  const format = createOutputFormat(mb, formatKey)
+  const target = new mb.BufferTarget()
+  const output = new mb.Output({ format, target })
+  const conversion = await mb.Conversion.init({
+    input,
+    output,
+    video: { codec: FALLBACK_VIDEO_CODEC[formatKey], quality: new mb.Quality('medium') },
+    audio: { discard: true },
+  })
+  if (!conversion.isValid) throw new Error('当前视频格式无法移除音轨')
+  if (shouldCancel?.()) throw new VideoCancelledError()
+  conversion.onProgress = (value) => onProgress?.(value)
+  await conversion.execute()
+  if (shouldCancel?.()) throw new VideoCancelledError()
+  onProgress?.(1)
+  if (!target.buffer) throw new Error('视频导出失败')
+  return new Blob([target.buffer], { type: format.mimeType })
+}
+
+/** 视频变速：按倍率重排画面时间戳，音频用 playbackRate 同步变速 */
+export async function changeVideoSpeed(
+  file: Blob,
+  options: VideoSpeedOptions,
+  onProgress?: (progress: number) => void,
+  shouldCancel?: () => boolean,
+): Promise<Blob> {
+  const mb = await loadMedia()
+  await registerAudioEncoder(options.format)
+  const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS })
+  const videoTrack = await input.getPrimaryVideoTrack()
+  if (!videoTrack) throw new Error('无法读取视频轨道')
+  const audioTrack = await input.getPrimaryAudioTrack()
+  const speed = Math.min(4, Math.max(0.25, options.speed))
+  const sourceDuration = await videoTrack.computeDuration()
+  const duration = sourceDuration / speed
+  const size = getTargetSize(
+    { width: videoTrack.displayWidth, height: videoTrack.displayHeight },
+    options,
+  )
+
+  const format = createOutputFormat(mb, options.format)
+  const target = new mb.BufferTarget()
+  const output = new mb.Output({ format, target })
+  const stats = await videoTrack.computePacketStats(100)
+  const videoSource = new mb.VideoSampleSource({
+    codec: options.codec,
+    quality: new mb.Quality(options.quality),
+  })
+  output.addVideoTrack(videoSource, {
+    frameRate: Math.min(120, ((stats.averagePacketRate || 30) * speed) || 30),
+  })
+  const keepAudio = options.keepAudio && Boolean(audioTrack)
+  const audioSource = keepAudio
+    ? new mb.AudioBufferSource({
+        codec: AUDIO_CODEC[options.format],
+        bitrate: Math.round((options.audioBitrate ?? 192) * 1000),
+      })
+    : null
+  if (audioSource) output.addAudioTrack(audioSource)
+  await output.start()
+
+  const canvas = document.createElement('canvas')
+  canvas.width = size.width
+  canvas.height = size.height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('无法创建视频画布')
+  const sink = new mb.CanvasSink(videoTrack, {
+    width: size.width,
+    height: size.height,
+    fit: options.fit ?? 'contain',
+  })
+
+  for await (const frame of sink.canvases(0, sourceDuration)) {
+    if (shouldCancel?.()) throw new VideoCancelledError()
+    ctx.fillStyle = '#000'
+    ctx.fillRect(0, 0, size.width, size.height)
+    ctx.drawImage(frame.canvas, 0, 0, size.width, size.height)
+    const sample = new mb.VideoSample(canvas, {
+      timestamp: frame.timestamp / speed,
+      duration: frame.duration / speed,
+    })
+    await videoSource.add(sample)
+    sample.close()
+    onProgress?.(Math.min(0.92, (frame.timestamp / Math.max(0.001, sourceDuration)) * 0.92))
+  }
+
+  if (audioSource && audioTrack) {
+    if (shouldCancel?.()) throw new VideoCancelledError()
+    const original = await extractOriginalAudio(mb, input, sourceDuration)
+    if (original) {
+      const rate = 48000
+      const length = Math.max(1, Math.ceil(duration * rate))
+      const audioCtx = new OfflineAudioContext(2, length, rate)
+      const source = audioCtx.createBufferSource()
+      source.buffer = original
+      source.playbackRate.value = speed
+      source.connect(audioCtx.destination)
+      source.start(0)
+      const rendered = await audioCtx.startRendering()
+      await audioSource.add(rendered)
+    }
+  }
+
+  onProgress?.(0.97)
+  await output.finalize()
+  if (!target.buffer) throw new Error('视频导出失败')
+  return new Blob([target.buffer], { type: format.mimeType })
+}
+
+/** 按时间点抽帧，返回 JPEG/PNG 图片 Blob */
+export async function extractVideoFrames(
+  file: Blob,
+  options: VideoFrameExtractOptions,
+  onProgress?: (progress: number) => void,
+  shouldCancel?: () => boolean,
+): Promise<ExtractedVideoFrame[]> {
+  const mb = await loadMedia()
+  const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS })
+  const videoTrack = await input.getPrimaryVideoTrack()
+  if (!videoTrack) throw new Error('无法读取视频轨道')
+  const duration = await videoTrack.computeDuration()
+  const start = Math.max(0, Math.min(options.start, duration - 0.04))
+  const end = Math.max(start + 0.04, Math.min(options.end, duration))
+  const times: number[] = []
+  if (options.mode === 'count') {
+    const count = Math.min(300, Math.max(1, Math.round(options.count)))
+    for (let index = 0; index < count; index++) {
+      times.push(count === 1 ? (start + end) / 2 : start + ((end - start) * index) / (count - 1))
+    }
+  } else {
+    const interval = Math.max(0.04, options.interval)
+    for (let time = start; time <= end + 0.001 && times.length < 300; time += interval) {
+      times.push(time)
+    }
+  }
+  if (!times.length) throw new Error('没有可抽取的帧')
+
+  const width = options.width > 0 ? Math.min(3840, Math.round(options.width)) : undefined
+  const sink = new mb.CanvasSink(videoTrack, {
+    ...(width ? { width } : {}),
+    fit: 'contain',
+  })
+  const mime = options.format === 'png' ? 'image/png' : 'image/jpeg'
+  const frames: ExtractedVideoFrame[] = []
+  let index = 0
+  for await (const frame of sink.canvasesAtTimestamps(times)) {
+    if (shouldCancel?.()) throw new VideoCancelledError()
+    if (frame) {
+      const canvas = document.createElement('canvas')
+      canvas.width = frame.canvas.width
+      canvas.height = frame.canvas.height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error('无法创建抽帧画布')
+      ctx.drawImage(frame.canvas, 0, 0)
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (value) => (value ? resolve(value) : reject(new Error('抽帧导出失败'))),
+          mime,
+          0.92,
+        )
+      })
+      frames.push({ time: times[index] ?? frame.timestamp, blob })
+    }
+    index++
+    onProgress?.(index / times.length)
+  }
+  if (!frames.length) throw new Error('没有可抽取的帧')
+  return frames
 }
 
 /** 音频统一重采样为 48kHz 双声道，便于合并与编码 */

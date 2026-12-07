@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
             type="number"
             min="4"
             max="128"
-            class="w-24 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            class="w-24 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @focus="selectAllOnFocus"
           />
           <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('office.common.charCount', { n: options.length }) }}</span>

@@ -1,6 +1,6 @@
 # 音频处理
 
-音频工具全部在浏览器本地完成，不上传文件。解码与混音基于 **Web Audio API**，重编码与格式转换基于 **Mediabunny + WebCodecs**，MP3 / AAC / FLAC 编码器通过 **@mediabunny** 按需注册；降噪使用 **RNNoise WASM** 与频谱减法，变调使用 **phase-vocoder**。
+音频工具全部在浏览器本地完成，不上传文件。解码与混音基于 **Web Audio API**，重编码与格式转换基于 **Mediabunny + WebCodecs**，MP3 / AAC / FLAC 编码器通过 **@mediabunny** 按需注册；降噪使用 **RNNoise WASM** 与频谱减法，变调使用 **phase-vocoder**；响度测量使用 **@audio/loudness-lufs**，MP3 标签读写使用 **music-metadata-browser** 与 **browser-id3-writer**；语音转写使用 **transformers.js** 运行 Whisper。
 
 ## 功能与实现
 
@@ -14,6 +14,9 @@
 | 降噪 | 可选 RNNoise 或频谱降噪，强度 0~100% 混合原声 |
 | 倒放 | 逐声道倒序采样后重新编码 |
 | 压缩 | 降低码率与采样率以减小体积，支持预设档位 |
+| 响度标准化 | `@audio/loudness-lufs` 测量综合响度，按目标 LUFS 计算增益并受峰值上限约束 |
+| ID3 标签 | `music-metadata-browser` 读取标题 / 艺术家 / 专辑 / 年份 / 流派 / 封面，`browser-id3-writer` 写入 ID3v2 |
+| 语音转文字 | Whisper Base 在 Worker 中推理，输出全文与分段时间戳，可导出 TXT / SRT |
 
 ## 格式与编码
 
@@ -30,6 +33,9 @@
 - 变速通过重采样实现时长变化；变调先做相位声码器移调再重采样，速度与音调互不干扰。
 - 降噪默认使用频谱引擎，RNNoise 更适合人声与语音底噪；强度为混合比例，100% 为完整降噪结果。
 - 压缩预设：强（64 kbps / 32 kHz）、标准（128 kbps / 44.1 kHz）、高（192 kbps / 48 kHz）。
+- 响度标准化提供 -14（流媒体）、-16（播客）、-23（广播）LUFS 三档目标；增益受 0.98 峰值上限约束，避免削波，峰值受限时界面会提示实际增益。
+- ID3 标签仅支持 MP3；免填字段不会写入，封面以 APIC 帧嵌入；写入后会重建标签，原标签中的其他帧以库的行为为准。
+- 语音转写先将音频混为单声道并重采样到 16kHz；Whisper Base 模型约 77MB，首次使用下载后缓存，可离线运行。
 - 所有处理在本机内存中完成，音频不上传服务器。
 
 ## 相关文件
@@ -37,6 +43,8 @@
 - `src/utils/audio.ts`：音频解码、倒放、增益、合并、WAV 编码与波形绘制
 - `src/utils/audioConvert.ts`：格式定义与 Mediabunny 转码管线
 - `src/utils/audioEffects.ts`：变速变调与降噪
-- `src/utils/audioFeatures.ts`：侧边栏音频工具列表
-- `src/components/AudioConvertTool.vue`、`AudioTrimTool.vue`、`AudioMergeTool.vue`、`AudioVolumeTool.vue`、`AudioSpeedPitchTool.vue`、`AudioDenoiseTool.vue`、`AudioReverseTool.vue`、`AudioCompressTool.vue`：各音频工具界面
+- `src/utils/audioTags.ts`：MP3 标签读取与写入
+- `src/utils/transcribe.ts`、`src/workers/transcribe.worker.ts`：语音转写调度与 Whisper Worker
+- `src/utils/audioFeatures.ts`：侧边栏音频工具列表（11 项）
+- `src/components/AudioConvertTool.vue`、`AudioTrimTool.vue`、`AudioMergeTool.vue`、`AudioVolumeTool.vue`、`AudioSpeedPitchTool.vue`、`AudioDenoiseTool.vue`、`AudioReverseTool.vue`、`AudioCompressTool.vue`、`AudioLoudnessTool.vue`、`AudioTagsTool.vue`、`AudioTranscribeTool.vue`：各音频工具界面
 - `src/components/AudioDropZone.vue`：音频上传区

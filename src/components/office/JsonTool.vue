@@ -10,7 +10,6 @@ import {
   Download,
   Minimize2,
   SortAsc,
-  Trash2,
   Upload,
 } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
@@ -248,10 +247,9 @@ onBeforeUnmount(() => {
       <input ref="fileRef" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" @change="onPick" />
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700"
+        class="clear-btn"
         @click="clearAll"
       >
-        <Trash2 :size="14" />
         {{ t('office.json.clear') }}
       </button>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { saveAs } from 'file-saver'
-import { Download, LoaderCircle, Play, Trash2 } from 'lucide-vue-next'
+import { Download, LoaderCircle, Play } from 'lucide-vue-next'
 import DropZone from '@/components/DropZone.vue'
 import RegionSelector, { type Region } from '@/components/RegionSelector.vue'
 import SelectField from '@/components/SelectField.vue'
@@ -227,7 +227,7 @@ defineExpose({ addFiles })
         </div>
         <button
           type="button"
-          class="rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="clear-btn"
           @click="clearFile"
         >
           {{ t('gifCrop.clearFile') }}
@@ -235,11 +235,11 @@ defineExpose({ addFiles })
       </div>
 
       <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div class="relative overflow-hidden rounded-md bg-black">
+        <div class="relative self-start overflow-hidden rounded-md bg-black">
           <img
             :src="gifUrl ?? ''"
             alt=""
-            class="max-h-[420px] w-full object-contain"
+            class="block max-h-[420px] w-full object-contain"
             draggable="false"
           />
           <RegionSelector
@@ -264,7 +264,7 @@ defineExpose({ addFiles })
                   min="0"
                   :max="Math.max(0, gifWidth - 1)"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onCropX"
                   @change="syncNumberInput($event, cropX)"
@@ -278,7 +278,7 @@ defineExpose({ addFiles })
                   min="0"
                   :max="Math.max(0, gifHeight - 1)"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onCropY"
                   @change="syncNumberInput($event, cropY)"
@@ -292,7 +292,7 @@ defineExpose({ addFiles })
                   min="1"
                   :max="Math.max(1, gifWidth - cropX)"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onCropWidth"
                   @change="syncNumberInput($event, cropWidth)"
@@ -306,7 +306,7 @@ defineExpose({ addFiles })
                   min="1"
                   :max="Math.max(1, gifHeight - cropY)"
                   :disabled="isProcessing"
-                  class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onCropHeight"
                   @change="syncNumberInput($event, cropHeight)"
@@ -382,9 +382,14 @@ defineExpose({ addFiles })
       v-if="resultUrl"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
-        {{ t('gifCrop.result') }}
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+          {{ t('gifCrop.result') }}
+        </h2>
+        <button type="button" class="clear-btn" @click="clearResult">
+          {{ t('common.clearResult') }}
+        </button>
+      </div>
       <div class="flex min-h-[200px] items-center justify-center overflow-hidden rounded-md bg-black">
         <img :src="resultUrl" alt="" class="max-h-[420px] max-w-full object-contain" />
       </div>
@@ -393,14 +398,6 @@ defineExpose({ addFiles })
           {{ resultName }} · {{ formatBytes(resultSize) }}
         </p>
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-            @click="clearResult"
-          >
-            <Trash2 :size="14" />
-            {{ t('gifCrop.clearResult') }}
-          </button>
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

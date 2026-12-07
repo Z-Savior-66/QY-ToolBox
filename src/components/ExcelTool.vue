@@ -239,7 +239,7 @@ onBeforeUnmount(clearResult)
         </div>
         <button
           type="button"
-          class="rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="clear-btn"
           @click="isMerge ? clearItems() : clearFile()"
         >
           {{ t('doc.clear') }}
@@ -311,7 +311,10 @@ onBeforeUnmount(clearResult)
         </div>
       </div>
 
-      <div v-if="!isMerge" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <p v-if="errorText" class="mt-4 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
+
+      <div class="mt-5 flex flex-wrap items-end gap-4">
+        <div v-if="!isMerge" class="grid min-w-0 flex-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('doc.excelSplitMode') }}
@@ -369,19 +372,6 @@ onBeforeUnmount(clearResult)
             {{ splitMode === 'sheet' ? t('doc.excelSplitSheetHint') : t('doc.excelSplitRowsHint') }}
           </p>
         </div>
-      </div>
-
-      <div class="mt-5 flex flex-wrap items-center gap-3">
-        <div v-if="isProcessing" class="flex min-w-32 flex-1 items-center gap-3">
-          <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-            <div
-              class="h-full rounded-full bg-indigo-600 transition-[width] dark:bg-indigo-400"
-              :style="{ width: `${Math.round(progress * 100)}%` }"
-            ></div>
-          </div>
-          <span class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
-            {{ Math.round(progress * 100) }}%
-          </span>
         </div>
         <button
           type="button"
@@ -395,16 +385,31 @@ onBeforeUnmount(clearResult)
         </button>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
+      <div v-if="isProcessing" class="mt-3 flex items-center gap-3">
+        <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+          <div
+            class="h-full rounded-full bg-indigo-600 transition-[width] dark:bg-indigo-400"
+            :style="{ width: `${Math.round(progress * 100)}%` }"
+          ></div>
+        </div>
+        <span class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+          {{ Math.round(progress * 100) }}%
+        </span>
+      </div>
     </section>
 
     <section
       v-if="result"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
-        {{ t('doc.result') }}
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+          {{ t('doc.result') }}
+        </h2>
+        <button type="button" class="clear-btn" @click="clearResult">
+          {{ t('common.clearResult') }}
+        </button>
+      </div>
       <p class="rounded-md bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:bg-gray-800/50 dark:text-gray-400">
         {{ resultKind === 'zip' ? t('doc.zipResultHint') : t('doc.excelResultHint') }}
       </p>
@@ -413,14 +418,6 @@ onBeforeUnmount(clearResult)
           {{ result.fileName }} · {{ formatBytes(result.blob.size) }}
         </p>
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-            @click="clearResult"
-          >
-            <Trash2 :size="14" />
-            {{ t('doc.clearResult') }}
-          </button>
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

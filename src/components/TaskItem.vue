@@ -270,12 +270,13 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
           </span>
           <button
             type="button"
-            class="inline-flex w-16 shrink-0 items-center justify-center gap-1 rounded-md border border-transparent py-1 text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            class="tap-target-sm relative inline-flex shrink-0 items-center justify-center rounded-md p-1.5 text-gray-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             :disabled="disabled || task.status === 'processing'"
+            :aria-label="t('task.delete')"
+            :title="t('task.delete')"
             @click="emit('remove', task.id)"
           >
-            <Trash2 :size="14" />
-            {{ t('task.delete') }}
+            <Trash2 :size="15" />
           </button>
         </div>
       </div>

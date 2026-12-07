@@ -626,7 +626,9 @@ onBeforeUnmount(() => {
             {{ formatBytes(archiveSize) }}
           </span>
           <span v-else class="text-xs text-gray-500 dark:text-gray-400">
-            {{ t('office.common.dropHint') }}
+            {{ t('office.common.dropHint') }}<span class="text-indigo-600 dark:text-indigo-400">{{
+              t('dropzone.click')
+            }}</span>
           </span>
         </button>
         <input
@@ -820,7 +822,11 @@ onBeforeUnmount(() => {
       >
         <FolderPlus :size="28" class="text-gray-500 dark:text-gray-400" />
         <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('office.zip.upload') }}</p>
-        <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('office.common.dropHint') }}</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          {{ t('office.common.dropHint') }}<span class="text-indigo-600 dark:text-indigo-400">{{
+            t('dropzone.click')
+          }}</span>
+        </p>
         <button
           type="button"
           class="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition hover:border-gray-400 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-gray-500 dark:hover:bg-gray-700"
@@ -846,7 +852,7 @@ onBeforeUnmount(() => {
           <p class="text-xs text-gray-500 dark:text-gray-400">{{ zipStats }}</p>
           <button
             type="button"
-            class="rounded-md px-1.5 py-1 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            class="clear-btn"
             @click="clearLocalFiles"
           >
             {{ t('office.common.clear') }}

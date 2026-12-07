@@ -1,6 +1,6 @@
 # 办公辅助
 
-办公辅助工具全部在浏览器本地完成，不上传文件。二维码使用 **qrcode** 生成、**jsQR** 与 **ZXing** 识别，条形码使用 **JsBarcode** 生成、**ZXing** 识别；文本对比使用 **diff**；OCR 使用 **tesseract.js**；Markdown 渲染使用 **marked** 并经 **DOMPurify** 清洗；压缩与解压使用 **JSZip**。
+办公辅助工具全部在浏览器本地完成，不上传文件。二维码使用 **qrcode** 生成、**jsQR** 与 **ZXing** 识别，条形码使用 **JsBarcode** 生成、**ZXing** 识别；文本对比使用 **diff**；OCR 使用 **tesseract.js**；Markdown 渲染使用 **marked** 并经 **DOMPurify** 清洗；ZIP 压缩与解压使用 **JSZip**，GZip 使用 **fflate**，TAR 使用自实现的 USTAR / PAX 读写；屏幕录制使用浏览器原生 `getDisplayMedia` + `MediaRecorder`。
 
 ## 功能与实现
 
@@ -21,6 +21,9 @@
 | Markdown 编辑器 | 实时渲染预览，支持导入、下载 Markdown 与 HTML、复制 HTML |
 | 在线解压 | 读取 ZIP 内文件列表与内容预览，可按文件或整体解压 |
 | 在线压缩 | 多文件与文件夹打包为 ZIP，可选存储 / 快速 / 标准 / 最大压缩 |
+| GZip 压缩 | fflate 以 level 9 压缩单文件或多文件，解压支持 `.gz` / `.tgz` |
+| TAR 归档 | 自实现 USTAR / PAX 写入与读取，支持长路径、中文名与可选 GZip 外层 |
+| 屏幕录制 | `getDisplayMedia` 捕获屏幕，`MediaRecorder` 录制 WebM / MP4，可混入麦克风与系统声音 |
 | 随机密码 | 按字符集生成强随机密码，支持排除易混字符、每类至少一个 |
 | JSON 编辑器 | 校验并定位错误行列，支持格式化、压缩、键名排序 |
 
@@ -59,6 +62,15 @@
 - 压缩等级：存储（不压缩）、快速、标准、最大，分别对应 DEFLATE level 0 / 1 / 6 / 9。
 - 不支持加密 ZIP 的解压，也不生成加密压缩包；文件名按 UTF-8 处理。
 
+## GZip、TAR 与屏幕录制
+
+- GZip 逐个文件压缩，输出 `原名.gz`；解压识别 gzip magic，`.tgz` 自动按 TAR 展开，普通 `.gz` 还原为原文件名（去掉 `.gz`）。
+- TAR 写入遵循 USTAR 512 字节头与校验和规则，路径超过 100 字节时自动使用 PAX 扩展头；读取兼容 GNU longname、PAX、base-256 数值字段，最多 5000 个条目，并清理 `..` 等越界路径。
+- TAR 归档可选 `.tar` 或 `.tar.gz`，选择文件夹导入时保留相对目录结构；解包结果可单独下载或打包为 ZIP。
+- 屏幕录制优先使用 VP9 / Opus（WebM），浏览器不支持时回退 VP8 或 MP4；清晰度档位对应约 2.5 / 5 / 8 Mbps 视频码率。
+- 系统声音需要在共享对话框中勾选「分享音频」，麦克风需单独授权；两者通过 AudioContext 混为一条音轨。用户点击浏览器的「停止共享」会结束录制。
+- 录制结果可下载原始 WebM，也可通过 Mediabunny 转为 H.264 + AAC 的 MP4；录制与转换均在本机完成。
+
 ## 密码与 JSON
 
 - 密码字符集包含大写、小写、数字与符号，可排除 `0` `O` `1` `l` `I` 等易混字符；随机数基于 Web Crypto 均匀取值。
@@ -74,6 +86,8 @@
 - `src/utils/office/json.ts`：JSON 解析、格式化与键名排序
 - `src/utils/office/markdown.ts`：Markdown 渲染与 HTML 文档构建
 - `src/utils/office/common.ts`：文件读取、画布导出、路径清理等公共方法
-- `src/utils/officeFeatures.ts`：侧边栏办公工具列表
-- `src/components/office/`：各办公工具界面组件
+- `src/utils/archiveExtra.ts`：GZip 封装与 TAR 读写
+- `src/utils/screenRecord.ts`：屏幕捕获、音轨混合与录制会话
+- `src/utils/officeFeatures.ts`：侧边栏办公工具列表（20 项）
+- `src/components/office/`：各办公工具界面组件（含 `ArchiveExtraTool.vue`、`ScreenRecordTool.vue`）
 - `src/components/OfficeTool.vue`：办公辅助统一容器

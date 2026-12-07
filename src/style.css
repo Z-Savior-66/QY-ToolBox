@@ -41,6 +41,40 @@ button:focus-visible {
   outline-color: #ffffff;
 }
 
+/* 次要操作按钮：清空、移除等统一为无图标灰底样式，避免各工具按钮形态不一 */
+.clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  background-color: #f3f4f6;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: #4b5563;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.clear-btn:hover {
+  background-color: #e5e7eb;
+  color: #111827;
+}
+.clear-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.dark .clear-btn {
+  background-color: #1f2937;
+  color: #d1d5db;
+}
+.dark .clear-btn:hover {
+  background-color: #374151;
+  color: #f9fafb;
+}
+
 /* 触摸目标：视觉尺寸不变，用伪元素把可点击范围撑大。
    仅用于图标类小控件——带文字按钮的实际面积已足够，无需扩张以免遮挡相邻内容。
    元素本身必须已定位（relative / absolute）。
@@ -146,6 +180,12 @@ input[type='number']::-webkit-inner-spin-button {
 input[type='number'] {
   -moz-appearance: textfield;
   appearance: textfield;
+}
+
+/* 密码框使用自定义显隐按钮，隐藏 Edge 原生眼睛图标避免重复 */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
 }
 
 /* 按钮按压反馈（translate/scale 属性独立，不影响定位类）；大块色板等豁免用 no-press-scale */

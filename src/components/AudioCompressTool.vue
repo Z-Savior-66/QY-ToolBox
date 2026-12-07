@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { saveAs } from 'file-saver'
-import { Download, LoaderCircle, Minimize2, Trash2 } from 'lucide-vue-next'
+import { Download, LoaderCircle, Minimize2 } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -86,6 +86,14 @@ function clearResult() {
   resultSize.value = 0
 }
 
+function clearFile() {
+  if (isCompressing.value) return
+  clearResult()
+  file.value = null
+  buffer.value = null
+  errorText.value = ''
+}
+
 async function load(input: File) {
   errorText.value = ''
   clearResult()
@@ -156,14 +164,24 @@ function download() {
       v-if="buffer && info"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline gap-2">
-        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
-          {{ t('audio.compress') }}
-        </h2>
-        <p class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
-          {{ file?.name }} · {{ info.duration }} · {{ info.sampleRate }} · {{ info.channels }} ·
-          {{ info.size }}
-        </p>
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {{ t('audio.compress') }}
+          </h2>
+          <p class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
+            {{ file?.name }} · {{ info.duration }} · {{ info.sampleRate }} · {{ info.channels }} ·
+            {{ info.size }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="clear-btn"
+          :disabled="isCompressing"
+          @click="clearFile"
+        >
+          {{ t('audio.clear') }}
+        </button>
       </div>
 
       <div class="mb-5 flex flex-wrap items-center gap-2">
@@ -238,11 +256,14 @@ function download() {
         </div>
       </div>
 
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-xs text-gray-500 dark:text-gray-400">
-          {{ t('audio.compressEstimate') }}：{{ formatBytes(estimatedSize) }}
-          <span v-if="format === 'ogg'"> · {{ t('audio.oggSampleRate') }}</span>
-        </p>
+      <div class="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            {{ t('audio.compressEstimate') }}：{{ formatBytes(estimatedSize) }}
+            <span v-if="format === 'ogg'"> · {{ t('audio.oggSampleRate') }}</span>
+          </p>
+          <p v-if="errorText" class="mt-1 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
+        </div>
         <button
           type="button"
           :disabled="isCompressing"
@@ -254,17 +275,20 @@ function download() {
           {{ isCompressing ? t('audio.converting') : t('audio.compressStart') }}
         </button>
       </div>
-
-      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
       v-if="resultUrl"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
-        {{ t('audio.compressResult') }}
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+          {{ t('audio.compressResult') }}
+        </h2>
+        <button type="button" class="clear-btn" @click="clearResult">
+          {{ t('common.clearResult') }}
+        </button>
+      </div>
       <audio :src="resultUrl" controls class="w-full"></audio>
       <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -274,14 +298,6 @@ function download() {
           </span>
         </p>
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-            @click="clearResult"
-          >
-            <Trash2 :size="14" />
-            {{ t('audio.compressClear') }}
-          </button>
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

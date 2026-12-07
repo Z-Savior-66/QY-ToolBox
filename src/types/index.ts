@@ -41,7 +41,7 @@ export type WatermarkPosition =
   | 'bottom-center-right'
   | 'bottom-right'
 
-/** GIF 合并设置 */
+/** 图片转 GIF 设置 */
 export interface GifSettings {
   /** 帧间隔（毫秒） */
   delay: number

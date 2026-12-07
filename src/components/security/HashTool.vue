@@ -46,6 +46,8 @@ const BIT_LENGTHS: Record<string, number> = {
   sha1: 160,
   sha256: 256,
   sha512: 512,
+  sha3: 256,
+  blake3: 256,
   md2: 128,
 }
 
@@ -107,7 +109,10 @@ async function runDigest() {
     let result: Uint8Array
     if (props.feature === 'md5') result = md5(bytes)
     else if (props.feature === 'md2') result = md2(bytes)
-    else result = await shaDigest(SHA_ALGORITHMS[props.feature], bytes)
+    else if (props.feature === 'sha3') result = (await import('@noble/hashes/sha3.js')).sha3_256(bytes)
+    else if (props.feature === 'blake3') {
+      result = (await import('@noble/hashes/blake3.js')).blake3(bytes)
+    } else result = await shaDigest(SHA_ALGORITHMS[props.feature], bytes)
     if (token !== computeToken) return
     digest.value = formatDigest(result, encoding.value, uppercase.value)
   } catch {
@@ -187,7 +192,7 @@ defineExpose({ addFiles })
         <button
           v-if="hasSource"
           type="button"
-          class="rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="clear-btn"
           @click="clearInput"
         >
           {{ t('security.common.clear') }}

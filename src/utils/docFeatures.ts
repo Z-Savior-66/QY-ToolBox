@@ -1,15 +1,23 @@
 import {
+  ClipboardList,
   Combine,
+  Crop,
   FileLock2,
   FileMinus2,
   FileOutput,
   Files,
+  GitCompare,
+  Hash,
+  ImagePlus,
+  LayoutGrid,
   ListOrdered,
   LockOpen,
   Minimize2,
   Scissors,
+  ScanText,
   Split,
   Stamp,
+  Wrench,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
@@ -23,6 +31,19 @@ export interface DocFeature {
 
 /** 文档处理工具列表 */
 export const DOC_FEATURES: DocFeature[] = [
+  {
+    key: 'pdfOcr',
+    labelKey: 'doc.pdfOcr',
+    icon: ScanText,
+    kind: 'pdf',
+  },
+  { key: 'pdfPageNumbers', labelKey: 'doc.pdfPageNumbers', icon: Hash, kind: 'pdf' },
+  { key: 'pdfCrop', labelKey: 'doc.pdfCrop', icon: Crop, kind: 'pdf' },
+  { key: 'pdfForm', labelKey: 'doc.pdfForm', icon: ClipboardList, kind: 'pdf' },
+  { key: 'pdfStamp', labelKey: 'doc.pdfStamp', icon: ImagePlus, kind: 'pdf' },
+  { key: 'pdfCompare', labelKey: 'doc.pdfCompare', icon: GitCompare, kind: 'pdf' },
+  { key: 'pdfRepair', labelKey: 'doc.pdfRepair', icon: Wrench, kind: 'pdf' },
+  { key: 'pdfNup', labelKey: 'doc.pdfNup', icon: LayoutGrid, kind: 'pdf' },
   { key: 'pdfMerge', labelKey: 'doc.pdfMerge', icon: Files, kind: 'pdf', multiple: true },
   { key: 'pdfSplit', labelKey: 'doc.pdfSplit', icon: Scissors, kind: 'pdf' },
   { key: 'pdfCompress', labelKey: 'doc.pdfCompress', icon: Minimize2, kind: 'pdf' },

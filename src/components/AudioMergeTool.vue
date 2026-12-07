@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, markRaw, onBeforeUnmount, ref, watch } from 'vue'
 import { saveAs } from 'file-saver'
-import { ChevronDown, ChevronUp, Pause, Play, Trash2 } from 'lucide-vue-next'
+import { ChevronDown, ChevronUp, Download, LoaderCircle, Pause, Play, Trash2 } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -301,7 +301,7 @@ onBeforeUnmount(stop)
         <button
           type="button"
           :disabled="isExporting"
-          class="rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-200 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="clear-btn"
           @click="clearAll"
         >
           {{ t('audio.clear') }}
@@ -374,7 +374,7 @@ onBeforeUnmount(stop)
                 max="3"
                 step="0.1"
                 :disabled="isExporting"
-                class="w-12 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+                class="w-12 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
                 @focus="($event.target as HTMLInputElement).select()"
                 @input="onCrossfadeInput"
               />
@@ -450,7 +450,7 @@ onBeforeUnmount(stop)
               max="100"
               step="1"
               :disabled="isExporting"
-              class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+              class="w-9 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
               @focus="($event.target as HTMLInputElement).select()"
               @input="onVolumeNumber"
             />
@@ -485,9 +485,11 @@ onBeforeUnmount(stop)
         <button
           type="button"
           :disabled="items.length < 2 || isExporting"
-          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="exportMerge"
         >
+          <LoaderCircle v-if="isExporting" :size="14" class="animate-spin" />
+          <Download v-else :size="14" />
           {{ isExporting ? t('audio.exporting') : t('audio.mergeExport') }}
         </button>
       </div>

@@ -1,6 +1,6 @@
 # 加密工具
 
-加密与编码工具全部在浏览器本地完成，不上传文件，不联网。SHA-1 / SHA-256 / SHA-512 与 AES 基于 **Web Crypto**，MD5 / MD2 为本地实现，Base64、URL 与 UTF-8 编解码为纯前端处理。
+加密与编码工具全部在浏览器本地完成，不上传文件，不联网。SHA-1 / SHA-256 / SHA-512 与 AES 基于 **Web Crypto**，SHA3-256 与 BLAKE3 使用 **@noble/hashes**，MD5 / MD2 为本地实现，Base64、URL 与 UTF-8 编解码为纯前端处理。
 
 ## 功能与实现
 
@@ -10,6 +10,8 @@
 | SHA-1 | Web Crypto `SHA-1`，支持文本与文件，可输出十六进制或 Base64 |
 | SHA-256 | Web Crypto `SHA-256`，支持文本与文件 |
 | SHA-512 | Web Crypto `SHA-512`，支持文本与文件 |
+| SHA3-256 | @noble/hashes `sha3_256`，支持文本与文件 |
+| BLAKE3 | @noble/hashes `blake3`，支持文本与文件 |
 | MD2 | 本地实现，输出 32 位十六进制或 Base64 |
 | Base64 编码 | 文本或文件编码，支持 URL 安全字符与去除填充符 |
 | Base64 解码 | 自动兼容 URL 安全字符与缺失填充，解码结果可下载为文件 |
@@ -21,9 +23,10 @@
 
 ## 摘要
 
-- MD5 与 MD2 输出 32 位十六进制字符（或对应 Base64）；SHA 系列输出十六进制或 Base64。
-- 摘要输入可选文本或文件，文本按 UTF-8 编码后计算。
-- SHA-1 已不推荐用于安全场景，界面会给出提示；完整性校验建议使用 SHA-256 及以上。
+- MD5 与 MD2 输出 32 位十六进制字符（或对应 Base64）；SHA-1 / SHA-256 / SHA-512、SHA3-256 与 BLAKE3 输出十六进制或 Base64。
+- 摘要输入可选文本或文件，文本按 UTF-8 编码后计算；SHA3-256 与 BLAKE3 均为 256 位输出。
+- SHA-1 已不推荐用于安全场景，界面会给出提示；完整性校验建议使用 SHA-256、SHA3-256 或 BLAKE3。
+- SHA3-256 与 BLAKE3 按需动态加载 @noble/hashes，不增加首屏体积。
 
 ## Base64
 
@@ -47,11 +50,11 @@
 
 ## 相关文件
 
-- `src/utils/security/hash.ts`：SHA 摘要与 MD5 / MD2
+- `src/utils/security/hash.ts`：SHA 摘要与 MD5 / MD2（SHA3 / BLAKE3 在 `HashTool.vue` 中按需引入 @noble/hashes）
 - `src/utils/security/encoding.ts`：十六进制、Base64 与 UTF-8 字节转换
 - `src/utils/security/urlCodec.ts`：URL 编解码
 - `src/utils/security/utf8.ts`：UTF-8 十六进制编解码
 - `src/utils/security/aes.ts`：AES 加解密
-- `src/utils/securityFeatures.ts`：侧边栏加密工具列表
-- `src/components/security/`：各加密工具界面组件
+- `src/utils/securityFeatures.ts`：侧边栏加密工具列表（14 项）
+- `src/components/security/`：各加密工具界面组件（摘要类集中在 `HashTool.vue`）
 - `src/components/SecurityTool.vue`：加密工具统一容器

@@ -5,6 +5,8 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Eye,
+  EyeOff,
   LoaderCircle,
   Play,
   RotateCw,
@@ -123,8 +125,10 @@ function unlockPageScroll() {
 }
 
 const pagesPerFile = ref(1)
+const onePageEach = ref(true)
 const rangeText = ref('')
 const unlockPassword = ref('')
+const showUnlockPassword = ref(false)
 const watermarkText = ref('清砚工具箱')
 const watermarkSize = ref(24)
 const watermarkOpacity = ref(10)
@@ -133,6 +137,21 @@ const watermarkRotation = ref(-45)
 const watermarkLayout = ref<PdfWatermarkOptions['layout']>('tile')
 const encryptUserPassword = ref('')
 const encryptOwnerPassword = ref('')
+const showEncryptUserPassword = ref(false)
+const showEncryptOwnerPassword = ref(false)
+
+watch(onePageEach, (enabled) => {
+  if (enabled) pagesPerFile.value = 1
+})
+watch(unlockPassword, (value) => {
+  if (!value) showUnlockPassword.value = false
+})
+watch(encryptUserPassword, (value) => {
+  if (!value) showEncryptUserPassword.value = false
+})
+watch(encryptOwnerPassword, (value) => {
+  if (!value) showEncryptOwnerPassword.value = false
+})
 const allowPrint = ref(true)
 const allowCopy = ref(false)
 const allowModify = ref(false)
@@ -187,6 +206,7 @@ function clearFile() {
   pages.value = []
   rangeText.value = ''
   unlockPassword.value = ''
+  showUnlockPassword.value = false
   clearResult()
   errorText.value = ''
 }
@@ -235,7 +255,10 @@ async function addFiles(files: File[]) {
       initPages()
       if (fileUrl.value) void loadPageThumbs(fileUrl.value, info.pages)
     }
-    if (isSplit.value) pagesPerFile.value = 1
+    if (isSplit.value) {
+      pagesPerFile.value = 1
+      onePageEach.value = true
+    }
     if (info.encrypted && !isUnlock.value) errorText.value = t('doc.encryptedError')
   } catch {
     errorText.value = t('doc.invalidPdf')
@@ -351,11 +374,7 @@ function onPagesPerFile(e: Event) {
   pagesPerFile.value = Math.max(1, Math.min(Math.max(1, pageCount.value), value))
 }
 
-function useRange(kind: 'all' | 'odd' | 'even' | 'clear') {
-  if (kind === 'clear') {
-    rangeText.value = ''
-    return
-  }
+function useRange(kind: 'all' | 'odd' | 'even') {
   if (kind === 'all') {
     rangeText.value = fullPageRange(pageCount.value)
     return
@@ -474,10 +493,7 @@ async function process() {
     errorText.value = t('doc.noPages')
     return
   }
-  if (isEncrypt.value && !encryptUserPassword.value) {
-    errorText.value = t('doc.passwordRequired')
-    return
-  }
+  if (isEncrypt.value && !encryptUserPassword.value) return
 
   isProcessing.value = true
   progress.value = 0
@@ -598,7 +614,7 @@ onBeforeUnmount(() => {
         <button
           v-if="isMerge"
           type="button"
-          class="rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="clear-btn"
           @click="clearItems"
         >
           {{ t('doc.clear') }}
@@ -606,12 +622,14 @@ onBeforeUnmount(() => {
         <button
           v-else
           type="button"
-          class="rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="clear-btn"
           @click="clearFile"
         >
           {{ t('doc.clear') }}
         </button>
       </div>
+
+      <p v-if="errorText" class="mt-4 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
 
       <div v-if="isMerge" class="space-y-2">
         <div
@@ -707,7 +725,8 @@ onBeforeUnmount(() => {
         ></iframe>
       </div>
 
-      <div v-if="!isMerge" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div v-if="!isMerge && !isPages" class="mt-5 flex flex-wrap items-end gap-4">
+        <div class="grid min-w-0 flex-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <template v-if="isSplit">
           <div class="sm:col-span-2 lg:col-span-4">
             <div class="max-w-md">
@@ -723,18 +742,15 @@ onBeforeUnmount(() => {
                   type="number"
                   min="1"
                   :max="Math.max(1, pageCount)"
-                  :disabled="isProcessing"
-                  class="w-24 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  :disabled="isProcessing || onePageEach"
+                  class="w-24 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   @focus="onNumberFocus"
                   @input="onPagesPerFile"
                 />
-                <button
-                  type="button"
-                  class="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
-                  @click="pagesPerFile = 1"
-                >
+                <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                  <ToggleSwitch v-model="onePageEach" :disabled="isProcessing" />
                   {{ t('doc.onePageEach') }}
-                </button>
+                </label>
               </div>
             </div>
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('doc.splitHint') }}</p>
@@ -752,13 +768,13 @@ onBeforeUnmount(() => {
               :disabled="isProcessing"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               :placeholder="t('doc.pageRangesHint')"
+              @focus="($event.target as HTMLInputElement).select()"
               @input="onRangeInput"
             />
             <div class="mt-2 flex flex-wrap gap-2">
               <button type="button" class="doc-chip" @click="useRange('all')">{{ t('doc.allPages') }}</button>
               <button type="button" class="doc-chip" @click="useRange('odd')">{{ t('doc.oddPages') }}</button>
               <button type="button" class="doc-chip" @click="useRange('even')">{{ t('doc.evenPages') }}</button>
-              <button type="button" class="doc-chip" @click="useRange('clear')">{{ t('doc.clearRange') }}</button>
             </div>
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('doc.pageRangesHint') }}</p>
           </div>
@@ -833,14 +849,29 @@ onBeforeUnmount(() => {
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {{ t('doc.openPassword') }}
               </label>
-              <input
-                v-model="unlockPassword"
-                type="password"
-                autocomplete="off"
-                :disabled="isProcessing"
-                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-                :placeholder="t('doc.passwordOptional')"
-              />
+              <div class="relative">
+                <input
+                  v-model="unlockPassword"
+                  :type="showUnlockPassword ? 'text' : 'password'"
+                  autocomplete="off"
+                  :disabled="isProcessing"
+                  class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  :class="{ 'pr-10': unlockPassword }"
+                  @focus="($event.target as HTMLInputElement).select()"
+                />
+                <button
+                  v-if="unlockPassword"
+                  type="button"
+                  class="tap-target-sm absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-500 transition hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  :aria-label="
+                    showUnlockPassword ? t('common.hidePassword') : t('common.showPassword')
+                  "
+                  @click="showUnlockPassword = !showUnlockPassword"
+                >
+                  <EyeOff v-if="showUnlockPassword" :size="16" />
+                  <Eye v-else :size="16" />
+                </button>
+              </div>
             </div>
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('doc.unlockHint') }}</p>
           </div>
@@ -856,6 +887,7 @@ onBeforeUnmount(() => {
               type="text"
               :disabled="isProcessing"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              @focus="($event.target as HTMLInputElement).select()"
             />
           </div>
           <div>
@@ -888,7 +920,7 @@ onBeforeUnmount(() => {
                     max="100"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-10 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onWatermarkOpacity"
                     @change="syncWatermarkOpacity"
@@ -934,7 +966,7 @@ onBeforeUnmount(() => {
                     max="180"
                     step="1"
                     :disabled="isProcessing"
-                    class="w-12 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                    class="w-12 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                     @focus="onNumberFocus"
                     @input="onWatermarkRotation"
                     @change="syncWatermarkRotation"
@@ -974,32 +1006,64 @@ onBeforeUnmount(() => {
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('doc.userPassword') }}
             </label>
-            <input
-              v-model="encryptUserPassword"
-              type="password"
-              autocomplete="new-password"
-              :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-            />
+            <div class="relative">
+              <input
+                v-model="encryptUserPassword"
+                :type="showEncryptUserPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                :disabled="isProcessing"
+                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                :class="{ 'pr-10': encryptUserPassword }"
+                @focus="($event.target as HTMLInputElement).select()"
+              />
+              <button
+                v-if="encryptUserPassword"
+                type="button"
+                class="tap-target-sm absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-500 transition hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                :aria-label="
+                  showEncryptUserPassword ? t('common.hidePassword') : t('common.showPassword')
+                "
+                @click="showEncryptUserPassword = !showEncryptUserPassword"
+              >
+                <EyeOff v-if="showEncryptUserPassword" :size="16" />
+                <Eye v-else :size="16" />
+              </button>
+            </div>
           </div>
           <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('doc.ownerPassword') }}
             </label>
-            <input
-              v-model="encryptOwnerPassword"
-              type="password"
-              autocomplete="new-password"
-              :disabled="isProcessing"
-              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-              :placeholder="t('doc.ownerPasswordHint')"
-            />
+            <div class="relative">
+              <input
+                v-model="encryptOwnerPassword"
+                :type="showEncryptOwnerPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                :disabled="isProcessing"
+                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                :class="{ 'pr-10': encryptOwnerPassword }"
+                :placeholder="t('doc.ownerPasswordHint')"
+                @focus="($event.target as HTMLInputElement).select()"
+              />
+              <button
+                v-if="encryptOwnerPassword"
+                type="button"
+                class="tap-target-sm absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-500 transition hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                :aria-label="
+                  showEncryptOwnerPassword ? t('common.hidePassword') : t('common.showPassword')
+                "
+                @click="showEncryptOwnerPassword = !showEncryptOwnerPassword"
+              >
+                <EyeOff v-if="showEncryptOwnerPassword" :size="16" />
+                <Eye v-else :size="16" />
+              </button>
+            </div>
           </div>
           <div class="sm:col-span-2">
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('doc.permissions') }}
             </label>
-            <div class="flex flex-wrap gap-4">
+            <div class="flex min-h-[38px] flex-wrap items-center gap-4">
               <label class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
                 <ToggleSwitch
                   :model-value="allowPrint"
@@ -1030,6 +1094,29 @@ onBeforeUnmount(() => {
             <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('doc.encryptHint') }}</p>
           </div>
         </template>
+        </div>
+        <button
+          type="button"
+          :disabled="isProcessing || (isEncrypt && !encryptUserPassword)"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          @click="process"
+        >
+          <LoaderCircle v-if="isProcessing" :size="14" class="animate-spin" />
+          <Play v-else :size="14" />
+          {{ isProcessing ? t('doc.processing') : t('doc.process') }}
+        </button>
+      </div>
+
+      <div v-if="isProcessing && !isPages && !isMerge" class="mt-3 flex items-center gap-3">
+        <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+          <div
+            class="h-full rounded-full bg-indigo-600 transition-[width] dark:bg-indigo-400"
+            :style="{ width: `${Math.round(progress * 100)}%` }"
+          ></div>
+        </div>
+        <span class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+          {{ Math.round(progress * 100) }}%
+        </span>
       </div>
 
       <div v-if="isPages && pages.length" class="mt-5">
@@ -1038,7 +1125,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             :disabled="isProcessing"
-            class="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+            class="clear-btn"
             @click="resetPages"
           >
             {{ t('doc.resetPages') }}
@@ -1122,7 +1209,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="mt-5 flex flex-wrap items-center gap-3">
+      <div v-if="isPages || isMerge" class="mt-5 flex flex-wrap items-center gap-3">
         <div v-if="isProcessing" class="flex min-w-32 flex-1 items-center gap-3">
           <div class="h-1 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
             <div
@@ -1136,7 +1223,7 @@ onBeforeUnmount(() => {
         </div>
         <button
           type="button"
-          :disabled="isProcessing"
+          :disabled="isProcessing || (isEncrypt && !encryptUserPassword)"
           class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="process"
         >
@@ -1145,17 +1232,20 @@ onBeforeUnmount(() => {
           {{ isProcessing ? t('doc.processing') : t('doc.process') }}
         </button>
       </div>
-
-      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section
       v-if="result"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">
-        {{ t('doc.result') }}
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+          {{ t('doc.result') }}
+        </h2>
+        <button type="button" class="clear-btn" @click="clearResult">
+          {{ t('common.clearResult') }}
+        </button>
+      </div>
       <div
         v-if="resultKind === 'pdf' && resultUrl"
         class="overflow-hidden rounded-md border border-gray-200 dark:border-gray-800"
@@ -1176,14 +1266,6 @@ onBeforeUnmount(() => {
           {{ result.fileName }} · {{ formatBytes(result.blob.size) }}
         </p>
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-            @click="clearResult"
-          >
-            <Trash2 :size="14" />
-            {{ t('doc.clearResult') }}
-          </button>
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

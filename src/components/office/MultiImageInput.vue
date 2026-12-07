@@ -117,10 +117,9 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700"
+            class="clear-btn"
             @click="emit('clear')"
           >
-            <Trash2 :size="13" />
             {{ t('office.common.clear') }}
           </button>
         </div>

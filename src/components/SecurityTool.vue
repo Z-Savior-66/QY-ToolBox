@@ -12,7 +12,7 @@ import AesTool from '@/components/security/AesTool.vue'
 const props = defineProps<{ feature: string }>()
 const { t } = useI18n()
 
-const HASH_KEYS = new Set(['md5', 'sha1', 'sha256', 'sha512', 'md2'])
+const HASH_KEYS = new Set(['md5', 'sha1', 'sha256', 'sha512', 'sha3', 'blake3', 'md2'])
 
 const featureInfo = computed(
   () => SECURITY_FEATURES.find((item) => item.key === props.feature) ?? SECURITY_FEATURES[0],

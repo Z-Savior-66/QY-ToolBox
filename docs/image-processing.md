@@ -1,6 +1,6 @@
 # 图片处理
 
-图片工具全部在浏览器本地完成，不上传文件。解码、旋转、缩放与绘制基于 **Canvas**，高质量重采样使用 **pica**（lanczos3）；编码使用 Squoosh 同款 WASM 编码器 **@jsquash**（JPEG / WebP / AVIF / OxiPNG）；HEIC 解码使用 **heic2any**，TIFF 编码使用 **UTIF**；GIF 合并与裁剪使用 **gifenc** 与 **gifuct-js**；AI 人脸修复使用 **ONNX Runtime Web** 运行 YuNet 与 GFPGAN。
+图片工具全部在浏览器本地完成，不上传文件。解码、旋转、缩放与绘制基于 **Canvas**，高质量重采样使用 **pica**（lanczos3）；编码使用 Squoosh 同款 WASM 编码器 **@jsquash**（JPEG / WebP / AVIF / OxiPNG）；HEIC 解码使用 **heic2any**，TIFF 编码使用 **UTIF**；GIF 合成与裁剪使用 **gifenc** 与 **gifuct-js**；自由裁剪基于 **cropperjs**，EXIF 读取使用 **exifr**；AI 人脸修复、主体抠图与高清放大使用 **ONNX Runtime Web** 运行 YuNet、GFPGAN、U2NetP 与 Swin2SR。
 
 ## 功能与实现
 
@@ -11,9 +11,13 @@
 | 图片调色 | 亮度、对比度、饱和度、鲜艳度、曝光、色相、噪点、色彩平衡、棕褐色、锐化、模糊；可自动分析参数 |
 | 常用尺寸 | 头像、朋友圈、小红书、微博、抖音、公众号封面等预设，支持裁剪填充（cover）与完整显示（contain） |
 | 本地抠图 | 按背景色去除相近像素，颜色容差与边缘羽化可调，输出透明 PNG |
+| AI 主体抠图 | U2NetP 生成显著性蒙版，阈值与羽化可调，输出透明 PNG |
+| AI 高清放大 | Swin2SR 2× 超分，按 192 像素分块推理并融合接缝，长边上限 1024 |
+| 自由裁剪 | cropperjs 任意比例裁剪，支持旋转与水平 / 垂直翻转后重编码 |
+| 隐私打码 | exifr 读取 EXIF / GPS，区域马赛克或模糊后重编码并清除元数据 |
 | 图片拼接 | 多图横向或纵向拼接，可调间距与背景色，超限时等比缩小 |
 | 图片修复 | 降噪 → 白平衡 → 色调 → 锐化的经典修复，可选叠加 AI 人脸重建 |
-| GIF 合并 | 多图统一宽度后逐帧量化编码，可调帧间隔、宽度、背景色、颜色数与循环 |
+| 图片转 GIF | 多张图片按顺序合成动图，统一宽度后逐帧量化编码，可调帧间隔、宽度、背景色、颜色数与循环 |
 | GIF 裁剪 | 按画面区域逐帧裁剪并重新编码，保留透明通道与帧延时 |
 | SVG 转 PNG | 读取 SVG 固有尺寸或 viewBox，按目标宽高栅格化为 PNG |
 | 九宫格切图 | 按 3 × 3 在原图分辨率下切片，支持单张或打包下载 |
@@ -36,8 +40,15 @@
 ## 抠图、拼接与切图
 
 - 抠图以选取的背景色为基准，容差 0~100 决定去除范围，羽化 0~100 平滑边缘；结果固定为透明 PNG。
+- AI 主体抠图对 U2NetP 输出蒙版应用阈值与羽化，适合人物、商品、宠物等主体；模型首次使用下载约 4.4MB。
 - 拼接以首图方向为基准，其余图片等比缩放对齐；画布超限时按最长边与总面积等比缩小。
 - 九宫格按原图分辨率裁剪对应区域，不应用旋转、缩放、水印等参数，便于平台九宫格发布。
+
+## AI 超分、裁剪与隐私
+
+- AI 放大使用 Swin2SR 2× 模型，将输入按 192 像素分块、16 像素重叠推理，再按权重融合接缝；长边超过 1024 像素时需先缩小。
+- 自由裁剪在 cropperjs 中完成框选、旋转与翻转，导出时按 90° 步进换算画布尺寸，并重新编码为 PNG / JPG / WebP。
+- 隐私打码读取 EXIF 后可查看相机、镜头、拍摄时间与 GPS；区域处理使用马赛克或高斯模糊，导出会重新编码并移除全部元数据。
 
 ## 处理顺序
 
@@ -51,9 +62,9 @@
 
 ## GIF
 
-- GIF 合并统一到最大宽度（上限 1200 像素），各帧垂直居中，调色板可选 64 / 128 / 256 色，帧间隔最小 20 毫秒。
+- 图片转 GIF 统一到最大宽度（上限 1200 像素），各帧垂直居中，调色板可选 64 / 128 / 256 色，帧间隔最小 20 毫秒。
 - GIF 裁剪保留逐帧 disposal 处理，避免透明区域残影；输出宽度上限 4096 像素。
-- 两个 GIF 功能均最多处理 600 帧，超出会提示并停止。
+- GIF 裁剪最多处理 600 帧，超出会提示并停止。
 
 ## AI 人脸修复
 
@@ -69,10 +80,13 @@
 | --- | --- | --- |
 | `public/models/yunet_2023mar.onnx` | 233KB | 人脸检测与 5 点关键点 |
 | `public/models/gfpgan_v1.4_fp16.onnx` | 170MB | 512×512 人脸重建 |
+| `public/models/u2netp.onnx` | 约 4.4MB | 主体分割 |
+| `public/models/swin2sr/model_fp16.onnx` | 约 32MB | Swin2SR 2× 超分（WebGPU） |
+| `public/models/swin2sr/model_quantized.onnx` | 约 21MB | Swin2SR 2× 超分（WASM 回退） |
 | `public/ort/ort.webgpu.min.mjs` | 约 200KB | ONNX Runtime Web 入口 |
 | `public/ort/ort-wasm-simd-threaded.jsep.wasm` | 29.5MB | WebGPU / WASM 运行时 |
 
-首次启用 AI 需要下载约 200MB，下载完成后写入浏览器缓存，之后可离线使用。
+人脸修复首次启用需下载约 200MB，主体抠图约 4.4MB，高清放大约 21~32MB；下载完成后写入浏览器缓存，之后可离线使用。
 
 ## 模型加载
 
@@ -91,14 +105,16 @@
 
 ## 相关文件
 
-- `src/utils/image.ts`：解码、缩放、修复、抠图、调色、水印、拼接、GIF 合并与导出
+- `src/utils/image.ts`：解码、缩放、修复、抠图、调色、水印、拼接、GIF 合成与导出
 - `src/utils/watermark.ts`：文字水印绘制
 - `src/utils/presets.ts`：常用尺寸预设
 - `src/utils/svg.ts`：SVG 解析与栅格化
 - `src/utils/gifCrop.ts`：GIF 探测与逐帧裁剪
 - `src/utils/aiFaceRestore.ts`：AI 人脸修复调度
-- `src/workers/aiFaceRestore.worker.ts`：模型加载与推理 Worker
+- `src/utils/aiCutout.ts`、`src/workers/aiCutout.worker.ts`：AI 主体抠图调度与推理 Worker
+- `src/utils/aiUpscale.ts`、`src/workers/aiUpscale.worker.ts`：AI 放大调度、分块推理与接缝融合
+- `src/utils/imageProcessing.ts`：自由裁剪与隐私打码
 - `src/components/ImagePreview.vue`、`ImageSettings.vue`：图片处理界面
 - `src/components/WatermarkSettings.vue`、`ColorSettings.vue`、`PresetSettings.vue`、`CutoutSettings.vue`、`StitchSettings.vue`、`GifSettings.vue`、`GridSettings.vue`：各工具设置面板
-- `src/components/GifTool.vue`、`GifCropTool.vue`、`SvgToPngTool.vue`、`StitchTool.vue`：独立工具界面
+- `src/components/GifTool.vue`、`GifCropTool.vue`、`SvgToPngTool.vue`、`StitchTool.vue`、`AiCutoutTool.vue`、`AiUpscaleTool.vue`、`ImageCropTool.vue`、`ImagePrivacyTool.vue`：独立工具界面
 - `scripts/copy-ort.mjs`、`scripts/fetch-models.mjs`：运行时与模型准备

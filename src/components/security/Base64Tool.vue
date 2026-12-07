@@ -193,7 +193,7 @@ defineExpose({ addFiles })
         <button
           v-if="hasSource"
           type="button"
-          class="rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="clear-btn"
           @click="clearInput"
         >
           {{ t('security.common.clear') }}

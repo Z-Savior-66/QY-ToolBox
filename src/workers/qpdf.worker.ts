@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import wasmUrl from '@arshad-shah/qpdf-wasm/qpdf.wasm?url'
 import {
+  check,
   configure,
   decrypt,
   encrypt,
@@ -13,7 +14,7 @@ import {
 
 configure({ wasmUrl })
 
-type Operation = 'optimize' | 'encrypt' | 'decrypt' | 'inspect' | 'run'
+type Operation = 'optimize' | 'encrypt' | 'decrypt' | 'inspect' | 'check' | 'run'
 
 interface WorkerRequest {
   id: number
@@ -45,6 +46,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     } else if (op === 'decrypt') {
       const output = await decrypt(bytes, password ?? '')
       result = { bytes: output.bytes, warnings: output.warnings }
+    } else if (op === 'check') {
+      result = await check(bytes, password)
     } else if (op === 'run') {
       result = await run(args ?? [], files ?? {})
     } else {

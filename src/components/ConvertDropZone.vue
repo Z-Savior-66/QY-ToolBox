@@ -48,7 +48,9 @@ function onDrop(e: DragEvent) {
   >
     <FileUp :size="36" class="text-gray-500 dark:text-gray-400" />
     <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-      {{ t('convert.drop') }}
+      {{ t('convert.drop') }}<span class="text-indigo-600 dark:text-indigo-400">{{
+        t('dropzone.click')
+      }}</span>
     </p>
     <p v-if="hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
       {{ hint }}

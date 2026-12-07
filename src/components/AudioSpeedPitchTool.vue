@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, markRaw, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { saveAs } from 'file-saver'
-import { Pause, Play } from 'lucide-vue-next'
+import { Download, LoaderCircle, Pause, Play } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -56,6 +56,17 @@ const bitrateOptions = computed(() => [
   { value: 192, label: '192 kbps' },
   { value: 320, label: '320 kbps' },
 ])
+
+function clearFile() {
+  if (isProcessing.value || isExporting.value) return
+  stop()
+  file.value = null
+  buffer.value = null
+  processed.value = null
+  processedKey = ''
+  playProgress.value = 0
+  errorText.value = ''
+}
 
 async function load(input: File) {
   stop()
@@ -278,13 +289,23 @@ onBeforeUnmount(stop)
       v-if="buffer"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline gap-2">
-        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
-          {{ t('audio.speed') }}
-        </h2>
-        <p class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
-          {{ file?.name }} · {{ formatAudioTime(duration) }}
-        </p>
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {{ t('audio.speed') }}
+          </h2>
+          <p class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
+            {{ file?.name }} · {{ formatAudioTime(duration) }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="clear-btn"
+          :disabled="isExporting || isProcessing"
+          @click="clearFile"
+        >
+          {{ t('audio.clear') }}
+        </button>
       </div>
 
       <div class="grid gap-5 sm:grid-cols-2">
@@ -302,7 +323,7 @@ onBeforeUnmount(stop)
                   max="2"
                   step="0.05"
                   :disabled="isExporting || isProcessing"
-                  class="w-12 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                  class="w-12 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                   @focus="($event.target as HTMLInputElement).select()"
                   @input="onSpeedNumber"
                 />
@@ -338,7 +359,7 @@ onBeforeUnmount(stop)
                   max="12"
                   step="1"
                   :disabled="isExporting || isProcessing"
-                  class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
+                  class="w-9 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition group-hover/numin:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:group-hover/numin:border-gray-600"
                   @focus="($event.target as HTMLInputElement).select()"
                   @input="onPitchNumber"
                 />
@@ -414,7 +435,7 @@ onBeforeUnmount(stop)
               max="100"
               step="1"
               :disabled="isExporting"
-              class="w-9 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
+              class="w-9 rounded-md border border-transparent bg-transparent px-1 py-px text-right text-xs text-gray-500 transition hover:border-gray-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:text-gray-400 dark:hover:border-gray-600"
               @focus="($event.target as HTMLInputElement).select()"
               @input="onVolumeNumber"
             />
@@ -449,9 +470,11 @@ onBeforeUnmount(stop)
         <button
           type="button"
           :disabled="isExporting || isProcessing"
-          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           @click="exportAudio"
         >
+          <LoaderCircle v-if="isExporting" :size="14" class="animate-spin" />
+          <Download v-else :size="14" />
           {{ isExporting ? t('audio.exporting') : t('audio.export') }}
         </button>
       </div>

@@ -1,4 +1,5 @@
 import {
+  Archive,
   ArrowLeftRight,
   Barcode,
   Braces,
@@ -11,6 +12,8 @@ import {
   KeyRound,
   Languages,
   ListOrdered,
+  MonitorPlay,
+  Package,
   QrCode,
   ReceiptText,
   ScanBarcode,
@@ -42,6 +45,9 @@ export const OFFICE_FEATURES: OfficeFeature[] = [
   { key: 'markdownEditor', labelKey: 'office.markdownEditor', icon: FileText },
   { key: 'unzip', labelKey: 'office.unzip', icon: FolderArchive },
   { key: 'zip', labelKey: 'office.zip', icon: FileArchive },
+  { key: 'gzip', labelKey: 'office.gzip', icon: Archive },
+  { key: 'tar', labelKey: 'office.tar', icon: Package },
+  { key: 'screenRecord', labelKey: 'office.screenRecord', icon: MonitorPlay },
   { key: 'password', labelKey: 'office.password', icon: KeyRound },
   { key: 'jsonEditor', labelKey: 'office.jsonEditor', icon: Braces },
 ]

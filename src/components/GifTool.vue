@@ -7,7 +7,7 @@ import GifSettingsPanel from '@/components/GifSettings.vue'
 import GifPreview from '@/components/GifPreview.vue'
 import { useI18n } from '@/composables/useI18n'
 import { decodeImage, encodeGifImages } from '@/utils/image'
-import { genId, getFileExt } from '@/utils/format'
+import { genId, isSupportedImage } from '@/utils/format'
 import type { GifSettings } from '@/types'
 
 const { t } = useI18n()
@@ -76,19 +76,15 @@ const errorText = ref('')
 
 const previewImages = computed(() => items.value.map((item) => item.image))
 
-function isGifFile(file: File): boolean {
-  return /gif/i.test(file.type) || getFileExt(file.name) === 'gif'
-}
-
 function onUpdate(patch: Partial<GifSettings>) {
   Object.assign(settings, patch)
 }
 
-/** 添加图片到 GIF 合并列表 */
+/** 添加图片到动图帧列表 */
 async function addFiles(files: FileList | File[]) {
   errorText.value = ''
   for (const file of Array.from(files)) {
-    if (!isGifFile(file)) {
+    if (!isSupportedImage(file)) {
       errorText.value = t('gif.unsupported')
       continue
     }
@@ -148,7 +144,7 @@ defineExpose({ addFiles })
 <template>
   <div class="space-y-5">
     <DropZone
-      accept=".gif,image/gif"
+      accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif"
       drag-key="gif.drag"
       hint-key="gif.uploadHint"
       @files="addFiles"
@@ -161,37 +157,24 @@ defineExpose({ addFiles })
 
     <!-- 帧顺序与导出 -->
     <section
+      v-if="items.length"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
           {{ t('gif.listTitle') }}
         </h2>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            :disabled="!items.length || isExporting"
-            class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-            @click="clearAll"
-          >
-            {{ t('gif.clear') }}
-          </button>
-          <button
-            type="button"
-            :disabled="!items.length || isExporting"
-            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-            @click="exportGif"
-          >
-            <Download :size="14" />
-            {{ isExporting ? t('gif.exporting') : t('gif.export') }}
-          </button>
-        </div>
+        <button
+          type="button"
+          :disabled="isExporting"
+          class="clear-btn"
+          @click="clearAll"
+        >
+          {{ t('gif.clear') }}
+        </button>
       </div>
 
-      <p v-if="!items.length" class="text-sm text-gray-500 dark:text-gray-400">
-        {{ t('gif.empty') }}
-      </p>
-      <div v-else class="flex flex-wrap gap-3">
+      <div class="flex flex-wrap gap-3">
         <div v-for="(item, index) in items" :key="item.id" class="w-28">
           <div
             class="relative overflow-hidden rounded-md border border-gray-200 bg-gray-100 dark:border-gray-700 dark:bg-gray-800"
@@ -235,6 +218,18 @@ defineExpose({ addFiles })
             </button>
           </div>
         </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          :disabled="isExporting"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          @click="exportGif"
+        >
+          <Download :size="14" />
+          {{ isExporting ? t('gif.exporting') : t('gif.export') }}
+        </button>
       </div>
       <p v-if="errorText" class="mt-2 text-xs text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>

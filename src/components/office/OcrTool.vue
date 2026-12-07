@@ -268,52 +268,55 @@ onBeforeUnmount(() => {
         @clear="clearAll"
       />
 
-      <div class="mt-5">
-        <p class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-          {{ t('office.ocr.language') }}
-        </p>
-        <div class="flex flex-wrap gap-2">
+      <div class="mt-5 flex flex-wrap items-end justify-between gap-4">
+        <div class="min-w-0 flex-1">
+          <p class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+            {{ t('office.ocr.language') }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="language in availableLanguages"
+              :key="language.code"
+              type="button"
+              :disabled="busy"
+              class="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium transition disabled:opacity-50"
+              :class="
+                selectedLangs.includes(language.code)
+                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
+                  : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+              "
+              @click="toggleLanguage(language.code)"
+            >
+              {{ t(language.labelKey) }}
+            </button>
+          </div>
+          <p v-if="usesRemote" class="mt-2 text-xs text-amber-700 dark:text-amber-400">
+            {{ t('office.ocr.remoteHint') }}
+          </p>
+          <p v-if="errorText" class="mt-2 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
           <button
-            v-for="language in availableLanguages"
-            :key="language.code"
             type="button"
-            :disabled="busy"
-            class="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium transition disabled:opacity-50"
-            :class="
-              selectedLangs.includes(language.code)
-                ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
-                : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-            "
-            @click="toggleLanguage(language.code)"
+            :disabled="!items.length || busy"
+            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            @click="recognize"
           >
-            {{ t(language.labelKey) }}
+            <LoaderCircle v-if="busy" :size="15" class="animate-spin" />
+            <ScanText v-else :size="15" />
+            {{ busy ? t('office.ocr.recognizing') : t('office.ocr.recognize') }}
+          </button>
+          <button
+            v-if="busy"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+            @click="cancel"
+          >
+            <X :size="14" />
+            {{ t('office.ocr.cancel') }}
           </button>
         </div>
-        <p v-if="usesRemote" class="mt-2 text-xs text-amber-700 dark:text-amber-400">
-          {{ t('office.ocr.remoteHint') }}
-        </p>
-      </div>
-
-      <div class="mt-5 flex flex-wrap items-center justify-end gap-3">
-        <button
-          type="button"
-          :disabled="!items.length || busy"
-          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-          @click="recognize"
-        >
-          <LoaderCircle v-if="busy" :size="15" class="animate-spin" />
-          <ScanText v-else :size="15" />
-          {{ busy ? t('office.ocr.recognizing') : t('office.ocr.recognize') }}
-        </button>
-        <button
-          v-if="busy"
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-          @click="cancel"
-        >
-          <X :size="14" />
-          {{ t('office.ocr.cancel') }}
-        </button>
       </div>
 
       <div v-if="busy" class="mt-4">
@@ -331,8 +334,6 @@ onBeforeUnmount(() => {
           ></div>
         </div>
       </div>
-
-      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
 
     <section

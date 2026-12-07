@@ -1,4 +1,5 @@
 /** 文档转换共用工具：错误类型、文本解码、画布 PDF 构建 */
+import JSZip from 'jszip'
 import type { PDFDocument as PDFDocumentType } from 'pdf-lib'
 import { getBaseName } from '@/utils/format'
 
@@ -145,7 +146,6 @@ export async function zipOutputs(
   files: { name: string; blob: Blob }[],
   zipName: string,
 ): Promise<ConvertOutput> {
-  const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
   for (const file of files) zip.file(file.name, file.blob)
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' })

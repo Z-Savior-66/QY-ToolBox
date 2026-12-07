@@ -61,7 +61,8 @@ function onDrop(e: DragEvent) {
     <FileText v-if="kind === 'pdf'" :size="36" class="text-gray-500 dark:text-gray-400" />
     <FileSpreadsheet v-else :size="36" class="text-gray-500 dark:text-gray-400" />
     <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-      {{ kind === 'pdf' ? t('doc.dropPdf') : t('doc.dropExcel') }}
+      {{ kind === 'pdf' ? t('doc.dropPdf') : t('doc.dropExcel')
+      }}<span class="text-indigo-600 dark:text-indigo-400">{{ t('dropzone.click') }}</span>
     </p>
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
       {{ hint }}

@@ -155,37 +155,24 @@ defineExpose({ addFiles })
 
     <!-- 图片顺序与导出 -->
     <section
+      v-if="items.length"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
           {{ t('stitch.listTitle') }}
         </h2>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            :disabled="!items.length || isExporting"
-            class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-            @click="clearAll"
-          >
-            {{ t('stitch.clear') }}
-          </button>
-          <button
-            type="button"
-            :disabled="items.length < 2 || isExporting"
-            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-            @click="exportStitch"
-          >
-            <Download :size="14" />
-            {{ isExporting ? t('stitch.exporting') : t('stitch.export') }}
-          </button>
-        </div>
+        <button
+          type="button"
+          :disabled="isExporting"
+          class="clear-btn"
+          @click="clearAll"
+        >
+          {{ t('stitch.clear') }}
+        </button>
       </div>
 
-      <p v-if="!items.length" class="text-sm text-gray-500 dark:text-gray-400">
-        {{ t('stitch.empty') }}
-      </p>
-      <div v-else class="flex flex-wrap gap-3">
+      <div class="flex flex-wrap gap-3">
         <div v-for="(item, index) in items" :key="item.id" class="w-28">
           <div
             class="relative overflow-hidden rounded-md border border-gray-200 bg-gray-100 dark:border-gray-700 dark:bg-gray-800"
@@ -230,7 +217,23 @@ defineExpose({ addFiles })
           </div>
         </div>
       </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          :disabled="items.length < 2 || isExporting"
+          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          @click="exportStitch"
+        >
+          <Download :size="14" />
+          {{ isExporting ? t('stitch.exporting') : t('stitch.export') }}
+        </button>
+      </div>
       <p v-if="errorText" class="mt-2 text-xs text-red-700 dark:text-red-400">{{ errorText }}</p>
     </section>
+
+    <p v-if="errorText && !items.length" class="text-sm text-red-700 dark:text-red-400">
+      {{ errorText }}
+    </p>
   </div>
 </template>

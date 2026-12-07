@@ -99,6 +99,15 @@ export function qpdfInspect(bytes: Uint8Array, password?: string): Promise<Inspe
   return call<Inspection>('inspect', bytes, undefined, password)
 }
 
+export interface QpdfCheckResult {
+  warnings: string[]
+}
+
+/** qpdf --check，仅返回警告；结构无法解析时抛出 QpdfOperationError */
+export function qpdfCheck(bytes: Uint8Array): Promise<QpdfCheckResult> {
+  return call<QpdfCheckResult>('check', bytes)
+}
+
 /** 执行原始 qpdf 命令，用于版本转换等未封装的参数组合 */
 export function qpdfRun(
   args: string[],
