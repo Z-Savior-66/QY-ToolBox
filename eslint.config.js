@@ -15,7 +15,8 @@ export default [
       '**/coverage/**',
       '**/node_modules/**',
       // 构建前从依赖复制或下载的运行时资源，不参与源码检查
-      'public/ort/**',
+      'public/ort-image/**',
+      'public/ort-transcribe/**',
       'public/tesseract/**',
       'public/models/**',
       // wrangler 本地开发缓存

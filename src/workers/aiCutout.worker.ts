@@ -23,7 +23,7 @@ const appBase = import.meta.env.BASE_URL.endsWith('/')
   : `${import.meta.env.BASE_URL}/`
 const modelBase = new URL(`${appBase}models/`, scope.location.origin).href
 const configuredModelBase = (import.meta.env.VITE_AI_MODEL_BASE_URL as string | undefined)?.trim()
-const ortBase = new URL(`${appBase}ort/`, scope.location.origin).href
+const ortBase = new URL(`${appBase}ort-image/`, scope.location.origin).href
 const cacheKey = `${scope.location.origin}/__qingyan_ai_models__/${MODEL.name}`
 
 let ortPromise: Promise<typeof OrtNamespace> | null = null

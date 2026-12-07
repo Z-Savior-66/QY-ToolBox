@@ -83,8 +83,8 @@
 | `public/models/u2netp.onnx` | 约 4.4MB | 主体分割 |
 | `public/models/swin2sr/model_fp16.onnx` | 约 32MB | Swin2SR 2× 超分（WebGPU） |
 | `public/models/swin2sr/model_quantized.onnx` | 约 21MB | Swin2SR 2× 超分（WASM 回退） |
-| `public/ort/ort.webgpu.min.mjs` | 约 200KB | ONNX Runtime Web 入口 |
-| `public/ort/ort-wasm-simd-threaded.jsep.wasm` | 29.5MB | WebGPU / WASM 运行时 |
+| `public/ort-image/ort.webgpu.min.mjs` | 约 200KB | ONNX Runtime Web 入口 |
+| `public/ort-image/ort-wasm-simd-threaded.jsep.wasm` | 29.5MB | WebGPU / WASM 运行时 |
 
 人脸修复首次启用需下载约 200MB，主体抠图约 4.4MB，高清放大约 21~32MB；下载完成后写入浏览器缓存，之后可离线使用。
 
@@ -92,7 +92,7 @@
 
 - 模型文件与 ONNX Runtime 不随应用预缓存，首次启用 AI 时按需下载，完成后写入 Cache Storage，之后可离线使用。
 - 下载顺序：同源 `models/` 目录，其次公共镜像 `hf-mirror.com`，最后 `huggingface.co`。
-- ONNX Runtime 的 JS / WASM 文件位于 `public/ort/`，随页面静态资源一同提供。
+- ONNX Runtime 的 JS / WASM 文件位于 `public/ort-image/`，随页面静态资源一同提供。
 
 ## 依赖与限制
 

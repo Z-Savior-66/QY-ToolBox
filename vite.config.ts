@@ -57,8 +57,8 @@ export default defineConfig({
         globIgnores: [
           '**/avif_*.wasm',
           '**/models/**',
-          '**/ort/**',
-          '**/ort-transformers/**',
+          '**/ort-image/**',
+          '**/ort-transcribe/**',
           '**/ort-wasm-*.wasm',
           '**/tesseract/**',
           '**/rnnoise-*.js',
@@ -67,7 +67,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // ONNX Runtime 的 JS/WASM 首次使用时缓存，之后可离线加载
-            urlPattern: /\/(?:ort|ort-transformers)\/.*\.(?:wasm|mjs)$/,
+            urlPattern: /\/(?:ort-image|ort-transcribe)\/.*\.(?:wasm|mjs)$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'qingyan-ort-assets',
@@ -116,7 +116,11 @@ export default defineConfig({
   server: {
     watch: {
       // 大体积模型与 ORT 文件由脚本复制，无需参与 HMR 监听
-      ignored: ['**/public/ort/**', '**/public/ort-transformers/**', '**/public/models/**'],
+      ignored: [
+        '**/public/ort-image/**',
+        '**/public/ort-transcribe/**',
+        '**/public/models/**',
+      ],
     },
   },
   optimizeDeps: {

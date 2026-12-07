@@ -16,7 +16,7 @@ const appBase = import.meta.env.BASE_URL.endsWith('/')
   : `${import.meta.env.BASE_URL}/`
 const origin = scope.location.origin
 const modelRoot = new URL(`${appBase}models/`, origin).href
-const ortBase = new URL(`${appBase}ort-transformers/`, origin).href
+const ortBase = new URL(`${appBase}ort-transcribe/`, origin).href
 
 type Transcriber = (
   audio: Float32Array,

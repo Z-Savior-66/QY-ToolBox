@@ -27,7 +27,7 @@ const appBase = import.meta.env.BASE_URL.endsWith('/')
   : `${import.meta.env.BASE_URL}/`
 const modelBase = new URL(`${appBase}models/swin2sr/`, scope.location.origin).href
 const configuredModelBase = (import.meta.env.VITE_AI_MODEL_BASE_URL as string | undefined)?.trim()
-const ortBase = new URL(`${appBase}ort/`, scope.location.origin).href
+const ortBase = new URL(`${appBase}ort-image/`, scope.location.origin).href
 
 let ortPromise: Promise<typeof OrtNamespace> | null = null
 let session: OrtNamespace.InferenceSession | null = null
