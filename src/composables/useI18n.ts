@@ -10,8 +10,8 @@ const STORAGE_KEY = 'qingyan-toolbox:locale'
 
 /** 中文文案（键即类型来源） */
 const zh = {
-  subtitle: '本地优先 · 隐私安全 — 绝大多数媒体在本地处理，视频解析需访问平台',
-  footer: '清砚工具箱 · 本地优先 · 无水印',
+  subtitle: '本地离线 · 隐私安全 — 所有媒体均在本地处理，不上传服务器',
+  footer: '清砚工具箱 · 本地处理 · 不上传 · 无水印',
 
   'feedback.button': '建议',
   'feedback.title': '提交建议',
@@ -882,9 +882,8 @@ const zh = {
 export type MessageKey = keyof typeof zh
 
 const en: Record<MessageKey, string> = {
-  subtitle:
-    'Local-first · Privacy-safe — most media stays on your device; video parsing contacts the platform',
-  footer: 'Qingyan Toolbox · Local-first · No watermark',
+  subtitle: 'Local & offline · Privacy-safe — all media is processed on your device',
+  footer: 'Qingyan Toolbox · Local processing · No upload · No watermark',
 
   'feedback.button': 'Feedback',
   'feedback.title': 'Send feedback',
