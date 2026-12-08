@@ -1548,7 +1548,7 @@ onBeforeUnmount(() => {
         <div
           v-if="sidebarVisible"
           id="toolbox-sidebar"
-          class="fixed bottom-3 left-3 top-3 z-40 flex w-[240px] flex-col rounded-2xl border border-gray-200 bg-white shadow-lg shadow-gray-200/60 select-none dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/30"
+          class="fixed bottom-3 left-3 top-3 z-40 flex w-[240px] flex-col rounded-2xl border border-gray-200 bg-white/30 shadow-lg shadow-gray-200/60 select-none dark:border-gray-800 dark:bg-gray-900/30 dark:shadow-black/30"
         >
           <div class="flex min-h-0 flex-1 flex-col p-3">
             <div class="relative flex items-center justify-center">
@@ -1571,7 +1571,7 @@ onBeforeUnmount(() => {
             >
             <!-- 图片处理下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -1595,8 +1595,8 @@ onBeforeUnmount(() => {
                   securityMenuOpen ||
                   devMenuOpen ||
                   placeholderMenuOpen
-                    ? 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
-                    : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
+                    ? 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                    : 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && toolMenuOpen ? '0' : undefined,
@@ -1627,7 +1627,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="imageMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -1677,14 +1677,14 @@ onBeforeUnmount(() => {
 
             <!-- 文档处理下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
                   activeTool === 'doc' && !placeholderMenuOpen
-                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                    : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                    ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && docMenuOpen ? '0' : undefined,
@@ -1715,7 +1715,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="docMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -1759,14 +1759,14 @@ onBeforeUnmount(() => {
 
             <!-- 文档转换下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
                   activeTool === 'convert'
-                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                    : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                    ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && convertMenuOpen ? '0' : undefined,
@@ -1797,7 +1797,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="convertMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -1855,14 +1855,14 @@ onBeforeUnmount(() => {
 
             <!-- 视频处理下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
                   activeTool === 'video' && !placeholderMenuOpen
-                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                    : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                    ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && videoMenuOpen ? '0' : undefined,
@@ -1893,7 +1893,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="videoMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -1943,14 +1943,14 @@ onBeforeUnmount(() => {
 
             <!-- 音频处理下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
                   activeTool === 'audio' && !videoMenuOpen && !placeholderMenuOpen
-                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                    : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                    ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && audioMenuOpen ? '0' : undefined,
@@ -1981,7 +1981,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="audioMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -2031,15 +2031,15 @@ onBeforeUnmount(() => {
 
             <!-- 视频解析下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   :disabled="extractComingSoon"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                   :class="
                     activeTool === 'extract' && !placeholderMenuOpen
-                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                      ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && extractMenuOpen ? '0' : undefined,
@@ -2077,7 +2077,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="extractMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -2128,14 +2128,14 @@ onBeforeUnmount(() => {
 
             <!-- 办公辅助下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
                     activeTool === 'office' && !placeholderMenuOpen
-                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                      ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && officeMenuOpen ? '0' : undefined,
@@ -2166,7 +2166,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="officeMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -2210,14 +2210,14 @@ onBeforeUnmount(() => {
 
             <!-- 数字工具下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
                     activeTool === 'digital' && !placeholderMenuOpen
-                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                      ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && digitalMenuOpen ? '0' : undefined,
@@ -2248,7 +2248,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="digitalMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -2292,14 +2292,14 @@ onBeforeUnmount(() => {
 
             <!-- 加密工具下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
                     activeTool === 'security' && !placeholderMenuOpen
-                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                      ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && securityMenuOpen ? '0' : undefined,
@@ -2330,7 +2330,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="securityMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -2376,14 +2376,14 @@ onBeforeUnmount(() => {
 
             <!-- 单位转换下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
                     activeTool === 'unit' && !placeholderMenuOpen
-                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                      ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && unitMenuOpen ? '0' : undefined,
@@ -2414,7 +2414,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="unitMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
@@ -2458,14 +2458,14 @@ onBeforeUnmount(() => {
 
             <!-- 开发工具下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white dark:bg-gray-900">
+              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
                     activeTool === 'dev' && !placeholderMenuOpen
-                      ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'
-                      : 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
+                      ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && devMenuOpen ? '0' : undefined,
@@ -2496,7 +2496,7 @@ onBeforeUnmount(() => {
                   <div class="h-1"></div>
                   <div
                     ref="devMenuRef"
-                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+                    class="relative w-full rounded-lg border border-gray-200 bg-gray-50/60 p-1 dark:border-gray-700 dark:bg-gray-800/60"
                     role="listbox"
                     @keydown="moveListboxFocus"
                   >
