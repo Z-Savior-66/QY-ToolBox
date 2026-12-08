@@ -774,7 +774,7 @@ onBeforeUnmount(() => cancelAnimationFrame(parallaxFrame))
               <button
                 :id="`faq-question-${i}`"
                 type="button"
-                class="flex w-full items-center justify-between gap-6 py-5 text-left"
+                class="no-press-scale flex w-full items-center justify-between gap-6 py-5 text-left"
                 :aria-expanded="openFaq === i"
                 :aria-controls="`faq-panel-${i}`"
                 @click="toggleFaq(i)"
