@@ -245,11 +245,7 @@ onBeforeUnmount(() => {
         {{ t('office.json.import') }}
       </button>
       <input ref="fileRef" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" @change="onPick" />
-      <button
-        type="button"
-        class="clear-btn"
-        @click="clearAll"
-      >
+      <button type="button" class="clear-btn" @click="clearAll">
         {{ t('office.json.clear') }}
       </button>
 

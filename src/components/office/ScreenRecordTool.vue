@@ -218,7 +218,17 @@ onBeforeUnmount(() => {
       </template>
 
       <template v-else>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-x-12">
+          <label class="block sm:w-72">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              {{ t('office.record.quality') }}
+            </span>
+            <SelectField
+              :model-value="quality"
+              :options="qualityOptions"
+              @update:model-value="quality = $event as ScreenRecordQuality"
+            />
+          </label>
           <div>
             <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('office.record.mic') }}
@@ -235,16 +245,6 @@ onBeforeUnmount(() => {
               <ToggleSwitch v-model="systemAudio" />
             </div>
           </div>
-          <label class="block">
-            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              {{ t('office.record.quality') }}
-            </span>
-            <SelectField
-              :model-value="quality"
-              :options="qualityOptions"
-              @update:model-value="quality = $event as ScreenRecordQuality"
-            />
-          </label>
         </div>
 
         <div class="mt-3 flex flex-wrap items-end justify-between gap-3">

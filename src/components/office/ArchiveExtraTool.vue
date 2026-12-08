@@ -8,7 +8,7 @@ import {
   LoaderCircle,
   Package,
   Play,
-  X,
+  Trash2,
 } from 'lucide-vue-next'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
@@ -73,6 +73,7 @@ const accept = computed(() =>
 )
 
 const visibleResults = computed(() => results.value.slice(0, 200))
+const totalSize = computed(() => files.value.reduce((sum, file) => sum + file.size, 0))
 
 const hint = computed(() => {
   if (mode.value === 'unpack') return t('office.archiveExtra.unpackHint')
@@ -80,6 +81,20 @@ const hint = computed(() => {
     ? t('office.archiveExtra.gzipHint')
     : t('office.archiveExtra.tarHint')
 })
+
+const uploadLabel = computed(() => {
+  if (mode.value === 'unpack') return t('office.archiveExtra.uploadArchive')
+  return isGzipMode.value
+    ? t('office.archiveExtra.uploadCompress')
+    : t('office.archiveExtra.uploadPack')
+})
+
+const totalLabel = computed(() =>
+  t('office.archiveExtra.total', {
+    count: files.value.length,
+    size: formatBytes(totalSize.value),
+  }),
+)
 
 function clearResult() {
   results.value = []
@@ -135,6 +150,12 @@ function onDrop(event: DragEvent) {
 function removeFile(index: number) {
   if (busy.value) return
   files.value.splice(index, 1)
+  clearResult()
+}
+
+function clearFiles() {
+  if (busy.value) return
+  files.value = []
   clearResult()
 }
 
@@ -287,17 +308,33 @@ const startLabel = computed(() =>
         </label>
       </div>
 
-      <label
-        class="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-4 py-8 text-center transition"
-        :class="
-          dragging
-            ? 'border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/30'
-            : 'border-gray-300 bg-gray-50 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-800/40 dark:hover:border-gray-600'
-        "
-        @dragover.prevent="dragging = true"
-        @dragleave="dragging = false"
-        @drop.prevent.stop="onDrop"
-      >
+      <div class="mt-4">
+        <p class="mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+          {{ uploadLabel }}
+        </p>
+        <button
+          type="button"
+          class="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center transition disabled:cursor-not-allowed disabled:opacity-60"
+          :class="
+            dragging
+              ? 'border-indigo-400 bg-indigo-50/40 dark:border-indigo-600 dark:bg-indigo-950/20'
+              : 'border-gray-300 bg-gray-50 hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-gray-700 dark:bg-gray-800/40 dark:hover:border-indigo-600 dark:hover:bg-indigo-950/20'
+          "
+          :disabled="busy"
+          @click="inputRef?.click()"
+          @dragover.prevent="dragging = true"
+          @dragleave="dragging = false"
+          @drop.prevent.stop="onDrop"
+        >
+          <Archive v-if="isGzipMode" :size="28" class="text-gray-500 dark:text-gray-400" />
+          <Package v-else :size="28" class="text-gray-500 dark:text-gray-400" />
+          <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ hint }}</span>
+          <span class="text-xs text-gray-500 dark:text-gray-400">
+            {{ t('office.common.dropHint') }}<span class="text-indigo-600 dark:text-indigo-400">{{
+              t('dropzone.click')
+            }}</span>
+          </span>
+        </button>
         <input
           ref="inputRef"
           type="file"
@@ -307,67 +344,78 @@ const startLabel = computed(() =>
           :disabled="busy"
           @change="onPick"
         />
-        <Archive v-if="isGzipMode" :size="30" class="text-gray-500 dark:text-gray-400" />
-        <Package v-else :size="30" class="text-gray-500 dark:text-gray-400" />
-        <p class="mt-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-          {{
-            mode === 'pack'
-              ? t('office.archiveExtra.addFiles')
-              : t('office.archiveExtra.pickArchive')
-          }}<span class="text-indigo-600 dark:text-indigo-400">{{ t('dropzone.click') }}</span>
+        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          {{ t('office.archiveExtra.localHint') }}
         </p>
-        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ hint }}</p>
-      </label>
+      </div>
 
-      <ul v-if="mode === 'pack' && files.length" class="mt-3 space-y-2">
-        <li
-          v-for="(file, index) in files"
-          :key="`${file.name}-${index}`"
-          class="flex items-center gap-3 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-gray-800/40"
-        >
-          <FileArchive :size="16" class="shrink-0 text-gray-500 dark:text-gray-400" />
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm text-gray-900 dark:text-gray-100">{{ file.name }}</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">{{ formatBytes(file.size) }}</p>
-          </div>
-          <button
-            type="button"
-            class="rounded p-1 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-            :disabled="busy"
-            :aria-label="t('office.common.remove')"
-            @click="removeFile(index)"
-          >
-            <X :size="14" />
+      <template v-if="mode === 'pack' && files.length">
+        <div class="mt-4 flex items-center justify-between gap-2">
+          <p class="text-xs text-gray-500 dark:text-gray-400">{{ totalLabel }}</p>
+          <button type="button" class="clear-btn" :disabled="busy" @click="clearFiles">
+            {{ t('office.common.clear') }}
           </button>
-        </li>
-      </ul>
+        </div>
+        <ul
+          class="scrollbar-none mt-2 max-h-[320px] overflow-auto rounded-md border border-gray-200 dark:border-gray-800"
+        >
+          <li
+            v-for="(file, index) in files"
+            :key="`${file.name}-${index}`"
+            class="flex items-center gap-2 border-b border-gray-100 px-2.5 py-1.5 text-sm last:border-b-0 dark:border-gray-800"
+          >
+            <FileArchive :size="15" class="shrink-0 text-gray-500 dark:text-gray-400" />
+            <span class="min-w-0 flex-1 break-words text-gray-700 dark:text-gray-300">{{
+              file.name
+            }}</span>
+            <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{
+              formatBytes(file.size)
+            }}</span>
+            <button
+              type="button"
+              class="tap-target-sm relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              :disabled="busy"
+              :aria-label="t('office.common.remove')"
+              :title="t('office.common.remove')"
+              @click="removeFile(index)"
+            >
+              <Trash2 :size="14" />
+            </button>
+          </li>
+        </ul>
+      </template>
 
       <div
         v-if="mode === 'unpack' && singleFile"
-        class="mt-3 flex items-center gap-3 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-gray-800/40"
+        class="mt-4 flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-sm dark:border-gray-800"
       >
-        <FileArchive :size="16" class="shrink-0 text-gray-500 dark:text-gray-400" />
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-sm text-gray-900 dark:text-gray-100">{{ singleFile.name }}</p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">{{ formatBytes(singleFile.size) }}</p>
-        </div>
+        <FileArchive :size="15" class="shrink-0 text-gray-500 dark:text-gray-400" />
+        <span class="min-w-0 flex-1 break-words text-gray-700 dark:text-gray-300">{{
+          singleFile.name
+        }}</span>
+        <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{
+          formatBytes(singleFile.size)
+        }}</span>
         <button
           type="button"
-          class="clear-btn"
+          class="tap-target-sm relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
           :disabled="busy"
+          :aria-label="t('office.common.remove')"
+          :title="t('office.common.remove')"
           @click="clearSingle"
         >
-          {{ t('office.common.remove') }}
+          <Trash2 :size="14" />
         </button>
       </div>
 
-      <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
-
-      <div class="mt-4 flex justify-end">
+      <div class="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <p v-if="errorText" class="min-w-0 flex-1 text-sm text-red-700 dark:text-red-400">
+          {{ errorText }}
+        </p>
         <button
           type="button"
           :disabled="!canProcess || busy"
-          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          class="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           @click="process"
         >
           <LoaderCircle v-if="busy" :size="14" class="animate-spin" />
@@ -404,24 +452,29 @@ const startLabel = computed(() =>
         </div>
       </div>
 
-      <ul class="mt-3 divide-y divide-gray-200 dark:divide-gray-800">
+      <ul
+        class="scrollbar-none mt-3 max-h-[380px] overflow-auto rounded-md border border-gray-200 dark:border-gray-800"
+      >
         <li
           v-for="(item, index) in visibleResults"
           :key="`${item.name}-${index}`"
-          class="flex items-center gap-3 py-2"
+          class="flex items-center gap-2 border-b border-gray-100 px-2.5 py-1.5 text-sm last:border-b-0 dark:border-gray-800"
         >
-          <FileArchive :size="16" class="shrink-0 text-gray-500 dark:text-gray-400" />
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm text-gray-900 dark:text-gray-100">{{ item.name }}</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">{{ formatBytes(item.size) }}</p>
-          </div>
+          <FileArchive :size="15" class="shrink-0 text-gray-500 dark:text-gray-400" />
+          <span class="min-w-0 flex-1 break-words text-gray-700 dark:text-gray-300">{{
+            item.name
+          }}</span>
+          <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{
+            formatBytes(item.size)
+          }}</span>
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            class="shrink-0 rounded-md p-1 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            :aria-label="t('office.common.download')"
+            :title="t('office.common.download')"
             @click="downloadItem(item)"
           >
-            <Download :size="13" />
-            {{ t('office.common.download') }}
+            <Download :size="14" />
           </button>
         </li>
       </ul>
