@@ -27,6 +27,12 @@ import { isXiaohongshuHost, parseXiaohongshu } from './xiaohongshu'
 export interface Env {
   MEDIA_SIGNING_KEY?: string
   ALLOWED_ORIGINS?: string
+  /** Resend API Key，用于发送反馈邮件 */
+  RESEND_API_KEY?: string
+  /** 反馈邮件收件地址 */
+  FEEDBACK_TO?: string
+  /** 反馈邮件发件人；默认使用 Resend 测试发件地址 */
+  FEEDBACK_FROM?: string
 }
 
 type PlatformKey =
@@ -79,6 +85,11 @@ const SERVICE_NAME = 'qingyan-video-extract-worker'
 const TOKEN_TTL_MS = 2 * 60 * 60 * 1000
 const MAX_BODY_BYTES = 16 * 1024
 const MAX_INPUT_LENGTH = 4000
+const MAX_FEEDBACK_BYTES = 8 * 1024
+const MAX_FEEDBACK_LENGTH = 1000
+const FEEDBACK_SUBJECT = '清砚工具箱 · 新建议'
+const RESEND_ENDPOINT = 'https://api.resend.com/emails'
+const DEFAULT_FEEDBACK_FROM = '清砚工具箱 <onboarding@resend.dev>'
 const DEFAULT_ALLOWED_ORIGINS = ['https://z-savior-66.github.io']
 
 const PLATFORM_LABELS: Record<PlatformKey, string> = {
@@ -537,6 +548,103 @@ async function readJsonBody(request: Request): Promise<{ url?: unknown }> {
   }
 }
 
+interface FeedbackBody {
+  message?: unknown
+  locale?: unknown
+  page?: unknown
+  /** 蜜罐字段，正常用户不会填写 */
+  website?: unknown
+}
+
+/** 反馈邮件正文；按北京时间记录，便于回溯 */
+function buildFeedbackText(message: string, locale: string, page: string): string {
+  const receivedAt = new Date(Date.now() + 8 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 19)
+    .replace('T', ' ')
+  return [
+    message,
+    '',
+    '---',
+    `语言：${locale}`,
+    ...(page ? [`页面：${page}`] : []),
+    `时间：${receivedAt}（北京时间）`,
+  ].join('\n')
+}
+
+/** 反馈接口：校验后通过 Resend 转发到站点维护者邮箱 */
+async function handleFeedback(
+  request: Request,
+  env: Env,
+  origin: string | null,
+): Promise<Response> {
+  const apiKey = env.RESEND_API_KEY?.trim()
+  const to = env.FEEDBACK_TO?.trim()
+  if (!apiKey || !to) {
+    return errorResponse('反馈服务尚未完成配置，请稍后重试', 'SERVICE_MISCONFIGURED', 503, origin)
+  }
+
+  const contentLength = Number(request.headers.get('content-length') || 0)
+  if (contentLength > MAX_FEEDBACK_BYTES) {
+    return errorResponse('请求内容过大', 'INVALID_FEEDBACK', 413, origin)
+  }
+  const text = await request.text()
+  if (text.length > MAX_FEEDBACK_BYTES) {
+    return errorResponse('请求内容过大', 'INVALID_FEEDBACK', 413, origin)
+  }
+
+  let body: FeedbackBody
+  try {
+    body = JSON.parse(text || '{}') as FeedbackBody
+  } catch {
+    return errorResponse('请求格式无效', 'INVALID_FEEDBACK', 400, origin)
+  }
+
+  // 蜜罐命中时按成功返回，避免机器人反复尝试
+  if (typeof body.website === 'string' && body.website.trim()) {
+    return jsonResponse({ ok: true }, 200, origin)
+  }
+
+  const message = typeof body.message === 'string' ? body.message.trim() : ''
+  if (!message) {
+    return errorResponse('请填写建议内容', 'EMPTY_FEEDBACK', 400, origin)
+  }
+  if (message.length > MAX_FEEDBACK_LENGTH) {
+    return errorResponse('建议内容不能超过 1000 字', 'FEEDBACK_TOO_LONG', 400, origin)
+  }
+
+  const locale = body.locale === 'en' ? 'en' : 'zh'
+  const page = typeof body.page === 'string' ? body.page.slice(0, 300) : ''
+
+  let response: Response
+  try {
+    response = await fetch(RESEND_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: env.FEEDBACK_FROM?.trim() || DEFAULT_FEEDBACK_FROM,
+        to: [to],
+        subject: FEEDBACK_SUBJECT,
+        text: buildFeedbackText(message, locale, page),
+      }),
+      signal: AbortSignal.timeout(15000),
+    })
+  } catch {
+    return errorResponse('发送失败，请稍后重试', 'FEEDBACK_FAILED', 502, origin)
+  }
+
+  if (!response.ok) {
+    // 只记录状态码，不把反馈正文写进日志
+    console.error('反馈邮件发送失败', response.status)
+    return errorResponse('发送失败，请稍后重试', 'FEEDBACK_FAILED', 502, origin)
+  }
+
+  return jsonResponse({ ok: true }, 200, origin)
+}
+
 async function handleParse(request: Request, env: Env, origin: string | null): Promise<Response> {
   if (!env.MEDIA_SIGNING_KEY || env.MEDIA_SIGNING_KEY.length < 16) {
     return errorResponse(
@@ -688,12 +796,25 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
         engine: configured,
         engineVersion: 'multi-platform-v1',
         platforms: 6,
+        feedback: Boolean(env.RESEND_API_KEY && env.FEEDBACK_TO),
         cookies: { douyin: false, redbook: false, weibo: false },
         configPath: '',
       },
       200,
       origin,
     )
+  }
+
+  if (url.pathname === '/feedback') {
+    if (request.method !== 'POST') {
+      return errorResponse('方法不允许', 'METHOD_NOT_ALLOWED', 405, origin)
+    }
+    try {
+      return await handleFeedback(request, env, origin)
+    } catch (error) {
+      console.error('反馈接口失败', error)
+      return errorResponse('发送失败，请稍后重试', 'FEEDBACK_FAILED', 500, origin)
+    }
   }
 
   if (url.pathname === '/parse') {

@@ -18,6 +18,12 @@ const zh = {
 
   'feedback.button': '建议',
   'feedback.title': '提交建议',
+  'feedback.description': '建议会直接发送给开发者，不会公开展示。',
+  'feedback.emailSubmit': '发送建议',
+  'feedback.sending': '发送中…',
+  'feedback.emailSuccess': '建议已发送，感谢反馈。',
+  'feedback.sendFailed': '发送失败，请稍后重试，或改用 GitHub 提交。',
+  'feedback.githubFallback': 'GitHub 提交',
   'feedback.githubDescription': '将跳转到 GitHub Issue 页面提交。',
   'feedback.githubSubmit': '前往 GitHub 提交',
   'feedback.githubSuccess': '已在新窗口打开 GitHub 提交页面，请确认提交。',
@@ -1226,6 +1232,12 @@ const en: Record<MessageKey, string> = {
 
   'feedback.button': 'Feedback',
   'feedback.title': 'Send feedback',
+  'feedback.description': 'Feedback is sent directly to the developer and is not published.',
+  'feedback.emailSubmit': 'Send feedback',
+  'feedback.sending': 'Sending…',
+  'feedback.emailSuccess': 'Feedback sent. Thank you!',
+  'feedback.sendFailed': 'Sending failed. Please try again, or submit on GitHub.',
+  'feedback.githubFallback': 'Submit on GitHub',
   'feedback.githubDescription': 'You will be taken to a GitHub issue page.',
   'feedback.githubSubmit': 'Continue on GitHub',
   'feedback.githubSuccess':

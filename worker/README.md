@@ -6,6 +6,7 @@
 
 - `GET /health`：供工具箱检测服务状态。
 - `POST /parse`：请求体 `{ "url": "分享链接或分享文案" }`，按域名自动识别平台，返回与本地服务一致的 `ExtractResult`。
+- `POST /feedback`：请求体 `{ "message": "建议内容", "locale": "zh", "page": "页面地址" }`，通过 Resend 转发到维护者邮箱。
 - `GET /media/<token>`：带 HMAC 签名的媒体预览地址，支持 `Range`。
 - `GET /download/<token>`：带签名的媒体下载地址。
 
@@ -45,6 +46,19 @@ VITE_EXTRACT_SERVICE_URL=https://<worker-name>.<subdomain>.workers.dev npm run b
 ```
 
 GitHub Pages 工作流从仓库变量 `VITE_EXTRACT_SERVICE_URL` 读取该地址；未配置时线上视频解析保持「敬请期待」。
+
+### 反馈邮件
+
+反馈接口使用 [Resend](https://resend.com/) 发送邮件。注册并创建 API Key 后写入 Worker Secret：
+
+```bash
+npx wrangler secret put RESEND_API_KEY --config worker/wrangler.toml
+npx wrangler secret put FEEDBACK_TO --config worker/wrangler.toml
+# 可选：使用已验证域名的发件地址；默认 onboarding@resend.dev
+npx wrangler secret put FEEDBACK_FROM --config worker/wrangler.toml
+```
+
+未验证自有域名时，Resend 测试发件地址 `onboarding@resend.dev` 只能发送到 Resend 账号注册邮箱，因此 `FEEDBACK_TO` 需与注册邮箱一致。配置后重新部署 Worker；前端复用 `VITE_EXTRACT_SERVICE_URL`，无需额外变量。未配置时反馈弹窗自动回退到 GitHub Issue。
 
 ## 限制
 

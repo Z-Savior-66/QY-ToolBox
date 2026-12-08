@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CheckCircle2, Lightbulb, Send } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { CheckCircle2, Lightbulb, LoaderCircle, Send } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
+import { hasFeedbackService, sendFeedback } from '@/utils/feedback'
 
 const props = defineProps<{
   open: boolean
@@ -13,14 +14,26 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 
-// 站点为纯静态托管，建议统一跳转 GitHub Issue 提交
+// 站点为纯静态托管：优先由 Worker 转发邮件，未配置时回退到 GitHub Issue
 const GITHUB_ISSUE_URL = 'https://github.com/Z-Savior-66/QY-ToolBox/issues/new'
+const useEmail = hasFeedbackService()
 
 const message = ref('')
 const sent = ref(false)
+const sentVia = ref<'email' | 'github'>('github')
+const sending = ref(false)
 const error = ref('')
 const issueUrl = ref('')
+const honeypot = ref('')
 const messageRef = ref<HTMLTextAreaElement | null>(null)
+
+const description = computed(() =>
+  useEmail ? t('feedback.description') : t('feedback.githubDescription'),
+)
+const submitLabel = computed(() => {
+  if (sending.value) return t('feedback.sending')
+  return useEmail ? t('feedback.emailSubmit') : t('feedback.githubSubmit')
+})
 
 let bodyLocked = false
 let previousBodyOverflow = ''
@@ -50,8 +63,11 @@ watch(
     setBodyLock(open)
     if (open) {
       sent.value = false
+      sentVia.value = 'github'
+      sending.value = false
       error.value = ''
       issueUrl.value = ''
+      honeypot.value = ''
       await nextTick()
       messageRef.value?.focus()
     }
@@ -65,7 +81,7 @@ onBeforeUnmount(() => {
 })
 
 /** 把建议预填到 GitHub Issue，避免公开联系邮箱 */
-function openGitHubIssue(text: string) {
+function buildGithubIssueUrl(text: string): string {
   // 中文经 URL 编码后体积约为三倍，限制正文长度避免超过 GitHub 的查询串上限
   const maxBody = 600
   const bodyText = text.length > maxBody ? `${text.slice(0, maxBody)}…` : text
@@ -73,25 +89,82 @@ function openGitHubIssue(text: string) {
     title: locale.value === 'en' ? 'Toolbox feedback' : '工具箱建议',
     body: bodyText,
   })
-  const url = `${GITHUB_ISSUE_URL}?${params.toString()}`
+  return `${GITHUB_ISSUE_URL}?${params.toString()}`
+}
+
+const githubIssueLink = computed(() => buildGithubIssueUrl(message.value.trim()))
+
+/** 通过临时链接打开外部页面，比 window.open 更不容易被弹窗拦截 */
+function openExternal(url: string) {
+  const link = document.createElement('a')
+  link.href = url
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
+function openGitHubIssue(text: string) {
+  const url = buildGithubIssueUrl(text)
   issueUrl.value = url
-  window.open(url, '_blank', 'noopener,noreferrer')
+  openExternal(url)
+  sentVia.value = 'github'
   sent.value = true
   message.value = ''
 }
 
-function submit() {
+function validate(text: string): boolean {
+  if (!text) {
+    error.value = t('feedback.empty')
+    return false
+  }
+  if (text.length > 1000) {
+    error.value = t('feedback.tooLong')
+    return false
+  }
+  error.value = ''
+  return true
+}
+
+async function submit() {
+  const text = message.value.trim()
+  if (!validate(text)) return
+  if (!useEmail) {
+    openGitHubIssue(text)
+    return
+  }
+  sending.value = true
+  try {
+    await sendFeedback(text, locale.value, honeypot.value)
+    sentVia.value = 'email'
+    sent.value = true
+    message.value = ''
+    honeypot.value = ''
+  } catch {
+    error.value = t('feedback.sendFailed')
+  } finally {
+    sending.value = false
+  }
+}
+
+function onGithubFallbackClick(event: MouseEvent) {
+  if (sending.value) {
+    event.preventDefault()
+    return
+  }
   const text = message.value.trim()
   if (!text) {
+    event.preventDefault()
     error.value = t('feedback.empty')
     return
   }
   if (text.length > 1000) {
+    event.preventDefault()
     error.value = t('feedback.tooLong')
     return
   }
   error.value = ''
-  openGitHubIssue(text)
 }
 </script>
 
@@ -130,7 +203,7 @@ function submit() {
                 {{ t('feedback.title') }}
               </h2>
               <p class="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                {{ t('feedback.githubDescription') }}
+                {{ description }}
               </p>
             </div>
           </div>
@@ -141,10 +214,10 @@ function submit() {
           >
             <CheckCircle2 :size="36" class="text-emerald-500 dark:text-emerald-400" />
             <p class="mt-3 text-sm font-medium text-gray-800 dark:text-gray-200">
-              {{ t('feedback.githubSuccess') }}
+              {{ sentVia === 'email' ? t('feedback.emailSuccess') : t('feedback.githubSuccess') }}
             </p>
             <a
-              v-if="issueUrl"
+              v-if="sentVia === 'github' && issueUrl"
               :href="issueUrl"
               target="_blank"
               rel="noopener noreferrer"
@@ -175,13 +248,34 @@ function submit() {
                 v-model="message"
                 rows="5"
                 maxlength="1000"
+                :disabled="sending"
                 :placeholder="t('feedback.messagePlaceholder')"
                 class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
               ></textarea>
-              <div class="mt-1 text-right text-xs text-gray-500 dark:text-gray-400">
-                {{ message.length }}/1000
+              <div class="mt-1 flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                <a
+                  v-if="useEmail"
+                  :href="githubIssueLink"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-indigo-600 hover:underline dark:text-indigo-400"
+                  @click="onGithubFallbackClick"
+                >
+                  {{ t('feedback.githubFallback') }}
+                </a>
+                <span class="ml-auto tabular-nums">{{ message.length }}/1000</span>
               </div>
             </div>
+
+            <input
+              v-model="honeypot"
+              type="text"
+              name="website"
+              tabindex="-1"
+              autocomplete="off"
+              class="hidden"
+              aria-hidden="true"
+            />
 
             <p
               v-if="error"
@@ -201,11 +295,12 @@ function submit() {
               </button>
               <button
                 type="submit"
-                :disabled="!message.trim()"
+                :disabled="!message.trim() || sending"
                 class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
               >
-                <Send :size="14" />
-                {{ t('feedback.githubSubmit') }}
+                <LoaderCircle v-if="sending" :size="14" class="animate-spin" />
+                <Send v-else :size="14" />
+                {{ submitLabel }}
               </button>
             </div>
           </form>

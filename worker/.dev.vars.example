@@ -2,3 +2,9 @@
 # 生成随机值：node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 MEDIA_SIGNING_KEY=replace-with-a-long-random-secret
 ALLOWED_ORIGINS=https://z-savior-66.github.io,http://localhost:5173
+
+# 反馈邮件（Resend）；本地调试反馈接口时填写
+RESEND_API_KEY=re_replace-with-your-api-key
+FEEDBACK_TO=your-name@example.com
+# 可选，默认 清砚工具箱 <onboarding@resend.dev>
+FEEDBACK_FROM=清砚工具箱 <onboarding@resend.dev>
