@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="sponsor-title"
-          class="max-h-[calc(100vh-2rem)] w-full max-w-4xl overflow-y-auto rounded-xl border border-gray-200 bg-white p-5 shadow-xl dark:border-gray-700 dark:bg-gray-900"
+          class="max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-xl border border-gray-200 bg-white p-5 shadow-xl dark:border-gray-700 dark:bg-gray-900"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
               <img
                 :src="alipayQr"
                 :alt="t('sponsor.alipayAlt')"
-                class="mx-auto h-auto w-full rounded-lg border border-gray-200 md:h-[440px] md:w-auto lg:h-[520px] dark:border-gray-700"
+                class="mx-auto h-auto w-full rounded-lg border border-gray-200 md:h-[340px] md:w-auto lg:h-[400px] dark:border-gray-700"
               />
             </a>
             <a
@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
               <img
                 :src="wechatQr"
                 :alt="t('sponsor.wechatAlt')"
-                class="mx-auto h-auto w-full rounded-lg border border-gray-200 md:h-[440px] md:w-auto lg:h-[520px] dark:border-gray-700"
+                class="mx-auto h-auto w-full rounded-lg border border-gray-200 md:h-[340px] md:w-auto lg:h-[400px] dark:border-gray-700"
               />
             </a>
           </div>
