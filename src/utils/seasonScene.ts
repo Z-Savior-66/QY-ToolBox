@@ -322,6 +322,40 @@ function starField(points: [number, number][], color: string): string {
     .join('')
 }
 
+/** 浅色模式下太阳的圆盘与光线配色，避免白天体发白 */
+const SUN_DISC = '#fcd34d'
+const SUN_RAY = '#f59e0b'
+
+/** 太阳：圆盘加放射光线 */
+function sunShape(cx: number, cy: number, radius: number, disc: string, ray: string): string {
+  const rays = Array.from({ length: 12 }, (_, index) => {
+    const angle = (index * Math.PI) / 6
+    const inner = radius + 20
+    const outer = radius + 48
+    return `<line x1="${(cx + Math.cos(angle) * inner).toFixed(1)}" y1="${(cy + Math.sin(angle) * inner).toFixed(1)}" x2="${(cx + Math.cos(angle) * outer).toFixed(1)}" y2="${(cy + Math.sin(angle) * outer).toFixed(1)}"/>`
+  }).join('')
+  return `<g stroke="${ray}" stroke-width="6" stroke-linecap="round" opacity="0.6">${rays}</g><circle cx="${cx}" cy="${cy}" r="${radius}" fill="${disc}" opacity="0.92"/>`
+}
+
+/** 满月：圆盘加淡色环形山 */
+function moonShape(cx: number, cy: number, radius: number, color: string): string {
+  const craters = (
+    [
+      [-0.22, -0.28, 0.12],
+      [0.26, 0.18, 0.16],
+      [-0.36, 0.3, 0.09],
+      [0.38, -0.32, 0.07],
+      [0.02, 0.52, 0.06],
+    ] as const
+  )
+    .map(
+      ([dx, dy, r]) =>
+        `<circle cx="${(cx + dx * radius).toFixed(1)}" cy="${(cy + dy * radius).toFixed(1)}" r="${(r * radius).toFixed(1)}" fill="rgba(15,23,42,0.1)"/>`,
+    )
+    .join('')
+  return `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${color}" opacity="0.95"/>${craters}`
+}
+
 function clouds(list: [number, number, number, number][], palette: ScenePalette): string {
   const shapes = list
     .map(([cx, cy, rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`)
@@ -356,8 +390,12 @@ function buildSvg(season: Season, tone: Tone, layout: SceneLayout): string {
   const birds = `<g fill="none" stroke="${palette.bird}" stroke-width="3.2" stroke-linecap="round" opacity="${tone === 'dark' ? 0.5 : 0.6}">${geometry.birds.map((d) => `<path d="${d}"/>`).join('')}</g>`
   const stars = tone === 'dark' ? starField(geometry.stars, palette.star) : ''
   const { cx, cy, glowRadius, radius } = geometry.orb
+  const orb =
+    tone === 'dark'
+      ? moonShape(cx, cy, radius, palette.orb)
+      : sunShape(cx, cy, radius, SUN_DISC, SUN_RAY)
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${geometry.width} ${geometry.height}"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${palette.sky[0]}"/><stop offset="0.58" stop-color="${palette.sky[1]}"/><stop offset="1" stop-color="${palette.sky[2]}"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="${palette.glow}" stop-opacity="0.75"/><stop offset="0.45" stop-color="${palette.glow}" stop-opacity="0.28"/><stop offset="1" stop-color="${palette.glow}" stop-opacity="0"/></radialGradient><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${palette.sky[2]}" stop-opacity="0"/><stop offset="0.55" stop-color="${palette.sky[2]}" stop-opacity="${tone === 'dark' ? 0.22 : 0.5}"/><stop offset="1" stop-color="${palette.sky[2]}" stop-opacity="0"/></linearGradient></defs><rect width="${geometry.width}" height="${geometry.height}" fill="url(#sky)"/>${stars}<circle cx="${cx}" cy="${cy}" r="${glowRadius}" fill="url(#glow)"/><circle cx="${cx}" cy="${cy}" r="${radius}" fill="${palette.orb}" opacity="0.92"/>${clouds(geometry.clouds, palette)}${birds}<path d="${geometry.farRidge}" fill="${palette.far}" opacity="${palette.farOpacity}"/><rect x="0" y="${geometry.mist.y}" width="${geometry.width}" height="${geometry.mist.height}" fill="url(#mist)"/><path d="${geometry.midHill}" fill="${palette.mid}" opacity="${palette.midOpacity}"/><path d="${geometry.nearHill}" fill="${palette.near}" opacity="${palette.nearOpacity}"/>${trees}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${geometry.width} ${geometry.height}"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${palette.sky[0]}"/><stop offset="0.58" stop-color="${palette.sky[1]}"/><stop offset="1" stop-color="${palette.sky[2]}"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="${palette.glow}" stop-opacity="0.75"/><stop offset="0.45" stop-color="${palette.glow}" stop-opacity="0.28"/><stop offset="1" stop-color="${palette.glow}" stop-opacity="0"/></radialGradient><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${palette.sky[2]}" stop-opacity="0"/><stop offset="0.55" stop-color="${palette.sky[2]}" stop-opacity="${tone === 'dark' ? 0.22 : 0.5}"/><stop offset="1" stop-color="${palette.sky[2]}" stop-opacity="0"/></linearGradient></defs><rect width="${geometry.width}" height="${geometry.height}" fill="url(#sky)"/>${stars}<circle cx="${cx}" cy="${cy}" r="${glowRadius}" fill="url(#glow)"/>${orb}${clouds(geometry.clouds, palette)}${birds}<path d="${geometry.farRidge}" fill="${palette.far}" opacity="${palette.farOpacity}"/><rect x="0" y="${geometry.mist.y}" width="${geometry.width}" height="${geometry.mist.height}" fill="url(#mist)"/><path d="${geometry.midHill}" fill="${palette.mid}" opacity="${palette.midOpacity}"/><path d="${geometry.nearHill}" fill="${palette.near}" opacity="${palette.nearOpacity}"/>${trees}</svg>`
 }
 
 export function buildSeasonScene(

@@ -189,7 +189,6 @@ watch(mobileSidebarOpen, (open) => {
 })
 
 onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('dragenter', onWindowDragEnter)
   window.addEventListener('dragleave', onWindowDragLeave)
   window.addEventListener('dragover', onWindowDragOver)
@@ -201,7 +200,6 @@ onMounted(() => {
   if (initial) openToolEntry(initial)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
   window.removeEventListener('dragenter', onWindowDragEnter)
   window.removeEventListener('dragleave', onWindowDragLeave)
   window.removeEventListener('dragover', onWindowDragOver)
@@ -441,7 +439,8 @@ function toggleImageMenu() {
       activeTool.value === 'office' ||
       activeTool.value === 'digital' ||
       activeTool.value === 'security' ||
-      activeTool.value === 'unit'
+      activeTool.value === 'unit' ||
+      activeTool.value === 'dev'
     ) {
       previewTask.value = null
       activeTool.value = selectedTool.value as typeof activeTool.value
@@ -1051,16 +1050,18 @@ function closePreview() {
 }
 /** 是否正在生成 ZIP */
 const isZipping = ref(false)
+/** 主内容滚动容器 */
+const contentScrollRef = ref<HTMLElement | null>(null)
 /** 是否显示返回顶部按钮（滚动超过一屏后出现） */
 const showBackToTop = ref(false)
 
-function onScroll() {
-  showBackToTop.value = window.scrollY > 300
+function onContentScroll() {
+  showBackToTop.value = (contentScrollRef.value?.scrollTop ?? 0) > 300
 }
 
 function backToTop() {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+  contentScrollRef.value?.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
 }
 
 const toast = ref<{ text: string; type: 'info' | 'error' } | null>(null)
@@ -1418,11 +1419,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="isolate flex min-h-screen flex-col bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100"
+    class="isolate flex h-dvh flex-col overflow-hidden bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100"
   >
     <SeasonBackground :theme="theme" />
-    <!-- 顶部标题栏（全宽，吸顶） -->
-    <header class="sticky top-0 z-30 select-none">
+    <!-- 顶部标题栏（独立于滚动内容，保持在背景之上） -->
+    <header class="relative z-30 select-none">
       <div
         class="flex items-center justify-end gap-2 px-4 pt-4 lg:absolute lg:right-4 lg:top-4 lg:px-0 lg:pt-0"
       >
@@ -1487,7 +1488,13 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <div class="relative flex flex-1 pb-3">
+    <div
+      ref="contentScrollRef"
+      data-content-scroll
+      class="scrollbar-none relative flex min-h-0 flex-1 pb-3"
+      :class="mobileSidebarOpen ? 'overflow-hidden' : 'overflow-y-auto'"
+      @scroll.passive="onContentScroll"
+    >
       <!-- 展开侧边栏按钮（内容区左上角，抽屉收起后出现） -->
       <Transition
         enter-active-class="transition duration-300 ease-out"
@@ -1578,6 +1585,7 @@ onBeforeUnmount(() => {
                   activeTool === 'digital' ||
                   activeTool === 'security' ||
                   activeTool === 'unit' ||
+                  activeTool === 'dev' ||
                   videoMenuOpen ||
                   docMenuOpen ||
                   convertMenuOpen ||
@@ -1585,6 +1593,7 @@ onBeforeUnmount(() => {
                   officeMenuOpen ||
                   digitalMenuOpen ||
                   securityMenuOpen ||
+                  devMenuOpen ||
                   placeholderMenuOpen
                     ? 'bg-white text-gray-500 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-700'
                     : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900'

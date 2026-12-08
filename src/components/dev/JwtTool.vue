@@ -56,18 +56,21 @@ const claims = computed<ClaimRow[]>(() => {
 
 <template>
   <div class="space-y-4">
-    <label class="block">
-      <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-        {{ t('dev.jwtInput') }}
-      </span>
-      <textarea
-        v-model="token"
-        rows="5"
-        spellcheck="false"
-        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-        class="w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-      ></textarea>
-    </label>
+    <div>
+      <label class="block">
+        <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          {{ t('dev.jwtInput') }}
+        </span>
+        <textarea
+          v-model="token"
+          rows="5"
+          spellcheck="false"
+          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        ></textarea>
+      </label>
+      <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">{{ t('dev.localNote') }}</p>
+    </div>
 
     <p v-if="invalid" class="text-sm text-red-700 dark:text-red-400">{{ t('dev.jwtInvalid') }}</p>
 
@@ -108,7 +111,5 @@ const claims = computed<ClaimRow[]>(() => {
         </dd>
       </div>
     </dl>
-
-    <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('dev.localNote') }}</p>
   </div>
 </template>

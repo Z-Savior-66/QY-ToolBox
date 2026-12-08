@@ -96,11 +96,14 @@ async function compute() {
 
     <p v-if="errorText" class="text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
 
-    <div class="flex justify-end">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <p class="min-w-0 flex-1 text-xs text-gray-500 dark:text-gray-400">
+        {{ t('dev.localNote') }}
+      </p>
       <button
         type="button"
         :disabled="!canCompute"
-        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+        class="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
         @click="compute"
       >
         <LoaderCircle v-if="computing" :size="14" class="animate-spin" />
@@ -132,7 +135,5 @@ async function compute() {
         </dd>
       </div>
     </dl>
-
-    <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('dev.localNote') }}</p>
   </div>
 </template>

@@ -88,13 +88,13 @@ function snowflakeSvg(color: string): string {
 const SEASON_STYLES: Record<Season, SeasonStyle> = {
   spring: {
     colors: {
-      light: ['#f472b6', '#f9a8d4', '#fb7185'],
+      light: ['#ec4899', '#f472b6', '#fb7185'],
       dark: ['#f9a8d4', '#fbcfe8', '#fda4af'],
     },
     shape: blossomSvg,
     count: 26,
     size: [10, 22],
-    opacity: { light: [0.35, 0.62], dark: [0.25, 0.5] },
+    opacity: { light: [0.42, 0.68], dark: [0.25, 0.5] },
     speed: [0.4, 0.9],
     angle: 45,
     drift: [-0.012, 0.012],
@@ -102,13 +102,13 @@ const SEASON_STYLES: Record<Season, SeasonStyle> = {
   },
   summer: {
     colors: {
-      light: ['#22c55e', '#4ade80', '#16a34a'],
+      light: ['#16a34a', '#22c55e', '#15803d'],
       dark: ['#4ade80', '#86efac', '#22c55e'],
     },
     shape: leafSvg,
     count: 20,
     size: [12, 24],
-    opacity: { light: [0.32, 0.55], dark: [0.22, 0.42] },
+    opacity: { light: [0.4, 0.62], dark: [0.22, 0.42] },
     speed: [0.25, 0.6],
     angle: 55,
     drift: [-0.01, 0.01],
@@ -116,13 +116,13 @@ const SEASON_STYLES: Record<Season, SeasonStyle> = {
   },
   autumn: {
     colors: {
-      light: ['#f59e0b', '#f97316', '#d97706'],
+      light: ['#d97706', '#ea580c', '#b45309'],
       dark: ['#fbbf24', '#fb923c', '#f59e0b'],
     },
     shape: ginkgoSvg,
     count: 28,
     size: [12, 24],
-    opacity: { light: [0.4, 0.68], dark: [0.3, 0.55] },
+    opacity: { light: [0.46, 0.74], dark: [0.3, 0.55] },
     speed: [0.5, 1.1],
     angle: 45,
     drift: [-0.016, 0.016],
@@ -130,13 +130,13 @@ const SEASON_STYLES: Record<Season, SeasonStyle> = {
   },
   winter: {
     colors: {
-      light: ['#60a5fa', '#93c5fd', '#bfdbfe'],
+      light: ['#3b82f6', '#60a5fa', '#93c5fd'],
       dark: ['#bae6fd', '#e0f2fe', '#ffffff'],
     },
     shape: snowflakeSvg,
     count: 34,
     size: [6, 16],
-    opacity: { light: [0.4, 0.72], dark: [0.3, 0.6] },
+    opacity: { light: [0.48, 0.78], dark: [0.3, 0.6] },
     speed: [0.3, 0.7],
     angle: 25,
     drift: [-0.004, 0.004],
@@ -366,10 +366,10 @@ onBeforeUnmount(() => {
     class="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[100lvh] transform-gpu overflow-hidden"
     :style="sceneStyle"
   ></div>
-  <!-- 粒子层置于内容之上（z-20），保证雪花等可见于卡片表面；仍低于标题栏、侧边栏与弹窗 -->
+  <!-- 粒子层置于内容与侧边栏之上，让雪花等飘过整个界面；仍低于弹窗、提示层 -->
   <div
     aria-hidden="true"
-    class="pointer-events-none fixed inset-x-0 top-0 z-20 h-[100lvh] transform-gpu overflow-hidden"
+    class="pointer-events-none fixed inset-x-0 top-0 z-[45] h-[100lvh] transform-gpu overflow-hidden"
   >
     <canvas ref="canvasRef" class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
   </div>

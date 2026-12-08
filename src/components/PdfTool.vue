@@ -95,6 +95,8 @@ function lockPageScroll() {
   if (scrollLocked) return
   scrollLocked = true
   savedScrollY = window.scrollY
+  const scroller = document.querySelector<HTMLElement>('[data-content-scroll]')
+  if (scroller) scroller.style.overflowY = 'hidden'
   const app = document.getElementById('app')
   if (app) {
     app.style.position = 'fixed'
@@ -111,6 +113,8 @@ function lockPageScroll() {
 function unlockPageScroll() {
   if (!scrollLocked) return
   scrollLocked = false
+  const scroller = document.querySelector<HTMLElement>('[data-content-scroll]')
+  if (scroller) scroller.style.overflowY = ''
   const app = document.getElementById('app')
   if (app) {
     app.style.position = ''
