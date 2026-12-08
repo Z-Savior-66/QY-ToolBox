@@ -5,11 +5,14 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1f2937" />
+    <meta name="theme-color" content="#f7f6f2" />
     <meta
       name="description"
-      content="清砚工具箱：纯前端、本地离线、隐私安全的图片、音频与视频处理工具箱"
+      content="清砚工具箱：在浏览器本地处理图片、文档、音视频，文件不上传、不留存，无广告、无水印、无次数限制。"
     />
+    <meta property="og:title" content="清砚工具箱" />
+    <meta property="og:description" content="文件处理，留在本机。图片、文档、音视频工具集，全部本地运行。" />
+    <meta property="og:type" content="website" />
     <script>
       // 尽早应用主题，避免首屏闪烁
       try {
@@ -19,16 +22,12 @@
         }
       } catch (e) {}
     </script>
-    <!-- 品牌名行楷字体：Ma Shan Zheng（毛笔楷书），使用国内镜像 -->
     <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.loli.net/css2?family=Ma+Shan+Zheng&display=swap"
-    />
-    <title>清砚工具箱</title>
+    <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Ma+Shan+Zheng&display=swap" />
+    <title>清砚工具箱 · 文件处理，留在本机</title>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="site"></div>
+    <script type="module" src="/src/site/main.ts"></script>
   </body>
 </html>
