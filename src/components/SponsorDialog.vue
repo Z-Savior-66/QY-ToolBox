@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
+import alipayQr from '@/assets/donate/alipay.jpg'
+import wechatQr from '@/assets/donate/wechat.jpg'
 import { useI18n } from '@/composables/useI18n'
-import type { Theme } from '@/composables/useTheme'
-import { DONATE_URL } from '@/utils/donate'
 
 const props = defineProps<{
   open: boolean
-  theme: Theme
 }>()
 
 const emit = defineEmits<{
@@ -15,9 +14,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-
-// 二维码仍由独立 Worker 渲染，主站只负责嵌入，避免收款内容进入前端构建
-const src = computed(() => `${DONATE_URL}?embed=1&theme=${props.theme}`)
 
 const closeRef = ref<HTMLButtonElement | null>(null)
 
@@ -71,30 +67,70 @@ onBeforeUnmount(() => {
       <div
         v-if="open"
         class="fixed inset-0 z-[80] flex items-center justify-center bg-gray-950/50 p-4"
-        @click.self="close"
       >
         <div
           role="dialog"
           aria-modal="true"
-          :aria-label="t('nav.sponsor')"
-          class="relative h-[min(85vh,680px)] w-full max-w-xl overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl sm:h-[412px] dark:border-gray-700 dark:bg-gray-900"
+          aria-labelledby="sponsor-title"
+          class="max-h-[calc(100vh-2rem)] w-full max-w-4xl overflow-y-auto rounded-xl border border-gray-200 bg-white p-5 shadow-xl dark:border-gray-700 dark:bg-gray-900"
         >
-          <button
-            ref="closeRef"
-            type="button"
-            class="absolute top-2.5 right-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-gray-500 shadow-sm transition hover:bg-gray-100 hover:text-gray-700 dark:bg-gray-900/90 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-            :aria-label="t('common.close')"
-            @click="close"
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h2
+                id="sponsor-title"
+                class="text-xl font-semibold text-gray-900 dark:text-gray-100"
+              >
+                {{ t('nav.sponsor') }}
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                {{ t('sponsor.lead') }}
+              </p>
+            </div>
+            <button
+              ref="closeRef"
+              type="button"
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+              :aria-label="t('common.close')"
+              @click="close"
+            >
+              <X :size="16" />
+            </button>
+          </div>
+
+          <div class="mt-4 grid gap-3 md:grid-cols-2">
+            <a
+              :href="alipayQr"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="t('sponsor.viewOriginal')"
+              class="block cursor-zoom-in"
+            >
+              <img
+                :src="alipayQr"
+                :alt="t('sponsor.alipayAlt')"
+                class="mx-auto h-auto w-full rounded-lg border border-gray-200 md:h-[440px] md:w-auto lg:h-[520px] dark:border-gray-700"
+              />
+            </a>
+            <a
+              :href="wechatQr"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="t('sponsor.viewOriginal')"
+              class="block cursor-zoom-in"
+            >
+              <img
+                :src="wechatQr"
+                :alt="t('sponsor.wechatAlt')"
+                class="mx-auto h-auto w-full rounded-lg border border-gray-200 md:h-[440px] md:w-auto lg:h-[520px] dark:border-gray-700"
+              />
+            </a>
+          </div>
+
+          <p
+            class="mt-4 rounded-lg bg-gray-100/70 px-3 py-2 text-[11px] leading-relaxed text-gray-500 dark:bg-gray-800/60 dark:text-gray-400"
           >
-            <X :size="16" />
-          </button>
-          <iframe
-            :src="src"
-            :title="t('nav.sponsor')"
-            sandbox=""
-            referrerpolicy="no-referrer"
-            class="h-full w-full"
-          ></iframe>
+            {{ t('sponsor.notice') }}
+          </p>
         </div>
       </div>
     </Transition>

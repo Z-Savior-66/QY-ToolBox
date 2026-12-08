@@ -14,8 +14,6 @@
     "fetch-models": "node scripts/fetch-models.mjs",
     "extract:worker:dev": "wrangler dev --config worker/wrangler.toml",
     "extract:worker:deploy": "wrangler deploy --config worker/wrangler.toml",
-    "donate:dev": "wrangler dev --config donate/wrangler.toml",
-    "donate:deploy": "wrangler deploy --config donate/wrangler.toml",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts",
     "lint:fix": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix",

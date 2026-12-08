@@ -2558,7 +2558,7 @@ onBeforeUnmount(() => {
               class="mt-2 flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-white/40 px-2.5 py-2 text-xs font-medium text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
               @click="sponsorOpen = true"
             >
-              <Heart :size="14" />
+              <Heart :size="18" />
               {{ t('nav.sponsor') }}
             </button>
           </div>
@@ -2851,6 +2851,6 @@ onBeforeUnmount(() => {
     <FeedbackDialog :open="feedbackOpen" @close="feedbackOpen = false" />
 
     <!-- 赞助支持 -->
-    <SponsorDialog :open="sponsorOpen" :theme="theme" @close="sponsorOpen = false" />
+    <SponsorDialog :open="sponsorOpen" @close="sponsorOpen = false" />
   </div>
 </template>

@@ -66,6 +66,11 @@ const zh = {
   'nav.menu': '打开导航栏',
   'nav.close': '关闭导航栏',
   'nav.sponsor': '赞助支持',
+  'sponsor.lead': '工具箱完全免费、无广告、无次数限制。如果它帮到了你，可以请我喝杯咖啡。',
+  'sponsor.notice': '赞助完全自愿，不影响任何功能。',
+  'sponsor.alipayAlt': '支付宝收款二维码',
+  'sponsor.wechatAlt': '微信收款二维码',
+  'sponsor.viewOriginal': '查看原图',
 
   'doc.pdfOcr': 'PDF OCR 识别',
   'pdfOcr.hint': '逐页识别扫描文字，并在原页叠加不可见文字层，生成可搜索 PDF；页面外观保持不变',
@@ -1286,6 +1291,12 @@ const en: Record<MessageKey, string> = {
   'nav.menu': 'Open navigation',
   'nav.close': 'Close navigation',
   'nav.sponsor': 'Sponsor',
+  'sponsor.lead':
+    'The toolbox is completely free, ad-free and unlimited. If it has helped you, you can buy me a coffee.',
+  'sponsor.notice': 'Sponsorship is entirely voluntary and does not affect any features.',
+  'sponsor.alipayAlt': 'Alipay payment QR code',
+  'sponsor.wechatAlt': 'WeChat payment QR code',
+  'sponsor.viewOriginal': 'View original',
 
   'doc.pdfOcr': 'PDF OCR',
   'pdfOcr.hint':

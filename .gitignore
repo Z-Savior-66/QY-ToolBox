@@ -58,7 +58,7 @@ worker/.wrangler/
 .wrangler/
 
 # 赞助收款页（个人收款与部署配置，不纳入仓库）
-donate/
+/donate/
 
 # 本地环境变量
 .env
