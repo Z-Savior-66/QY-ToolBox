@@ -78,11 +78,11 @@ onBeforeUnmount(() => {
             <div class="min-w-0">
               <h2
                 id="sponsor-title"
-                class="text-xl font-semibold text-gray-900 dark:text-gray-100"
+                class="text-[22px] font-semibold text-gray-900 dark:text-gray-100"
               >
                 {{ t('nav.sponsor') }}
               </h2>
-              <p class="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+              <p class="mt-1 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
                 {{ t('sponsor.lead') }}
               </p>
             </div>
@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
           </div>
 
           <p
-            class="mt-4 rounded-lg bg-gray-100/70 px-3 py-2 text-[11px] leading-relaxed text-gray-500 dark:bg-gray-800/60 dark:text-gray-400"
+            class="mt-4 rounded-lg bg-gray-100/70 px-3 py-2 text-center text-sm leading-relaxed text-gray-500 dark:bg-gray-800/60 dark:text-gray-400"
           >
             {{ t('sponsor.notice') }}
           </p>
