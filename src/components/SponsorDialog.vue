@@ -47,7 +47,22 @@ watch(
   },
 )
 
-onMounted(() => document.addEventListener('keydown', onKeydown))
+// 提前下载收款码，避免打开弹窗时才发起请求
+const preloadedImages: HTMLImageElement[] = []
+
+function preloadQrCodes() {
+  for (const src of [alipayQr, wechatQr]) {
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = src
+    preloadedImages.push(image)
+  }
+}
+
+onMounted(() => {
+  preloadQrCodes()
+  document.addEventListener('keydown', onKeydown)
+})
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
   setBodyLock(false)

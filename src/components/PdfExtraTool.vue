@@ -513,8 +513,8 @@ onBeforeUnmount(() => {
       v-if="file && !isCompare"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <div class="flex min-w-0 flex-wrap items-baseline gap-2">
+      <div class="mb-4 flex items-baseline justify-between gap-3">
+        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-2">
           <FileSearch :size="18" class="shrink-0 text-indigo-500 dark:text-indigo-400" />
           <p class="max-w-md truncate text-sm font-medium text-gray-900 dark:text-gray-100">
             {{ file.name }}

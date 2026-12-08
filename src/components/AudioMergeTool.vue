@@ -289,8 +289,8 @@ onBeforeUnmount(stop)
       v-if="items.length"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <div class="flex flex-wrap items-baseline gap-2">
+      <div class="mb-4 flex items-baseline justify-between gap-3">
+        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-2">
           <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
             {{ t('audio.merge') }}
           </h2>

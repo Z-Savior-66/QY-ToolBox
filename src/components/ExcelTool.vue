@@ -226,13 +226,13 @@ onBeforeUnmount(clearResult)
       v-if="isMerge ? items.length > 0 : Boolean(file)"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <div class="flex flex-wrap items-baseline gap-2">
+      <div class="mb-4 flex items-baseline justify-between gap-3">
+        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-2">
           <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ title }}</h2>
           <p v-if="isMerge" class="text-xs text-gray-500 dark:text-gray-400">
             {{ t('doc.fileCount', { n: items.length }) }}
           </p>
-          <p v-else-if="file && probe" class="text-xs text-gray-500 dark:text-gray-400">
+          <p v-else-if="file && probe" class="max-w-md truncate text-xs text-gray-500 dark:text-gray-400">
             {{ file.name }} · {{ formatBytes(file.size) }} ·
             {{ t('doc.sheetCount', { n: probe.sheets.length }) }}
           </p>

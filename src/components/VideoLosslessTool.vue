@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
       v-if="isTrim && trimFile && trimInfo"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+      <div class="mb-4 flex items-baseline justify-between gap-3">
         <p class="max-w-md truncate text-sm font-medium text-gray-900 dark:text-gray-100">
           {{ trimFile.name }} · {{ formatBytes(trimFile.size) }} ·
           {{ t('lossless.duration') }} {{ formatTime(trimInfo.duration) }}
@@ -315,7 +315,7 @@ onBeforeUnmount(() => {
       v-if="!isTrim && mergeItems.length"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+      <div class="mb-3 flex items-baseline justify-between gap-3">
         <p class="text-sm text-gray-500 dark:text-gray-400">
           {{ mergeItems.length }} · {{ t('lossless.duration') }} {{ formatTime(totalDuration) }}
         </p>

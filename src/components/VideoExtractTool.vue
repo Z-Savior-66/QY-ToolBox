@@ -604,7 +604,7 @@ onBeforeUnmount(() => {
       v-if="results.length"
       class="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
+      <div class="flex items-baseline justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
         <div class="flex items-baseline gap-2">
           <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
             {{ t('extract.results') }}

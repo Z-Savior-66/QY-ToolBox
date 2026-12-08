@@ -888,16 +888,16 @@ onBeforeUnmount(() => {
       v-if="isMerge ? items.length > 0 : Boolean(file)"
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <div class="flex flex-wrap items-baseline gap-2">
+      <div class="mb-4 flex items-start justify-between gap-3">
+        <div class="min-w-0 flex-1">
           <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
             {{ title }}
           </h2>
-          <p v-if="!isMerge && info" class="text-xs text-gray-500 dark:text-gray-400">
+          <p v-if="!isMerge && info" class="mt-1 break-words text-xs text-gray-500 dark:text-gray-400">
             {{ file?.name }} · {{ formatAudioTime(info.duration) }} · {{ info.width }}×{{ info.height }}
             · {{ formatBytes(file?.size ?? 0) }}
           </p>
-          <p v-else-if="isMerge" class="text-xs text-gray-500 dark:text-gray-400">
+          <p v-else-if="isMerge" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
             {{ t('video.totalDuration') }}：{{ formatAudioTime(totalMergeDuration) }}
           </p>
         </div>

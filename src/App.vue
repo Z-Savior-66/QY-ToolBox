@@ -1574,7 +1574,7 @@ onBeforeUnmount(() => {
             >
             <!-- 图片处理下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -1680,7 +1680,7 @@ onBeforeUnmount(() => {
 
             <!-- 文档处理下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -1762,7 +1762,7 @@ onBeforeUnmount(() => {
 
             <!-- 文档转换下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -1858,7 +1858,7 @@ onBeforeUnmount(() => {
 
             <!-- 视频处理下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -1946,7 +1946,7 @@ onBeforeUnmount(() => {
 
             <!-- 音频处理下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
 <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -2034,7 +2034,7 @@ onBeforeUnmount(() => {
 
             <!-- 视频解析下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   :disabled="extractComingSoon"
@@ -2131,7 +2131,7 @@ onBeforeUnmount(() => {
 
             <!-- 办公辅助下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -2213,7 +2213,7 @@ onBeforeUnmount(() => {
 
             <!-- 数字工具下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -2295,7 +2295,7 @@ onBeforeUnmount(() => {
 
             <!-- 加密工具下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -2379,7 +2379,7 @@ onBeforeUnmount(() => {
 
             <!-- 单位转换下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
@@ -2461,7 +2461,7 @@ onBeforeUnmount(() => {
 
             <!-- 开发工具下拉选择 -->
             <div>
-              <div class="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80">
+              <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
                 <button
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
