@@ -6,7 +6,7 @@
 
 - `GET /health`：供工具箱检测服务状态。
 - `POST /parse`：请求体 `{ "url": "分享链接或分享文案" }`，按域名自动识别平台，返回与本地服务一致的 `ExtractResult`。
-- `POST /feedback`：请求体 `{ "message": "建议内容", "locale": "zh", "page": "页面地址", "contact": "选填邮箱" }`，通过 Resend 转发到维护者邮箱；填写联系邮箱时会写入 `Reply-To`，便于直接回复。
+- `POST /feedback`：请求体 `{ "message": "建议内容", "contact": "选填邮箱" }`，通过 Resend 转发到维护者邮箱；填写联系邮箱时会写入 `Reply-To`，便于直接回复。
 - `GET /media/<token>`：带 HMAC 签名的媒体预览地址，支持 `Range`。
 - `GET /download/<token>`：带签名的媒体下载地址。
 

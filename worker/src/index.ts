@@ -550,8 +550,6 @@ async function readJsonBody(request: Request): Promise<{ url?: unknown }> {
 
 interface FeedbackBody {
   message?: unknown
-  locale?: unknown
-  page?: unknown
   /** 选填的联系邮箱，便于回复 */
   contact?: unknown
   /** 蜜罐字段，正常用户不会填写 */
@@ -559,12 +557,7 @@ interface FeedbackBody {
 }
 
 /** 反馈邮件正文；按北京时间记录，便于回溯 */
-function buildFeedbackText(
-  message: string,
-  locale: string,
-  page: string,
-  contact: string,
-): string {
+function buildFeedbackText(message: string, contact: string): string {
   const receivedAt = new Date(Date.now() + 8 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 19)
@@ -573,8 +566,6 @@ function buildFeedbackText(
     message,
     '',
     '---',
-    `语言：${locale}`,
-    ...(page ? [`页面：${page}`] : []),
     ...(contact ? [`联系邮箱：${contact}`] : []),
     `时间：${receivedAt}（北京时间）`,
   ].join('\n')
@@ -621,8 +612,6 @@ async function handleFeedback(
     return errorResponse('建议内容不能超过 1000 字', 'FEEDBACK_TOO_LONG', 400, origin)
   }
 
-  const locale = body.locale === 'en' ? 'en' : 'zh'
-  const page = typeof body.page === 'string' ? body.page.slice(0, 300) : ''
   const contact = typeof body.contact === 'string' ? body.contact.trim().slice(0, 254) : ''
   if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
     return errorResponse('请输入有效的邮箱地址', 'INVALID_CONTACT', 400, origin)
@@ -641,7 +630,7 @@ async function handleFeedback(
         to: [to],
         reply_to: contact || undefined,
         subject: FEEDBACK_SUBJECT,
-        text: buildFeedbackText(message, locale, page, contact),
+        text: buildFeedbackText(message, contact),
       }),
       signal: AbortSignal.timeout(15000),
     })

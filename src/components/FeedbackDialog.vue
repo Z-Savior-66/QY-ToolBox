@@ -148,7 +148,6 @@ async function submit() {
   try {
     await sendFeedback({
       message: text,
-      locale: locale.value,
       contact: contactValue,
       honeypot: honeypot.value,
     })

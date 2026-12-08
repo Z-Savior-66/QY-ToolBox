@@ -11,7 +11,6 @@ export function hasFeedbackService(): boolean {
 
 export interface FeedbackInput {
   message: string
-  locale: string
   /** 选填的联系邮箱，便于回复 */
   contact?: string
   /** 蜜罐字段，正常用户留空 */
@@ -25,9 +24,7 @@ export async function sendFeedback(input: FeedbackInput): Promise<void> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       message: input.message,
-      locale: input.locale,
       contact: input.contact?.trim() || undefined,
-      page: window.location.href,
       website: input.honeypot || '',
     }),
   })
