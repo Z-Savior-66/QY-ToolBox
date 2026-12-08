@@ -15,6 +15,7 @@ const zh = {
   'common.clearResult': '移除',
   'common.showPassword': '显示密码',
   'common.hidePassword': '隐藏密码',
+  'common.close': '关闭',
 
   'feedback.button': '建议',
   'feedback.title': '提交建议',
@@ -64,6 +65,7 @@ const zh = {
   'nav.expand': '展开侧边栏',
   'nav.menu': '打开导航栏',
   'nav.close': '关闭导航栏',
+  'nav.sponsor': '赞助支持',
 
   'doc.pdfOcr': 'PDF OCR 识别',
   'pdfOcr.hint': '逐页识别扫描文字，并在原页叠加不可见文字层，生成可搜索 PDF；页面外观保持不变',
@@ -1232,6 +1234,7 @@ const en: Record<MessageKey, string> = {
   'common.clearResult': 'Remove',
   'common.showPassword': 'Show password',
   'common.hidePassword': 'Hide password',
+  'common.close': 'Close',
 
   'feedback.button': 'Feedback',
   'feedback.title': 'Send feedback',
@@ -1282,6 +1285,7 @@ const en: Record<MessageKey, string> = {
   'nav.expand': 'Expand sidebar',
   'nav.menu': 'Open navigation',
   'nav.close': 'Close navigation',
+  'nav.sponsor': 'Sponsor',
 
   'doc.pdfOcr': 'PDF OCR',
   'pdfOcr.hint':

@@ -25,6 +25,7 @@ import {
   Ruler,
   Code2,
   Search,
+  Heart,
 } from 'lucide-vue-next'
 import AudioCompressTool from '@/components/AudioCompressTool.vue'
 import AudioConvertTool from '@/components/AudioConvertTool.vue'
@@ -69,6 +70,7 @@ import SecurityTool from '@/components/SecurityTool.vue'
 import UnitsTool from '@/components/UnitsTool.vue'
 import DevTool from '@/components/DevTool.vue'
 import SidebarPlaceholderGroup from '@/components/SidebarPlaceholderGroup.vue'
+import SponsorDialog from '@/components/SponsorDialog.vue'
 import VideoTool from '@/components/VideoTool.vue'
 import VideoLosslessTool from '@/components/VideoLosslessTool.vue'
 import VideoFramesTool from '@/components/VideoFramesTool.vue'
@@ -119,6 +121,7 @@ import type { ImageTask, ProcessSettings } from '@/types'
 const { theme, toggleTheme } = useTheme()
 const { locale, t, toggleLocale } = useI18n()
 const feedbackOpen = ref(false)
+const sponsorOpen = ref(false)
 
 /** 侧边栏是否收起 */
 const sidebarCollapsed = ref(false)
@@ -2550,6 +2553,14 @@ onBeforeUnmount(() => {
               @feature="onPlaceholderFeature"
             />
             </div>
+            <button
+              type="button"
+              class="mt-2 flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-white/40 px-2.5 py-2 text-xs font-medium text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
+              @click="sponsorOpen = true"
+            >
+              <Heart :size="14" />
+              {{ t('nav.sponsor') }}
+            </button>
           </div>
         </div>
       </Transition>
@@ -2838,5 +2849,8 @@ onBeforeUnmount(() => {
 
     <!-- 建议反馈 -->
     <FeedbackDialog :open="feedbackOpen" @close="feedbackOpen = false" />
+
+    <!-- 赞助支持 -->
+    <SponsorDialog :open="sponsorOpen" :theme="theme" @close="sponsorOpen = false" />
   </div>
 </template>
