@@ -1429,7 +1429,7 @@ onBeforeUnmount(() => {
       >
         <button
           type="button"
-          class="tap-target relative mr-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 lg:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative mr-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 lg:hidden dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
           :title="t('nav.menu')"
           :aria-label="t('nav.menu')"
           aria-controls="toolbox-sidebar"
@@ -1440,7 +1440,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
           :title="t('search.open')"
           :aria-label="t('search.open')"
           @click="paletteOpen = true"
@@ -1449,7 +1449,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
           :title="theme === 'dark' ? t('theme.light') : t('theme.dark')"
           :aria-label="theme === 'dark' ? t('theme.light') : t('theme.dark')"
           @click="toggleTheme"
@@ -1459,7 +1459,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-xs font-semibold text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
           :title="t('lang.switch')"
           :aria-label="t('lang.switch')"
           @click="toggleLocale"
@@ -1468,7 +1468,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-200 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
           :title="t('feedback.button')"
           :aria-label="t('feedback.button')"
           @click="feedbackOpen = true"
@@ -1507,7 +1507,7 @@ onBeforeUnmount(() => {
         <button
           v-if="expandVisible"
           type="button"
-          class="tap-target fixed left-3 top-3 z-40 hidden rounded-full border border-gray-200 bg-white p-2 text-gray-500 shadow-sm transition hover:bg-gray-200 hover:text-gray-700 lg:inline-flex dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          class="tap-target fixed left-3 top-3 z-40 hidden rounded-full border border-gray-200 bg-white/40 p-2 text-gray-500 shadow-sm transition hover:bg-gray-200/70 hover:text-gray-700 lg:inline-flex dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
           :title="t('nav.expand')"
           :aria-label="t('nav.expand')"
           @click="expandSidebar"
@@ -1595,7 +1595,7 @@ onBeforeUnmount(() => {
                   securityMenuOpen ||
                   devMenuOpen ||
                   placeholderMenuOpen
-                    ? 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                    ? 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                     : 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                 "
                 :style="{
@@ -1684,7 +1684,7 @@ onBeforeUnmount(() => {
                 :class="
                   activeTool === 'doc' && !placeholderMenuOpen
                     ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && docMenuOpen ? '0' : undefined,
@@ -1766,7 +1766,7 @@ onBeforeUnmount(() => {
                 :class="
                   activeTool === 'convert'
                     ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && convertMenuOpen ? '0' : undefined,
@@ -1862,7 +1862,7 @@ onBeforeUnmount(() => {
                 :class="
                   activeTool === 'video' && !placeholderMenuOpen
                     ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && videoMenuOpen ? '0' : undefined,
@@ -1950,7 +1950,7 @@ onBeforeUnmount(() => {
                 :class="
                   activeTool === 'audio' && !videoMenuOpen && !placeholderMenuOpen
                     ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                    : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                 "
                 :style="{
                   borderBottomLeftRadius: sidebarScrolled && audioMenuOpen ? '0' : undefined,
@@ -2039,7 +2039,7 @@ onBeforeUnmount(() => {
                   :class="
                     activeTool === 'extract' && !placeholderMenuOpen
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && extractMenuOpen ? '0' : undefined,
@@ -2135,7 +2135,7 @@ onBeforeUnmount(() => {
                   :class="
                     activeTool === 'office' && !placeholderMenuOpen
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && officeMenuOpen ? '0' : undefined,
@@ -2217,7 +2217,7 @@ onBeforeUnmount(() => {
                   :class="
                     activeTool === 'digital' && !placeholderMenuOpen
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && digitalMenuOpen ? '0' : undefined,
@@ -2299,7 +2299,7 @@ onBeforeUnmount(() => {
                   :class="
                     activeTool === 'security' && !placeholderMenuOpen
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && securityMenuOpen ? '0' : undefined,
@@ -2383,7 +2383,7 @@ onBeforeUnmount(() => {
                   :class="
                     activeTool === 'unit' && !placeholderMenuOpen
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && unitMenuOpen ? '0' : undefined,
@@ -2465,7 +2465,7 @@ onBeforeUnmount(() => {
                   :class="
                     activeTool === 'dev' && !placeholderMenuOpen
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
-                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/70'
+                      : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
                   :style="{
                     borderBottomLeftRadius: sidebarScrolled && devMenuOpen ? '0' : undefined,
