@@ -1149,7 +1149,7 @@ const zh = {
   'imagePrivacy.unsupported': '不支持该图片格式',
   'imagePrivacy.failed': '处理失败，请重试',
 
-  'search.open': '搜索工具 (Ctrl+K)',
+  'search.open': '搜索工具 (Ctrl+F)',
   'search.title': '搜索工具',
   'search.placeholder': '搜索工具，例如 PDF、压缩、无损剪切…',
   'search.empty': '没有找到匹配的工具',
@@ -2392,7 +2392,7 @@ const en: Record<MessageKey, string> = {
   'imagePrivacy.unsupported': 'Unsupported image format',
   'imagePrivacy.failed': 'Processing failed; please retry',
 
-  'search.open': 'Search tools (Ctrl+K)',
+  'search.open': 'Search tools (Ctrl+F)',
   'search.title': 'Search tools',
   'search.placeholder': 'Search tools, e.g. PDF, compress, lossless trim…',
   'search.empty': 'No matching tools',

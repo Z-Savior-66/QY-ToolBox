@@ -174,7 +174,7 @@ function onDesktopChange(event: MediaQueryListEvent) {
 
 function onKeydown(event: KeyboardEvent) {
   const shortcut = event.key.toLowerCase()
-  if ((event.metaKey || event.ctrlKey) && (shortcut === 'k' || shortcut === 'f')) {
+  if ((event.metaKey || event.ctrlKey) && shortcut === 'f') {
     event.preventDefault()
     paletteOpen.value = true
     return
