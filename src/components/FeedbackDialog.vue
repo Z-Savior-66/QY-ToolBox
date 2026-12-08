@@ -19,6 +19,7 @@ const GITHUB_ISSUE_URL = 'https://github.com/Z-Savior-66/QY-ToolBox/issues/new'
 const useEmail = hasFeedbackService()
 
 const message = ref('')
+const contact = ref('')
 const sent = ref(false)
 const sentVia = ref<'email' | 'github'>('github')
 const sending = ref(false)
@@ -26,6 +27,9 @@ const error = ref('')
 const issueUrl = ref('')
 const honeypot = ref('')
 const messageRef = ref<HTMLTextAreaElement | null>(null)
+
+/** 联系邮箱完全可选，仅在填写时校验 */
+const CONTACT_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const description = computed(() =>
   useEmail ? t('feedback.description') : t('feedback.githubDescription'),
@@ -67,6 +71,7 @@ watch(
       sending.value = false
       error.value = ''
       issueUrl.value = ''
+      contact.value = ''
       honeypot.value = ''
       await nextTick()
       messageRef.value?.focus()
@@ -134,12 +139,23 @@ async function submit() {
     openGitHubIssue(text)
     return
   }
+  const contactValue = contact.value.trim()
+  if (contactValue && !CONTACT_PATTERN.test(contactValue)) {
+    error.value = t('feedback.contactInvalid')
+    return
+  }
   sending.value = true
   try {
-    await sendFeedback(text, locale.value, honeypot.value)
+    await sendFeedback({
+      message: text,
+      locale: locale.value,
+      contact: contactValue,
+      honeypot: honeypot.value,
+    })
     sentVia.value = 'email'
     sent.value = true
     message.value = ''
+    contact.value = ''
     honeypot.value = ''
   } catch {
     error.value = t('feedback.sendFailed')
@@ -234,7 +250,7 @@ function onGithubFallbackClick(event: MouseEvent) {
             </button>
           </div>
 
-          <form v-else class="mt-4 space-y-3" @submit.prevent="submit">
+          <form v-else class="mt-4 space-y-3" novalidate @submit.prevent="submit">
             <div>
               <label
                 for="feedback-message"
@@ -252,19 +268,27 @@ function onGithubFallbackClick(event: MouseEvent) {
                 :placeholder="t('feedback.messagePlaceholder')"
                 class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
               ></textarea>
-              <div class="mt-1 flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
-                <a
-                  v-if="useEmail"
-                  :href="githubIssueLink"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-indigo-600 hover:underline dark:text-indigo-400"
-                  @click="onGithubFallbackClick"
-                >
-                  {{ t('feedback.githubFallback') }}
-                </a>
-                <span class="ml-auto tabular-nums">{{ message.length }}/1000</span>
+              <div class="mt-1 text-right text-xs text-gray-500 dark:text-gray-400">
+                <span class="tabular-nums">{{ message.length }}/1000</span>
               </div>
+            </div>
+
+            <div v-if="useEmail">
+              <label
+                for="feedback-contact"
+                class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
+                {{ t('feedback.contactLabel') }}
+              </label>
+              <input
+                id="feedback-contact"
+                v-model="contact"
+                type="email"
+                autocomplete="email"
+                :disabled="sending"
+                :placeholder="t('feedback.contactPlaceholder')"
+                class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
+              />
             </div>
 
             <input
@@ -285,23 +309,35 @@ function onGithubFallbackClick(event: MouseEvent) {
               {{ error }}
             </p>
 
-            <div class="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                class="rounded-md px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-                @click="close"
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <a
+                v-if="useEmail"
+                :href="githubIssueLink"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                @click="onGithubFallbackClick"
               >
-                {{ t('feedback.cancel') }}
-              </button>
-              <button
-                type="submit"
-                :disabled="!message.trim() || sending"
-                class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-              >
-                <LoaderCircle v-if="sending" :size="14" class="animate-spin" />
-                <Send v-else :size="14" />
-                {{ submitLabel }}
-              </button>
+                {{ t('feedback.githubFallback') }}
+              </a>
+              <div class="ml-auto flex items-center gap-2">
+                <button
+                  type="button"
+                  class="rounded-md px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                  @click="close"
+                >
+                  {{ t('feedback.cancel') }}
+                </button>
+                <button
+                  type="submit"
+                  :disabled="!message.trim() || sending"
+                  class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  <LoaderCircle v-if="sending" :size="14" class="animate-spin" />
+                  <Send v-else :size="14" />
+                  {{ submitLabel }}
+                </button>
+              </div>
             </div>
           </form>
         </div>

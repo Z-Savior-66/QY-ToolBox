@@ -552,12 +552,19 @@ interface FeedbackBody {
   message?: unknown
   locale?: unknown
   page?: unknown
+  /** 选填的联系邮箱，便于回复 */
+  contact?: unknown
   /** 蜜罐字段，正常用户不会填写 */
   website?: unknown
 }
 
 /** 反馈邮件正文；按北京时间记录，便于回溯 */
-function buildFeedbackText(message: string, locale: string, page: string): string {
+function buildFeedbackText(
+  message: string,
+  locale: string,
+  page: string,
+  contact: string,
+): string {
   const receivedAt = new Date(Date.now() + 8 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 19)
@@ -568,6 +575,7 @@ function buildFeedbackText(message: string, locale: string, page: string): strin
     '---',
     `语言：${locale}`,
     ...(page ? [`页面：${page}`] : []),
+    ...(contact ? [`联系邮箱：${contact}`] : []),
     `时间：${receivedAt}（北京时间）`,
   ].join('\n')
 }
@@ -615,6 +623,10 @@ async function handleFeedback(
 
   const locale = body.locale === 'en' ? 'en' : 'zh'
   const page = typeof body.page === 'string' ? body.page.slice(0, 300) : ''
+  const contact = typeof body.contact === 'string' ? body.contact.trim().slice(0, 254) : ''
+  if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+    return errorResponse('请输入有效的邮箱地址', 'INVALID_CONTACT', 400, origin)
+  }
 
   let response: Response
   try {
@@ -627,8 +639,9 @@ async function handleFeedback(
       body: JSON.stringify({
         from: env.FEEDBACK_FROM?.trim() || DEFAULT_FEEDBACK_FROM,
         to: [to],
+        reply_to: contact || undefined,
         subject: FEEDBACK_SUBJECT,
-        text: buildFeedbackText(message, locale, page),
+        text: buildFeedbackText(message, locale, page, contact),
       }),
       signal: AbortSignal.timeout(15000),
     })
