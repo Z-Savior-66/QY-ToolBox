@@ -115,6 +115,10 @@ export default defineConfig({
     ],
   },
   server: {
+    // 显式绑定 IPv4 回环：部分环境 localhost 解析到 ::1，但 IPv6 回环不可用时连接会被拒绝
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: true,
     watch: {
       // 大体积模型与 ORT 文件由脚本复制，无需参与 HMR 监听
       ignored: [
