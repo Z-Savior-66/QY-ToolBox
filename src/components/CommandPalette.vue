@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import Fuse from 'fuse.js'
-import { Clock3, CornerDownLeft, Search, Star, X } from 'lucide-vue-next'
+import { Clock3, Search, Star, X } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
 import {
   GROUP_LABEL_KEYS,
@@ -86,14 +86,27 @@ interface Row {
 const rows = computed<Row[]>(() => {
   const text = query.value.trim()
   if (text) {
-    return fuse.value.search(text).slice(0, 40).map((result) => ({
-      entry: result.item.entry,
-      groupLabel: result.item.groupLabel,
-    }))
+    const favoriteIds = new Set(favorites.value)
+    const favoriteRows: Row[] = []
+    const otherRows: Row[] = []
+    for (const result of fuse.value.search(text)) {
+      const row: Row = {
+        entry: result.item.entry,
+        groupLabel: result.item.groupLabel,
+      }
+      if (favoriteIds.has(row.entry.id)) favoriteRows.push(row)
+      else otherRows.push(row)
+    }
+    if (favoriteRows.length) {
+      for (const row of favoriteRows) row.section = t('search.favorites')
+      for (const row of otherRows) row.section = t('search.allTools')
+    }
+    return [...favoriteRows, ...otherRows].slice(0, 40)
   }
 
   const list: Row[] = []
   const seen = new Set<string>()
+  const hasSections = favoriteEntries.value.length > 0 || recentEntries.value.length > 0
   const push = (entry: ToolEntry, section: string) => {
     if (seen.has(entry.id)) return
     seen.add(entry.id)
@@ -102,7 +115,7 @@ const rows = computed<Row[]>(() => {
   for (const entry of favoriteEntries.value) push(entry, t('search.favorites'))
   for (const entry of recentEntries.value) push(entry, t('search.recent'))
   const rest = TOOL_ENTRIES.filter((entry) => !seen.has(entry.id))
-  for (const entry of rest) push(entry, '')
+  for (const entry of rest) push(entry, hasSections ? t('search.allTools') : '')
   return list
 })
 
@@ -154,6 +167,11 @@ function toggleFavorite(entry: ToolEntry) {
     ? favorites.value.filter((id) => id !== entry.id)
     : [entry.id, ...favorites.value]
   writeList(FAVORITES_KEY, favorites.value)
+  // 收藏状态变化会重排列表，聚焦保持在原条目上
+  nextTick(() => {
+    const index = rows.value.findIndex((row) => row.entry.id === entry.id)
+    if (index >= 0) activeIndex.value = index
+  })
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -296,13 +314,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
                     :fill="favorites.includes(row.entry.id) ? 'currentColor' : 'none'"
                   />
                 </button>
-                <span
-                  v-if="index === activeIndex"
-                  class="hidden shrink-0 sm:block"
-                  :title="t('search.jump')"
-                >
-                  <CornerDownLeft :size="13" class="text-indigo-500 dark:text-indigo-400" />
-                </span>
               </div>
             </template>
           </div>

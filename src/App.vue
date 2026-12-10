@@ -148,12 +148,15 @@ const desktopQuery = window.matchMedia('(min-width: 1024px)')
 const isDesktop = ref(desktopQuery.matches)
 /** 移动端侧边栏抽屉是否展开 */
 const mobileSidebarOpen = ref(false)
+/** 菜单按钮是否可见：抽屉收起动画结束后再显示 */
+const mobileMenuVisible = ref(true)
 /** 侧边栏可见性：桌面端跟随收起状态，移动端跟随抽屉开关 */
 const sidebarVisible = computed(() =>
   isDesktop.value ? !sidebarCollapsed.value : mobileSidebarOpen.value,
 )
 
 function openMobileSidebar() {
+  mobileMenuVisible.value = false
   mobileSidebarOpen.value = true
 }
 
@@ -169,7 +172,10 @@ function closeSidebar() {
 
 function onDesktopChange(event: MediaQueryListEvent) {
   isDesktop.value = event.matches
-  if (event.matches) mobileSidebarOpen.value = false
+  if (event.matches) {
+    mobileSidebarOpen.value = false
+    mobileMenuVisible.value = true
+  }
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -1430,17 +1436,27 @@ onBeforeUnmount(() => {
       <div
         class="flex items-center justify-end gap-2 px-4 pt-4 lg:absolute lg:right-4 lg:top-4 lg:px-0 lg:pt-0"
       >
-        <button
-          type="button"
-          class="tap-target relative mr-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 lg:hidden dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
-          :title="t('nav.menu')"
-          :aria-label="t('nav.menu')"
-          aria-controls="toolbox-sidebar"
-          :aria-expanded="mobileSidebarOpen"
-          @click="openMobileSidebar"
+        <Transition
+          enter-active-class="transition duration-300 ease-out"
+          enter-from-class="-translate-x-1 opacity-0"
+          enter-to-class="translate-x-0 opacity-100"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100"
+          leave-to-class="opacity-0"
         >
-          <Menu :size="18" />
-        </button>
+          <button
+            v-if="mobileMenuVisible"
+            type="button"
+            class="tap-target relative mr-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 lg:hidden dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
+            :title="t('nav.menu')"
+            :aria-label="t('nav.menu')"
+            aria-controls="toolbox-sidebar"
+            :aria-expanded="mobileSidebarOpen"
+            @click="openMobileSidebar"
+          >
+            <Menu :size="18" />
+          </button>
+        </Transition>
         <button
           type="button"
           class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
@@ -1547,6 +1563,7 @@ onBeforeUnmount(() => {
         leave-active-class="transition-transform duration-200 ease-in"
         leave-from-class="translate-x-0"
         leave-to-class="-translate-x-full"
+        @after-leave="mobileMenuVisible = true"
       >
         <div
           v-if="sidebarVisible"

@@ -1155,9 +1155,9 @@ const zh = {
   'search.empty': '没有找到匹配的工具',
   'search.favorites': '收藏',
   'search.recent': '最近使用',
+  'search.allTools': '全部工具',
   'search.favorite': '收藏',
   'search.unfavorite': '取消收藏',
-  'search.jump': '跳转',
   'search.hint': '最近使用与收藏保存在本机',
   'search.close': '关闭搜索',
 
@@ -2398,9 +2398,9 @@ const en: Record<MessageKey, string> = {
   'search.empty': 'No matching tools',
   'search.favorites': 'Favorites',
   'search.recent': 'Recently used',
+  'search.allTools': 'All tools',
   'search.favorite': 'Favorite',
   'search.unfavorite': 'Remove favorite',
-  'search.jump': 'Open',
   'search.hint': 'Favorites and history stay on this device',
   'search.close': 'Close search',
 
