@@ -6,6 +6,7 @@ import SelectField from '@/components/SelectField.vue'
 import CopyButton from '@/components/digital/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useCopyFeedback } from '@/composables/useCopyFeedback'
+import { selectAllOnFocus } from '@/utils/office/common'
 import {
   DECODABLE_CHARSETS,
   ENCODABLE_CHARSETS,
@@ -156,6 +157,7 @@ onBeforeUnmount(() => {
           spellcheck="false"
           :placeholder="t('security.textEncoding.placeholder')"
           class="scrollbar-none mt-3 min-h-[240px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         ></textarea>
         <textarea
           v-else
@@ -163,6 +165,7 @@ onBeforeUnmount(() => {
           spellcheck="false"
           :placeholder="t('security.textEncoding.bytesPlaceholder')"
           class="scrollbar-none mt-3 min-h-[240px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         ></textarea>
 
         <div class="mt-4">

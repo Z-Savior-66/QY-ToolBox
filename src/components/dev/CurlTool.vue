@@ -4,6 +4,7 @@ import { FileCode2, Terminal } from 'lucide-vue-next'
 import SelectField from '@/components/SelectField.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { selectAllOnFocus } from '@/utils/office/common'
 import {
   CurlError,
   generateCurlCode,
@@ -107,6 +108,7 @@ onBeforeUnmount(() => {
         rows="12"
         :placeholder="t('dev.curl.inputPlaceholder')"
         class="scrollbar-none mt-3 min-h-[240px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed break-all text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        @focus="selectAllOnFocus"
       ></textarea>
 
       <p v-if="errorText" class="mt-3 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Search, X } from 'lucide-vue-next'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { useI18n } from '@/composables/useI18n'
+import { selectAllOnFocus } from '@/utils/office/common'
 import {
   HTTP_METHODS,
   HTTP_STATUSES,
@@ -121,6 +122,7 @@ watch(tab, () => {
           spellcheck="false"
           :placeholder="searchPlaceholder"
           class="w-full rounded-md border border-gray-300 bg-white py-2 pr-8 pl-9 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         />
         <button
           v-if="query"

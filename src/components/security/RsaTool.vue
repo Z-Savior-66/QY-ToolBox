@@ -6,6 +6,7 @@ import SelectField from '@/components/SelectField.vue'
 import CopyButton from '@/components/digital/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useCopyFeedback } from '@/composables/useCopyFeedback'
+import { selectAllOnFocus } from '@/utils/office/common'
 import {
   RsaError,
   generateRsaKeyPair,
@@ -261,6 +262,7 @@ onBeforeUnmount(() => {
             spellcheck="false"
             :placeholder="t('security.rsa.privatePlaceholder')"
             class="scrollbar-none h-[180px] w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           ></textarea>
         </div>
         <div>
@@ -279,6 +281,7 @@ onBeforeUnmount(() => {
             spellcheck="false"
             :placeholder="t('security.rsa.publicPlaceholder')"
             class="scrollbar-none h-[180px] w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           ></textarea>
         </div>
       </div>
@@ -312,6 +315,7 @@ onBeforeUnmount(() => {
               : t('security.rsa.privatePlaceholder')
           "
           class="scrollbar-none h-[130px] w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         ></textarea>
 
         <p class="mt-4 mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -334,6 +338,7 @@ onBeforeUnmount(() => {
           "
           class="scrollbar-none min-h-[180px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
           :class="{ 'font-mono': mode === 'decrypt' }"
+          @focus="selectAllOnFocus"
         ></textarea>
 
         <button

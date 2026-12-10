@@ -4,6 +4,7 @@ import { ArrowLeftRight, Clock } from 'lucide-vue-next'
 import TimeZoneSelect from '@/components/digital/TimeZoneSelect.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { selectAllOnFocus } from '@/utils/office/common'
 import {
   currentTimeZone,
   formatOffset,
@@ -76,7 +77,7 @@ onMounted(setNow)
     <section
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div class="grid items-end gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div class="space-y-3">
           <label class="block">
             <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -94,6 +95,7 @@ onMounted(setNow)
                 type="datetime-local"
                 step="1"
                 class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:[color-scheme:dark]"
+                @focus="selectAllOnFocus"
               />
               <button
                 type="button"
@@ -124,9 +126,6 @@ onMounted(setNow)
               <ArrowLeftRight :size="15" />
             </button>
           </div>
-          <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-            {{ t('digital.timezone.hint') }}
-          </p>
         </div>
       </div>
     </section>

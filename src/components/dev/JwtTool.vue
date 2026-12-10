@@ -7,6 +7,7 @@ import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { decodeJwtToken, signJwt, type JwtAlgorithm } from '@/utils/devTools'
+import { selectAllOnFocus } from '@/utils/office/common'
 
 const { t } = useI18n()
 
@@ -71,11 +72,12 @@ const claims = computed<ClaimRow[]>(() => {
 const algorithm = ref<JwtAlgorithm>('HS256')
 const secret = ref('')
 const privateKey = ref('')
-const payloadInput = ref(`{
+const payloadInput = ref('')
+const payloadPlaceholder = `{
   "sub": "user_1001",
   "name": "清砚",
   "admin": true
-}`)
+}`
 const addIssuedAt = ref(true)
 const expiresIn = ref(3600)
 const signing = ref(false)
@@ -157,6 +159,7 @@ function downloadToken() {
             spellcheck="false"
             placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
             class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           ></textarea>
         </label>
       </div>
@@ -234,6 +237,7 @@ function downloadToken() {
                 autocomplete="off"
                 :placeholder="t('dev.jwt.secretPlaceholder')"
                 class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 pr-9 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                @focus="selectAllOnFocus"
               />
               <button
                 type="button"
@@ -259,6 +263,7 @@ function downloadToken() {
             spellcheck="false"
             :placeholder="t('dev.jwt.privateKeyPlaceholder')"
             class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           ></textarea>
         </label>
 
@@ -270,7 +275,9 @@ function downloadToken() {
             v-model="payloadInput"
             rows="7"
             spellcheck="false"
+            :placeholder="payloadPlaceholder"
             class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           ></textarea>
         </label>
 
@@ -286,6 +293,7 @@ function downloadToken() {
               type="number"
               min="0"
               class="w-24 rounded-md border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              @focus="selectAllOnFocus"
             />
           </label>
         </div>

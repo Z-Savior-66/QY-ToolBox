@@ -4,6 +4,7 @@ import { ArrowLeftRight, Check, X } from 'lucide-vue-next'
 import ColorPickerField from '@/components/ColorPickerField.vue'
 import { useI18n } from '@/composables/useI18n'
 import { contrastReport, formatHexColor, parseHexColor } from '@/utils/dev/colorContrast'
+import { selectAllOnFocus } from '@/utils/office/common'
 
 const { t } = useI18n()
 
@@ -81,6 +82,7 @@ function swapColors() {
                 spellcheck="false"
                 class="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                 :class="{ 'border-red-400 dark:border-red-700': !foregroundRgb && foreground }"
+                @focus="selectAllOnFocus"
               />
               <div class="w-14 shrink-0">
                 <ColorPickerField v-model="foregroundPicker" />
@@ -110,6 +112,7 @@ function swapColors() {
                 spellcheck="false"
                 class="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                 :class="{ 'border-red-400 dark:border-red-700': !backgroundRgb && background }"
+                @focus="selectAllOnFocus"
               />
               <div class="w-14 shrink-0">
                 <ColorPickerField v-model="backgroundPicker" />

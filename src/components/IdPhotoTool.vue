@@ -7,6 +7,7 @@ import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
 import { aiCutoutState, cutoutImage, ensureCutoutReady } from '@/utils/aiCutout'
 import { formatBytes, getBaseName } from '@/utils/format'
+import { selectAllOnFocus } from '@/utils/office/common'
 
 const { t } = useI18n()
 
@@ -362,6 +363,7 @@ onBeforeUnmount(() => {
                 max="100"
                 :disabled="busy"
                 class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                @focus="selectAllOnFocus"
               />
             </label>
             <label class="block">
@@ -375,6 +377,7 @@ onBeforeUnmount(() => {
                 max="100"
                 :disabled="busy"
                 class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                @focus="selectAllOnFocus"
               />
             </label>
           </div>

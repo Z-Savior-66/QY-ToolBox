@@ -1350,18 +1350,6 @@ onBeforeUnmount(() => {
               @update:model-value="settings.gifWidth = Number($event)"
             />
           </div>
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              {{ t('video.loop') }}
-            </label>
-            <div class="flex h-[38px] items-center">
-              <ToggleSwitch
-                :model-value="settings.loop"
-                :disabled="isProcessing"
-                @update:model-value="settings.loop = $event"
-              />
-            </div>
-          </div>
         </template>
 
         <template v-if="isWatermark">
@@ -1725,6 +1713,17 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </div>
+        <label
+          v-if="isToGif"
+          class="flex h-[38px] shrink-0 items-center gap-2 text-sm text-gray-600 dark:text-gray-300"
+        >
+          <ToggleSwitch
+            :model-value="settings.loop"
+            :disabled="isProcessing"
+            @update:model-value="settings.loop = $event"
+          />
+          {{ t('video.loop') }}
+        </label>
         <button
           type="button"
           :disabled="isProcessing"

@@ -6,6 +6,7 @@ import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { generateJsonCode, type CodeTarget } from '@/utils/dev/jsonCode'
+import { selectAllOnFocus } from '@/utils/office/common'
 
 const { t } = useI18n()
 
@@ -93,6 +94,7 @@ onBeforeUnmount(() => {
             type="text"
             spellcheck="false"
             class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           />
         </label>
       </div>
@@ -102,6 +104,7 @@ onBeforeUnmount(() => {
         spellcheck="false"
         :placeholder="sampleJson"
         class="scrollbar-none mt-3 min-h-[300px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        @focus="selectAllOnFocus"
       ></textarea>
 
       <p v-if="errorText" class="mt-3 text-sm break-all text-red-700 dark:text-red-400">

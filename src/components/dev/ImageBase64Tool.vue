@@ -5,6 +5,7 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { formatBytes } from '@/utils/format'
+import { selectAllOnFocus } from '@/utils/office/common'
 
 const { t } = useI18n()
 
@@ -336,6 +337,7 @@ onBeforeUnmount(() => {
             spellcheck="false"
             :placeholder="t('dev.imageBase64.decodePlaceholder')"
             class="scrollbar-none block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed break-all text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           ></textarea>
         </label>
         <p v-if="decodeError" class="mt-3 text-sm text-red-700 dark:text-red-400">
