@@ -11,6 +11,8 @@
 | PDF 转 PPT | 每页渲染为 JPEG，铺满等比例幻灯片 |
 | PDF 转文本 | 按页提取文字层，多个页面顺序拼接 |
 | PDF 转图片 | 支持 PNG/JPEG、36–600 DPI 与页码范围；多页打包为 ZIP |
+| PDF 转 Markdown | pdfjs 提取文本与字号，按行聚类识别标题与段落，转换项目符号 / 编号列表并转义 Markdown |
+| 扫描件转 Word | pdfjs 渲染扫描页或读取图片，tesseract.js 逐页 OCR，按行写入 DOCX 并分页 |
 | PDF 格式转换 | qpdf 重写 PDF 结构，可指定 PDF 版本并生成线性化文件 |
 | Word 转 PDF | @silurus/ooxml 逐页渲染画布，嵌入 PDF 页面 |
 | Excel 转 PDF | ExcelJS/SheetJS 读取样式、合并单元格、列宽行高，自绘表格并分页；支持纸张、方向、重复标题行与网格线 |
@@ -40,6 +42,12 @@
 - 其余功能逐个文件转换，结果多于一个时自动打包为 ZIP；同名输出会自动追加序号避免覆盖。
 - 转换过程中按文件数汇总进度，单个文件失败会中止本次批量任务并提示错误。
 
+## Markdown 与 OCR
+
+- PDF 转 Markdown 按字号相对正文的大小识别三级标题，按行距与缩进合并段落；项目符号、编号与缩进列表会转为标准 Markdown 列表，特殊字符自动转义。
+- 扫描件转 Word 支持扫描版 PDF 与 JPG / PNG / WebP 等图片，多页自动分页；OCR 逐行写入 DOCX，字体与段距统一，首次使用按需加载所选语言包。
+- 两种 OCR 转换均在本地 Web Worker 中运行，图片不会上传。
+
 ## 依赖与限制
 
 - PDF 转 Word / Excel / 文本依赖文本层；扫描版 PDF 会提示无文字，可先使用 OCR 工具。
@@ -52,7 +60,8 @@
 
 ## 相关文件
 
-- `src/utils/docConvert/pdfConvert.ts`：PDF 转 Word/Excel/PPT/文本/图片与格式转换
+- `src/utils/docConvert/pdfConvert.ts`：PDF 转 Word/Excel/PPT/文本/图片/Markdown 与格式转换
+- `src/utils/docConvert/ocrToWord.ts`：扫描件与图片 OCR 转 Word
 - `src/utils/docConvert/officeToPdf.ts`：Word/Excel/PPT 转 PDF
 - `src/utils/docConvert/dataConvert.ts`：JSON/CSV/Excel 数据互转
 - `src/utils/docConvert/wordConvert.ts`：Word 转 Markdown/TXT/HTML 与格式转换

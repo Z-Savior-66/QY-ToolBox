@@ -3,6 +3,7 @@ import { officeEn, officeZh } from './officeI18n'
 import { digitalEn, digitalZh } from './digitalI18n'
 import { securityEn, securityZh } from './securityI18n'
 import { unitEn, unitZh } from './unitI18n'
+import { extraEn, extraZh } from './toolsExtraI18n'
 
 export type Locale = 'zh' | 'en'
 
@@ -295,7 +296,7 @@ const zh = {
   'doc.prevPage': '上一页',
   'doc.nextPage': '下一页',
 
-  'convert.drop': '拖拽文件到此处，或',
+  'convert.drop': '拖拽文件导入，或',
   'convert.unsupported': '不支持该文件类型',
   'convert.clearFiles': '移除',
   'convert.removeFile': '移除',
@@ -467,7 +468,6 @@ const zh = {
   'extract.placeholder.generic': '粘贴任意支持的平台链接，或直链媒体地址（MP4、MP3、图片等）',
   'extract.paste': '粘贴',
   'extract.pasteFailed': '无法读取剪贴板，请手动粘贴链接',
-  'extract.clearInput': '移除',
   'extract.parse': '解析视频',
   'extract.parsing': '解析中…',
   'extract.cancel': '取消',
@@ -1161,7 +1161,7 @@ const zh = {
   'search.hint': '最近使用与收藏保存在本机',
   'search.close': '关闭搜索',
 
-  'dev.jwt': 'JWT 解析',
+  'dev.jwt': 'JWT 解析与签发',
   'dev.regex': '正则测试',
   'dev.uuid': 'UUID / ULID',
   'dev.hmac': 'HMAC 签名',
@@ -1175,7 +1175,6 @@ const zh = {
   'dev.copy': '复制',
   'dev.copied': '已复制',
   'dev.copyAll': '全部复制',
-  'dev.localNote': '所有内容仅在本地浏览器中处理，不会上传。',
   'dev.jwtInput': 'JWT',
   'dev.jwtHeader': 'Header',
   'dev.jwtPayload': 'Payload',
@@ -1229,6 +1228,7 @@ const zh = {
   ...digitalZh,
   ...securityZh,
   ...unitZh,
+  ...extraZh,
 }
 
 export type MessageKey = keyof typeof zh
@@ -1528,7 +1528,7 @@ const en: Record<MessageKey, string> = {
   'doc.prevPage': 'Previous page',
   'doc.nextPage': 'Next page',
 
-  'convert.drop': 'Drop a file here, or ',
+  'convert.drop': 'Drag a file to import, or',
   'convert.unsupported': 'Unsupported file type',
   'convert.clearFiles': 'Remove',
   'convert.removeFile': 'Remove',
@@ -1700,7 +1700,6 @@ const en: Record<MessageKey, string> = {
   'extract.placeholder.generic': 'Paste a supported platform link or a direct media URL (MP4, MP3, image, etc.)',
   'extract.paste': 'Paste',
   'extract.pasteFailed': 'Cannot read the clipboard. Please paste the link manually.',
-  'extract.clearInput': 'Remove',
   'extract.parse': 'Extract',
   'extract.parsing': 'Extracting…',
   'extract.cancel': 'Cancel',
@@ -2404,7 +2403,7 @@ const en: Record<MessageKey, string> = {
   'search.hint': 'Favorites and history stay on this device',
   'search.close': 'Close search',
 
-  'dev.jwt': 'JWT decoder',
+  'dev.jwt': 'JWT decoder & signer',
   'dev.regex': 'Regex tester',
   'dev.uuid': 'UUID / ULID',
   'dev.hmac': 'HMAC',
@@ -2418,7 +2417,6 @@ const en: Record<MessageKey, string> = {
   'dev.copy': 'Copy',
   'dev.copied': 'Copied',
   'dev.copyAll': 'Copy all',
-  'dev.localNote': 'Everything runs locally in your browser and is never uploaded.',
   'dev.jwtInput': 'JWT',
   'dev.jwtHeader': 'Header',
   'dev.jwtPayload': 'Payload',
@@ -2472,6 +2470,7 @@ const en: Record<MessageKey, string> = {
   ...digitalEn,
   ...securityEn,
   ...unitEn,
+  ...extraEn,
 }
 
 const messages: Record<Locale, Record<MessageKey, string>> = { zh, en }

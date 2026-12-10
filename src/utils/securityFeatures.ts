@@ -2,7 +2,9 @@ import {
   Boxes,
   FileCode,
   FileCode2,
+  FileDigit,
   Hash,
+  KeyRound,
   Link,
   Lock,
   Shield,
@@ -34,4 +36,6 @@ export const SECURITY_FEATURES: SecurityFeature[] = [
   { key: 'sha3', labelKey: 'security.sha3', icon: ShieldCheck },
   { key: 'blake3', labelKey: 'security.blake3', icon: Boxes },
   { key: 'md2', labelKey: 'security.md2', icon: Hash },
+  { key: 'textEncoding', labelKey: 'security.textEncoding', icon: FileDigit },
+  { key: 'rsa', labelKey: 'security.rsa', icon: KeyRound },
 ]

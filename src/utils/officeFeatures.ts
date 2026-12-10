@@ -4,6 +4,7 @@ import {
   Barcode,
   Braces,
   CaseSensitive,
+  Dices,
   Eraser,
   FileArchive,
   FileText,
@@ -19,6 +20,7 @@ import {
   ScanBarcode,
   ScanQrCode,
   ScanText,
+  SpellCheck,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
@@ -50,4 +52,7 @@ export const OFFICE_FEATURES: OfficeFeature[] = [
   { key: 'screenRecord', labelKey: 'office.screenRecord', icon: MonitorPlay },
   { key: 'password', labelKey: 'office.password', icon: KeyRound },
   { key: 'jsonEditor', labelKey: 'office.jsonEditor', icon: Braces },
+  { key: 'zhConvert', labelKey: 'office.zhConvert', icon: Languages },
+  { key: 'pinyin', labelKey: 'office.pinyin', icon: SpellCheck },
+  { key: 'mockData', labelKey: 'office.mockData', icon: Dices },
 ]

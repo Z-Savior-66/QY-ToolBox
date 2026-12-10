@@ -1,6 +1,6 @@
 # 办公辅助
 
-办公辅助工具全部在浏览器本地完成，不上传文件。二维码使用 **qrcode** 生成、**jsQR** 与 **ZXing** 识别，条形码使用 **JsBarcode** 生成、**ZXing** 识别；文本对比使用 **diff**；OCR 使用 **tesseract.js**；Markdown 渲染使用 **marked** 并经 **DOMPurify** 清洗；ZIP 压缩与解压使用 **JSZip**，GZip 使用 **fflate**，TAR 使用自实现的 USTAR / PAX 读写；屏幕录制使用浏览器原生 `getDisplayMedia` + `MediaRecorder`。
+办公辅助工具全部在浏览器本地完成，不上传文件。二维码使用 **qrcode** 生成、**jsQR** 与 **ZXing** 识别，条形码使用 **JsBarcode** 生成、**ZXing** 识别；文本对比使用 **diff**；OCR 使用 **tesseract.js**；Markdown 渲染使用 **marked** 并经 **DOMPurify** 清洗；繁简转换使用 **opencc-js**，拼音使用 **pinyin-pro**，测试数据由 **@faker-js/faker** 结合本地行政区划与国标校验规则生成；ZIP 压缩与解压使用 **JSZip**，GZip 使用 **fflate**，TAR 使用自实现的 USTAR / PAX 读写；屏幕录制使用浏览器原生 `getDisplayMedia` + `MediaRecorder`。
 
 ## 功能与实现
 
@@ -26,6 +26,9 @@
 | 屏幕录制 | `getDisplayMedia` 捕获屏幕，`MediaRecorder` 录制 WebM / MP4，可混入麦克风与系统声音 |
 | 随机密码 | 按字符集生成强随机密码，支持排除易混字符、每类至少一个 |
 | JSON 编辑器 | 校验并定位错误行列，支持格式化、压缩、键名排序 |
+| 繁简转换 | opencc-js 按简体 / 繁体 / 台湾正体 / 香港繁体方向转换，支持台湾惯用词 |
+| 汉字转拼音 | pinyin-pro 生成带声调、数字声调、无声调或首字母拼音，非中文内容原样保留 |
+| 随机测试数据 | @faker-js/faker 中文数据配合本地行政区划、邮编与身份证 / 统一社会信用代码校验位，导出 JSON / CSV |
 
 ## 二维码与条形码
 
@@ -77,6 +80,12 @@
 - 生成时显示熵值与强度评估；勾选「每类至少一个」会确保所选字符集均出现。
 - JSON 编辑器解析失败时给出错误信息与行列位置；格式化缩进 2 空格，压缩移除空白，键名排序递归处理对象。
 
+## 中文与测试数据
+
+- 繁简转换提供 7 个方向：简→繁、简→台正、简→台正（惯用词）、简→港繁，以及三种反向转换；词典首次使用时按需加载。
+- 拼音支持带声调符号、数字声调、无声调与首字母四种输出，多音字按词句上下文判断，英文与数字按连续片段保留。
+- 随机测试数据覆盖用户、商品、公司、地址四类，姓名与公司使用 Faker 中文数据，地址使用真实省市 / 区县与邮编前缀；手机号符合 `1[3-9]` 号段，身份证号与统一社会信用代码校验位有效。
+
 ## 相关文件
 
 - `src/utils/office/qr.ts`：二维码与条形码生成、识别，发票二维码解析
@@ -86,8 +95,11 @@
 - `src/utils/office/json.ts`：JSON 解析、格式化与键名排序
 - `src/utils/office/markdown.ts`：Markdown 渲染与 HTML 文档构建
 - `src/utils/office/common.ts`：文件读取、画布导出、路径清理等公共方法
+- `src/utils/office/zhConvert.ts`：繁简转换与 OpenCC 按需加载
+- `src/utils/office/pinyin.ts`：汉字转拼音
+- `src/utils/office/mockData.ts`：测试数据生成与校验位
 - `src/utils/archiveExtra.ts`：GZip 封装与 TAR 读写
 - `src/utils/screenRecord.ts`：屏幕捕获、音轨混合与录制会话
-- `src/utils/officeFeatures.ts`：侧边栏办公工具列表（20 项）
+- `src/utils/officeFeatures.ts`：侧边栏办公工具列表（23 项）
 - `src/components/office/`：各办公工具界面组件（含 `ArchiveExtraTool.vue`、`ScreenRecordTool.vue`）
 - `src/components/OfficeTool.vue`：办公辅助统一容器

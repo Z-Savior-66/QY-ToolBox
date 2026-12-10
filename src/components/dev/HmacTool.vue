@@ -97,9 +97,6 @@ async function compute() {
     <p v-if="errorText" class="text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
 
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <p class="min-w-0 flex-1 text-xs text-gray-500 dark:text-gray-400">
-        {{ t('dev.localNote') }}
-      </p>
       <button
         type="button"
         :disabled="!canCompute"

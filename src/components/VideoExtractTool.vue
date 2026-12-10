@@ -416,13 +416,6 @@ function removeResult(id: string) {
   if (preview.value?.id === id) preview.value = null
 }
 
-function clearResults() {
-  const cleared = resultsFor(props.feature)
-  resultsByFeature[props.feature] = []
-  cleared.forEach(forgetResult)
-  preview.value = null
-  clearError()
-}
 
 watch(
   () => props.feature,
@@ -547,14 +540,6 @@ onBeforeUnmount(() => {
           </div>
           <div class="ml-auto flex items-center gap-2">
             <button
-              v-if="input"
-              type="button"
-              class="inline-flex items-center rounded-md px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-              @click="input = ''"
-            >
-              {{ t('extract.clearInput') }}
-            </button>
-            <button
               v-if="parsing"
               type="button"
               class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -613,13 +598,6 @@ onBeforeUnmount(() => {
             {{ t('extract.resultCount', { n: results.length }) }}
           </span>
         </div>
-        <button
-          type="button"
-          class="clear-btn"
-          @click="clearResults"
-        >
-          {{ t('common.clearResult') }}
-        </button>
       </div>
 
       <div class="divide-y divide-gray-100 dark:divide-gray-800">

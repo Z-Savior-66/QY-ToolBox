@@ -107,11 +107,6 @@ const allRows = computed(() => {
   }))
 })
 
-function clearAll() {
-  fromText.value = ''
-  toText.value = ''
-  activeSide.value = 'from'
-}
 </script>
 
 <template>
@@ -126,14 +121,6 @@ function clearAll() {
           <Ruler :size="17" />
           {{ t('unit.common.value') }}
         </h3>
-        <button
-          v-if="fromText || toText"
-          type="button"
-          class="clear-btn"
-          @click="clearAll"
-        >
-          {{ t('digital.common.clear') }}
-        </button>
       </div>
 
       <div class="mt-4 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">

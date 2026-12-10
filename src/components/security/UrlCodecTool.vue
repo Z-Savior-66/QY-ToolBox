@@ -42,9 +42,6 @@ const metaText = computed(() => {
   return t('security.common.chars', { n: [...resultText.value].length })
 })
 
-function clearInput() {
-  input.value = ''
-}
 </script>
 
 <template>
@@ -60,14 +57,6 @@ function clearInput() {
           <Unlink v-else :size="17" />
           {{ t('security.common.input') }}
         </h3>
-        <button
-          v-if="input"
-          type="button"
-          class="clear-btn"
-          @click="clearInput"
-        >
-          {{ t('security.common.clear') }}
-        </button>
       </div>
 
       <textarea

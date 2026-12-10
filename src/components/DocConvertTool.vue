@@ -85,6 +85,8 @@ const isWordFormat = computed(() => props.feature === 'wordFormatConvert')
 const isHtmlToWord = computed(() => props.feature === 'htmlToWord')
 const isImagePdf = computed(() => props.feature === 'imageToPdf')
 const isOcr = computed(() => props.feature === 'imageToExcel')
+const isScanWord = computed(() => props.feature === 'ocrToWord')
+const usesOcrLanguage = computed(() => isOcr.value || isScanWord.value)
 const showQuality = computed(() =>
   ['pdfToPpt', 'wordToPdf', 'pptToPdf', 'excelToPdf'].includes(props.feature),
 )
@@ -99,7 +101,8 @@ const hasOptions = computed(
     isWordFormat.value ||
     isHtmlToWord.value ||
     isImagePdf.value ||
-    isOcr.value,
+    isOcr.value ||
+    isScanWord.value,
 )
 
 const imageFormatOptions = computed(() => [
@@ -410,8 +413,8 @@ defineExpose({ addFiles })
 
       <p v-if="errorText" class="mt-4 text-sm text-red-700 dark:text-red-400">{{ errorText }}</p>
 
-      <div class="mt-5 flex flex-wrap items-end gap-4">
-        <div v-if="hasOptions" class="grid min-w-0 flex-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mt-5">
+        <div v-if="hasOptions" class="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <template v-if="isPdfImage">
           <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -634,7 +637,7 @@ defineExpose({ addFiles })
           </template>
         </template>
 
-        <template v-if="isOcr">
+        <template v-if="usesOcrLanguage">
           <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('convert.ocrLanguage') }}
@@ -646,7 +649,7 @@ defineExpose({ addFiles })
               @update:model-value="setOption('ocrLanguage', $event)"
             />
           </div>
-          <div>
+          <div v-if="isOcr">
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('convert.ocrLayout') }}
             </label>
@@ -657,21 +660,30 @@ defineExpose({ addFiles })
               @update:model-value="setOption('ocrLayout', $event)"
             />
           </div>
-          <p class="text-xs leading-5 text-gray-500 sm:col-span-2 lg:col-span-4 dark:text-gray-400">
-            {{ t('convert.ocrHint') }}
-          </p>
         </template>
         </div>
-        <button
-          type="button"
-          :disabled="running"
-          class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-          @click="process"
+
+        <div
+          class="flex flex-wrap items-start justify-between gap-3"
+          :class="hasOptions ? 'mt-4' : ''"
         >
-          <LoaderCircle v-if="running" :size="14" class="animate-spin" />
-          <Play v-else :size="14" />
-          {{ running ? t('convert.processing') : t('convert.start') }}
-        </button>
+          <p
+            v-if="usesOcrLanguage"
+            class="max-w-2xl text-xs leading-5 text-gray-500 dark:text-gray-400"
+          >
+            {{ isOcr ? t('convert.ocrHint') : t('convert.ocrWordHint') }}
+          </p>
+          <button
+            type="button"
+            :disabled="running"
+            class="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            @click="process"
+          >
+            <LoaderCircle v-if="running" :size="14" class="animate-spin" />
+            <Play v-else :size="14" />
+            {{ running ? t('convert.processing') : t('convert.start') }}
+          </button>
+        </div>
       </div>
 
       <div

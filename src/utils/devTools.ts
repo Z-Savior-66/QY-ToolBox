@@ -1,5 +1,6 @@
 /** 开发工具的纯函数封装；较大的依赖按需加载，避免进入首屏包 */
 import { jwtDecode } from 'jwt-decode'
+import { loadForge } from './forge'
 
 export function decodeBase64Url(segment: string): string {
   const base64 = segment.replace(/-/g, '+').replace(/_/g, '/')
@@ -24,6 +25,73 @@ export function decodeJwtToken(token: string): DecodedJwt {
     ? (JSON.parse(decodeBase64Url(headerSegment)) as Record<string, unknown>)
     : {}
   return { header, payload }
+}
+
+export type JwtAlgorithm = 'HS256' | 'HS384' | 'HS512' | 'RS256' | 'RS384' | 'RS512'
+
+export interface JwtSignOptions {
+  algorithm: JwtAlgorithm
+  secret?: string
+  privateKey?: string
+}
+
+function base64UrlFromBytes(bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function base64UrlFromText(text: string): string {
+  return base64UrlFromBytes(new TextEncoder().encode(text))
+}
+
+/** 使用 HMAC 或 RSA 私钥签发 JWT；RSA 私钥支持 PKCS#1 与 PKCS#8 PEM */
+export async function signJwt(
+  payload: Record<string, unknown>,
+  options: JwtSignOptions,
+): Promise<string> {
+  const header = { alg: options.algorithm, typ: 'JWT' }
+  const signingInput = `${base64UrlFromText(JSON.stringify(header))}.${base64UrlFromText(
+    JSON.stringify(payload),
+  )}`
+
+  if (options.algorithm.startsWith('HS')) {
+    if (!options.secret) throw new Error('SECRET_REQUIRED')
+    const hash =
+      options.algorithm === 'HS384'
+        ? 'SHA-384'
+        : options.algorithm === 'HS512'
+          ? 'SHA-512'
+          : 'SHA-256'
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(options.secret),
+      { name: 'HMAC', hash },
+      false,
+      ['sign'],
+    )
+    const signature = new Uint8Array(
+      await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signingInput)),
+    )
+    return `${signingInput}.${base64UrlFromBytes(signature)}`
+  }
+
+  if (!options.privateKey) throw new Error('KEY_REQUIRED')
+  const forge = await loadForge()
+  const privateKey = forge.pki.privateKeyFromPem(options.privateKey)
+  const digest =
+    options.algorithm === 'RS384'
+      ? forge.md.sha384.create()
+      : options.algorithm === 'RS512'
+        ? forge.md.sha512.create()
+        : forge.md.sha256.create()
+  digest.update(signingInput, 'utf8')
+  const signature = privateKey.sign(digest)
+  return `${signingInput}.${forge.util
+    .encode64(signature)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')}`
 }
 
 export interface RegexMatchItem {

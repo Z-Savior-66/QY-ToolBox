@@ -9,7 +9,7 @@ import {
   type ProgressFn,
 } from './common'
 
-async function loadImage(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
+export async function loadImage(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   const ext = file instanceof File ? getFileExt(file.name) : ''
   let source: Blob = file
   if (ext === 'heic' || ext === 'heif' || file.type === 'image/heic' || file.type === 'image/heif') {
@@ -38,7 +38,7 @@ async function loadImage(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   }
 }
 
-function closeImage(image: ImageBitmap | HTMLImageElement): void {
+export function closeImage(image: ImageBitmap | HTMLImageElement): void {
   if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close()
 }
 

@@ -22,6 +22,11 @@ export async function probeConvertFileMeta(
   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
   try {
     if (kind === 'pdf') return await probePdf(file)
+    if (kind === 'scan') {
+      return file.type === 'application/pdf' || extension === 'pdf'
+        ? await probePdf(file)
+        : await probeImage(file)
+    }
     if (kind === 'excel') return extension === 'csv' ? await probeCsv(file) : await probeWorkbook(file)
     if (kind === 'word') return await probeDocx(file)
     if (kind === 'ppt') return await probePptx(file)

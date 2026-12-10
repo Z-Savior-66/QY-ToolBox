@@ -60,15 +60,6 @@ const resultFormatLabel = computed(() => {
   return ''
 })
 
-const hasContent = computed(
-  () =>
-    plaintext.value.length > 0 ||
-    ciphertext.value.length > 0 ||
-    password.value.length > 0 ||
-    result.value.length > 0 ||
-    error.value !== null,
-)
-
 const metaText = computed(() => {
   if (!result.value) return ''
   const chars = t('security.common.chars', { n: [...result.value].length })
@@ -112,15 +103,6 @@ async function run() {
   }
 }
 
-function clearAll() {
-  plaintext.value = ''
-  ciphertext.value = ''
-  password.value = ''
-  result.value = ''
-  resultFormat.value = ''
-  error.value = null
-}
-
 watch(mode, () => {
   result.value = ''
   resultFormat.value = ''
@@ -140,14 +122,6 @@ watch(mode, () => {
           <Lock :size="17" />
           {{ t('security.common.input') }}
         </h3>
-        <button
-          v-if="hasContent"
-          type="button"
-          class="clear-btn"
-          @click="clearAll"
-        >
-          {{ t('security.common.clear') }}
-        </button>
       </div>
 
       <div class="mt-3">

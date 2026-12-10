@@ -5,10 +5,12 @@ import {
   convertPdfFormat,
   pdfToExcel,
   pdfToImages,
+  pdfToMarkdown,
   pdfToPpt,
   pdfToText,
   pdfToWord,
 } from './pdfConvert'
+import { ocrToWord } from './ocrToWord'
 import { excelToPdf, pptToPdf, wordToPdf } from './officeToPdf'
 import {
   convertExcelFormat,
@@ -75,6 +77,10 @@ export async function runConvert(
         return await pdfToPpt(single(files), { quality: options.quality }, onProgress)
       case 'pdfToText':
         return await pdfToText(single(files), onProgress)
+      case 'pdfToMarkdown':
+        return await pdfToMarkdown(single(files), onProgress)
+      case 'ocrToWord':
+        return await ocrToWord(files, { language: options.ocrLanguage }, onProgress)
       case 'pdfToImage':
         return await pdfToImages(
           single(files),

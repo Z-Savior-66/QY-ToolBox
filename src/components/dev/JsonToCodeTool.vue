@@ -1,0 +1,152 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { Braces, FileCode2 } from 'lucide-vue-next'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import CopyButton from '@/components/dev/CopyButton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { generateJsonCode, type CodeTarget } from '@/utils/dev/jsonCode'
+
+const { t } = useI18n()
+
+const source = ref('')
+const target = ref<CodeTarget>('typescript')
+const rootName = ref('Root')
+const omitempty = ref(false)
+const pointer = ref(false)
+const result = ref('')
+const errorText = ref('')
+let timer: number | undefined
+
+const targetOptions = computed(() => [
+  { value: 'typescript' as const, label: 'TypeScript' },
+  { value: 'go' as const, label: 'Go' },
+])
+
+const sampleJson = `{
+  "id": 1,
+  "name": "清砚",
+  "tags": ["tool", "local"],
+  "profile": { "email": "hi@example.com", "active": true }
+}`
+
+function generate() {
+  const input = source.value.trim()
+  if (!input) {
+    result.value = ''
+    errorText.value = ''
+    return
+  }
+  try {
+    result.value = generateJsonCode(input, {
+      target: target.value,
+      rootName: rootName.value || 'Root',
+      omitempty: omitempty.value,
+      pointer: pointer.value,
+    })
+    errorText.value = ''
+  } catch (error) {
+    result.value = ''
+    errorText.value = error instanceof Error ? error.message : String(error)
+  }
+}
+
+function schedule() {
+  if (timer) window.clearTimeout(timer)
+  timer = window.setTimeout(generate, 150)
+}
+
+watch([source, target, rootName, omitempty, pointer], schedule)
+
+onBeforeUnmount(() => {
+  if (timer) window.clearTimeout(timer)
+})
+</script>
+
+<template>
+  <div class="grid gap-5 lg:grid-cols-2">
+    <section
+      class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <h3
+          class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+        >
+          <Braces :size="17" />
+          {{ t('dev.jsonCode.input') }}
+        </h3>
+      </div>
+
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        <div>
+          <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
+            {{ t('dev.jsonCode.target') }}
+          </p>
+          <SegmentedControl v-model="target" :options="targetOptions" />
+        </div>
+        <label class="block">
+          <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {{ t('dev.jsonCode.rootName') }}
+          </span>
+          <input
+            v-model="rootName"
+            type="text"
+            spellcheck="false"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          />
+        </label>
+      </div>
+
+      <textarea
+        v-model="source"
+        spellcheck="false"
+        :placeholder="sampleJson"
+        class="scrollbar-none mt-3 min-h-[300px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+      ></textarea>
+
+      <p v-if="errorText" class="mt-3 text-sm break-all text-red-700 dark:text-red-400">
+        {{ t('dev.jsonCode.invalid', { msg: errorText }) }}
+      </p>
+
+      <div v-if="target === 'go'" class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+        <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+          <ToggleSwitch v-model="omitempty" />
+          {{ t('dev.jsonCode.omitempty') }}
+        </label>
+        <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+          <ToggleSwitch v-model="pointer" />
+          {{ t('dev.jsonCode.pointer') }}
+        </label>
+      </div>
+
+      <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ t('dev.jsonCode.hint') }}</p>
+    </section>
+
+    <section
+      class="flex min-h-[320px] flex-col overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+    >
+      <div
+        class="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-gray-800"
+      >
+        <h3
+          class="inline-flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100"
+        >
+          <FileCode2 :size="16" />
+          {{ t('dev.jsonCode.output') }}
+        </h3>
+        <CopyButton v-if="result" :value="result" :label="t('dev.jsonCode.copy')" />
+      </div>
+
+      <pre
+        v-if="result"
+        class="scrollbar-thin flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed text-gray-800 dark:text-gray-200"
+        >{{ result }}</pre>
+      <div
+        v-else
+        class="flex flex-1 items-center justify-center px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400"
+      >
+        {{ t('dev.jsonCode.empty') }}
+      </div>
+    </section>
+  </div>
+</template>

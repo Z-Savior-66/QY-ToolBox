@@ -1,6 +1,6 @@
 # 加密工具
 
-加密与编码工具全部在浏览器本地完成，不上传文件，不联网。SHA-1 / SHA-256 / SHA-512 与 AES 基于 **Web Crypto**，SHA3-256 与 BLAKE3 使用 **@noble/hashes**，MD5 / MD2 为本地实现，Base64、URL 与 UTF-8 编解码为纯前端处理。
+加密与编码工具全部在浏览器本地完成，不上传文件，不联网。SHA-1 / SHA-256 / SHA-512 与 AES 基于 **Web Crypto**，SHA3-256 与 BLAKE3 使用 **@noble/hashes**，MD5 / MD2 为本地实现，Base64、URL 与 UTF-8 编解码为纯前端处理；GBK / Big5 等字符集使用 **gbk.js**，RSA 使用 **node-forge**。
 
 ## 功能与实现
 
@@ -19,6 +19,8 @@
 | URL 解码 | 解码百分号编码，可将 `+` 视为空格 |
 | UTF-8 编码 | 文本转为十六进制字节，可选大小写、分隔符与 `0x` 前缀 |
 | UTF-8 解码 | 十六进制字节还原为文本，校验非法十六进制与非法 UTF-8 |
+| 文本编码转换 | UTF-8 / GBK / GB18030 / Big5 / Shift_JIS / EUC-KR / UTF-16 与 Hex / Base64 / Percent 字节格式互转 |
+| RSA 加解密 | node-forge 生成 1024–4096 位密钥，OAEP SHA-256 或 PKCS#1 v1.5 加解密，PEM 导入导出 |
 | AES 加解密 | 自有 `QY1:` 格式（AES-256-GCM）与 OpenSSL / crypto-js 兼容格式 |
 
 ## 摘要
@@ -38,6 +40,13 @@
 
 - URL 编码范围分「组件」与「完整 URL」：组件会编码保留字符，完整 URL 保留协议与路径分隔符。
 - URL 解码遇到无效的百分号编码会提示；勾选「将 + 视为空格」适配表单编码。
+
+## 字符集与 RSA
+
+- 文本编码转换支持 UTF-8、GBK、GB18030、Big5、Shift_JIS、EUC-KR、UTF-16LE / BE 与 Windows-1252；编码支持 Hex、Base64、Percent 三种字节表示，GBK 等字符集无法表示的字符会提示有损。
+- 解码按严格模式校验字节序列，非法字节不会替换为乱码字符；结果可复制或下载。
+- RSA 密钥默认 2048 位，可选 1024 / 3072 / 4096 位；OAEP 使用 SHA-256，PKCS#1 v1.5 与常见工具兼容。
+- RSA 加密前按密钥长度计算明文上限，超长会提示；私钥用于解密、公钥用于加密，PEM 文本可直接粘贴或复制。密钥生成与加解密均在本地完成。
 - UTF-8 编码可设置分隔符（空格、逗号、换行等）、大写与 `0x` 前缀，便于嵌入代码。
 - UTF-8 解码接受带空白、逗号或 `0x` 前缀的字节串，非法片段与非法 UTF-8 分别提示。
 
@@ -55,6 +64,9 @@
 - `src/utils/security/urlCodec.ts`：URL 编解码
 - `src/utils/security/utf8.ts`：UTF-8 十六进制编解码
 - `src/utils/security/aes.ts`：AES 加解密
-- `src/utils/securityFeatures.ts`：侧边栏加密工具列表（14 项）
-- `src/components/security/`：各加密工具界面组件（摘要类集中在 `HashTool.vue`）
+- `src/utils/security/textEncoding.ts`：字符集与字节格式转换
+- `src/utils/security/rsa.ts`：RSA 密钥生成与加解密
+- `src/utils/forge.ts`：node-forge 按需加载与 CommonJS / ESM 兼容
+- `src/utils/securityFeatures.ts`：侧边栏加密工具列表（16 项）
+- `src/components/security/`：各加密工具界面组件（摘要类集中在 `HashTool.vue`，另含 `TextEncodingTool.vue`、`RsaTool.vue`）
 - `src/components/SecurityTool.vue`：加密工具统一容器

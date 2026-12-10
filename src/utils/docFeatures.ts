@@ -9,6 +9,7 @@ import {
   GitCompare,
   Hash,
   ImagePlus,
+  Images,
   LayoutGrid,
   ListOrdered,
   LockOpen,
@@ -55,4 +56,5 @@ export const DOC_FEATURES: DocFeature[] = [
   { key: 'excelSplit', labelKey: 'doc.excelSplit', icon: Split, kind: 'excel' },
   { key: 'pdfWatermark', labelKey: 'doc.pdfWatermark', icon: Stamp, kind: 'pdf' },
   { key: 'pdfPages', labelKey: 'doc.pdfPages', icon: ListOrdered, kind: 'pdf' },
+  { key: 'pdfExtractImages', labelKey: 'doc.pdfExtractImages', icon: Images, kind: 'pdf' },
 ]

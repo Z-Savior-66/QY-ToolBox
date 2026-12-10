@@ -8,6 +8,8 @@ import Base64Tool from '@/components/security/Base64Tool.vue'
 import UrlCodecTool from '@/components/security/UrlCodecTool.vue'
 import Utf8CodecTool from '@/components/security/Utf8CodecTool.vue'
 import AesTool from '@/components/security/AesTool.vue'
+import TextEncodingTool from '@/components/security/TextEncodingTool.vue'
+import RsaTool from '@/components/security/RsaTool.vue'
 
 const props = defineProps<{ feature: string }>()
 const { t } = useI18n()
@@ -44,5 +46,7 @@ defineExpose({ addFiles })
       :feature="feature"
     />
     <AesTool v-else-if="feature === 'aes'" />
+    <TextEncodingTool v-else-if="feature === 'textEncoding'" />
+    <RsaTool v-else-if="feature === 'rsa'" />
   </div>
 </template>

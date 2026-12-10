@@ -1,12 +1,15 @@
 # 数字工具
 
-数字工具全部在浏览器本地完成，计算即时进行，不联网。随机数基于 **Web Crypto**，其余为纯前端计算与 `BigInt` 精确进制转换。
+数字工具全部在浏览器本地完成，计算即时进行，不联网。随机数基于 **Web Crypto**，时区数据来自浏览器内置 IANA 数据库，其余为纯前端计算与 `BigInt` 精确进制转换。
 
 ## 功能与实现
 
 | 功能 | 实现方式 |
 | --- | --- |
 | 时间戳转换 | 时间戳与日期互转，自动或手动识别秒 / 毫秒，展示本地、UTC、ISO、星期、相对时间与时区 |
+| 时区转换 | 基于 `Intl.DateTimeFormat` 与 IANA 时区，在任意时区之间换算日期时间，展示偏移、星期与 ISO 格式 |
+| 科学计算器 | 自实现词法 / 语法解析，支持四则运算、幂、阶乘、百分比、常数、函数与角度 / 弧度切换，保留历史 |
+| 倒计时与秒表 | `performance.now()` 计时，倒计时结束播放提示音；秒表支持分段计次 |
 | 进制转换 | 任意 2~36 进制互转，基于 `BigInt` 精确计算，支持负数与 `0x` / `0b` / `0o` 前缀 |
 | 随机数生成 | Web Crypto 均匀随机，支持整数 / 小数、指定范围、数量与去重 |
 | 日期计算 | 计算两日期间隔与工作日数，或按天 / 周 / 月 / 年推算日期 |
@@ -55,15 +58,23 @@
 - 文本转进制按 UTF-8 字节逐个转换，可选分隔符、大写与定长补零（2 进制 8 位、8 进制 3 位、16 进制 2 位）。
 - 进制转文本支持空白、逗号、分号分隔与 `0x` 前缀；无效片段或非法 UTF-8 会给出提示。
 
+## 时区、计算器与计时
+
+- 时区转换使用 IANA 时区名称，可搜索并选择任意时区；输入时间在源时区解析，再按目标时区格式化。夏令时跳变导致目标时间不存在时给出提示，不会静默偏移。
+- 科学计算器先分词再递归下降求值，支持 `+ − × ÷ ^ ! %`、括号、`π` / `e`、三角函数、对数、开方与阶乘；阶乘上限 170，除以零与非法表达式分别提示，历史记录保存在当前会话。
+- 倒计时与秒表使用 `performance.now()` 计算实际经过时间，页面切到后台仍按真实时间校准；提示音由 Web Audio 生成，不加载音频文件。
+
 ## 相关文件
 
 - `src/utils/digital/timestamp.ts`：时间戳解析与格式化
+- `src/utils/digital/timezone.ts`：时区列表、偏移与换算
+- `src/utils/digital/calculator.ts`：表达式解析与求值
 - `src/utils/digital/radix.ts`：大整数进制转换
 - `src/utils/digital/random.ts`：随机数生成
 - `src/utils/digital/dateCalc.ts`：日期间隔与推算
 - `src/utils/digital/percent.ts`：百分比计算
 - `src/utils/digital/rmb.ts`：人民币大写
 - `src/utils/digital/textRadix.ts`：文本与进制互转
-- `src/utils/digitalFeatures.ts`：侧边栏数字工具列表
-- `src/components/digital/`：各数字工具界面组件
+- `src/utils/digitalFeatures.ts`：侧边栏数字工具列表（11 项）
+- `src/components/digital/`：各数字工具界面组件（含 `TimezoneTool.vue`、`CalculatorTool.vue`、`TimerTool.vue`）
 - `src/components/DigitalTool.vue`：数字工具统一容器

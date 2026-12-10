@@ -63,10 +63,6 @@ const errorText = computed(() => {
 
 const resultText = computed(() => (encodeMode.value ? encoded.value : decoded.value.text))
 
-const hasSource = computed(() =>
-  encodeMode.value ? text.value.length > 0 : hexInput.value.length > 0,
-)
-
 const metaText = computed(() => {
   if (!resultText.value) return ''
   if (encodeMode.value) {
@@ -81,10 +77,6 @@ const metaText = computed(() => {
   )}`
 })
 
-function clearInput() {
-  if (encodeMode.value) text.value = ''
-  else hexInput.value = ''
-}
 </script>
 
 <template>
@@ -100,14 +92,6 @@ function clearInput() {
           <Text v-else :size="17" />
           {{ t('security.common.input') }}
         </h3>
-        <button
-          v-if="hasSource"
-          type="button"
-          class="clear-btn"
-          @click="clearInput"
-        >
-          {{ t('security.common.clear') }}
-        </button>
       </div>
 
       <textarea

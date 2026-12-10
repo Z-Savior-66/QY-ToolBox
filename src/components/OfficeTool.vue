@@ -17,6 +17,9 @@ import ArchiveExtraTool from '@/components/office/ArchiveExtraTool.vue'
 import ScreenRecordTool from '@/components/office/ScreenRecordTool.vue'
 import PasswordTool from '@/components/office/PasswordTool.vue'
 import JsonTool from '@/components/office/JsonTool.vue'
+import ZhConvertTool from '@/components/office/ZhConvertTool.vue'
+import PinyinTool from '@/components/office/PinyinTool.vue'
+import MockDataTool from '@/components/office/MockDataTool.vue'
 
 const props = defineProps<{ feature: string }>()
 const { t } = useI18n()
@@ -34,6 +37,8 @@ const archiveRef = ref<InstanceType<typeof ArchiveTool> | null>(null)
 const archiveExtraRef = ref<InstanceType<typeof ArchiveExtraTool> | null>(null)
 const markdownRef = ref<InstanceType<typeof MarkdownTool> | null>(null)
 const jsonRef = ref<InstanceType<typeof JsonTool> | null>(null)
+const zhConvertRef = ref<InstanceType<typeof ZhConvertTool> | null>(null)
+const pinyinRef = ref<InstanceType<typeof PinyinTool> | null>(null)
 
 async function addFiles(files: File[]) {
   switch (props.feature) {
@@ -63,6 +68,12 @@ async function addFiles(files: File[]) {
       break
     case 'jsonEditor':
       await jsonRef.value?.addFiles(files)
+      break
+    case 'zhConvert':
+      await zhConvertRef.value?.addFiles(files)
+      break
+    case 'pinyin':
+      await pinyinRef.value?.addFiles(files)
       break
     case 'textDiff':
     case 'wordCount':
@@ -117,5 +128,8 @@ defineExpose({ addFiles })
     <ScreenRecordTool v-else-if="feature === 'screenRecord'" />
     <PasswordTool v-else-if="feature === 'password'" />
     <JsonTool v-else-if="feature === 'jsonEditor'" ref="jsonRef" />
+    <ZhConvertTool v-else-if="feature === 'zhConvert'" ref="zhConvertRef" />
+    <PinyinTool v-else-if="feature === 'pinyin'" ref="pinyinRef" />
+    <MockDataTool v-else-if="feature === 'mockData'" />
   </div>
 </template>

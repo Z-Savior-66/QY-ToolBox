@@ -46,6 +46,7 @@ import ExcelTool from '@/components/ExcelTool.vue'
 import PdfTool from '@/components/PdfTool.vue'
 import PdfOcrTool from '@/components/PdfOcrTool.vue'
 import PdfExtraTool from '@/components/PdfExtraTool.vue'
+import PdfImagesTool from '@/components/PdfImagesTool.vue'
 import AiCutoutTool from '@/components/AiCutoutTool.vue'
 import AiUpscaleTool from '@/components/AiUpscaleTool.vue'
 import ImageCropTool from '@/components/ImageCropTool.vue'
@@ -74,6 +75,9 @@ import SponsorDialog from '@/components/SponsorDialog.vue'
 import VideoTool from '@/components/VideoTool.vue'
 import VideoLosslessTool from '@/components/VideoLosslessTool.vue'
 import VideoFramesTool from '@/components/VideoFramesTool.vue'
+import GifToVideoTool from '@/components/GifToVideoTool.vue'
+import SubtitleTool from '@/components/SubtitleTool.vue'
+import IdPhotoTool from '@/components/IdPhotoTool.vue'
 import VideoExtractTool from '@/components/VideoExtractTool.vue'
 import WatermarkPreview from '@/components/WatermarkPreview.vue'
 import WatermarkSettings from '@/components/WatermarkSettings.vue'
@@ -237,6 +241,7 @@ const activeTool = ref<
   | 'grid'
   | 'cutout'
   | 'aiCutout'
+  | 'idPhoto'
   | 'aiUpscale'
   | 'imageCrop'
   | 'imagePrivacy'
@@ -282,6 +287,7 @@ const isPdfExtra = computed(() =>
     'pdfNup',
   ].includes(selectedDoc.value),
 )
+const isPdfImages = computed(() => selectedDoc.value === 'pdfExtractImages')
 /** 文档转换下拉菜单与当前转换项 */
 const convertMenuOpen = ref(false)
 const selectedConvert = ref(CONVERT_FEATURES[0].key)
@@ -1090,16 +1096,23 @@ const gifRef = ref<InstanceType<typeof GifTool> | null>(null)
 const videoRef = ref<InstanceType<typeof VideoTool> | null>(null)
 const videoLosslessRef = ref<InstanceType<typeof VideoLosslessTool> | null>(null)
 const videoFramesRef = ref<InstanceType<typeof VideoFramesTool> | null>(null)
+const gifToVideoRef = ref<InstanceType<typeof GifToVideoTool> | null>(null)
+const subtitleRef = ref<InstanceType<typeof SubtitleTool> | null>(null)
 /** 无损剪切/合并由独立组件处理，避免 VideoTool 通用链路误判 */
 const isLosslessVideo = computed(
   () => selectedVideo.value === 'losslessTrim' || selectedVideo.value === 'losslessMerge',
+)
+const isStandaloneVideo = computed(() =>
+  ['frames', 'gifToVideo', 'subtitle'].includes(selectedVideo.value),
 )
 const gifCropRef = ref<InstanceType<typeof GifCropTool> | null>(null)
 const svgToPngRef = ref<InstanceType<typeof SvgToPngTool> | null>(null)
 const pdfRef = ref<InstanceType<typeof PdfTool> | null>(null)
 const pdfOcrRef = ref<InstanceType<typeof PdfOcrTool> | null>(null)
 const pdfExtraRef = ref<InstanceType<typeof PdfExtraTool> | null>(null)
+const pdfImagesRef = ref<InstanceType<typeof PdfImagesTool> | null>(null)
 const aiCutoutRef = ref<InstanceType<typeof AiCutoutTool> | null>(null)
+const idPhotoRef = ref<InstanceType<typeof IdPhotoTool> | null>(null)
 const aiUpscaleRef = ref<InstanceType<typeof AiUpscaleTool> | null>(null)
 const imageCropRef = ref<InstanceType<typeof ImageCropTool> | null>(null)
 const imagePrivacyRef = ref<InstanceType<typeof ImagePrivacyTool> | null>(null)
@@ -1107,6 +1120,7 @@ const excelRef = ref<InstanceType<typeof ExcelTool> | null>(null)
 const convertRef = ref<InstanceType<typeof DocConvertTool> | null>(null)
 const officeRef = ref<InstanceType<typeof OfficeTool> | null>(null)
 const digitalRef = ref<InstanceType<typeof DigitalTool> | null>(null)
+const devRef = ref<InstanceType<typeof DevTool> | null>(null)
 const securityRef = ref<InstanceType<typeof SecurityTool> | null>(null)
 const audioLoudnessRef = ref<InstanceType<typeof AudioLoudnessTool> | null>(null)
 const audioTagsRef = ref<InstanceType<typeof AudioTagsTool> | null>(null)
@@ -1117,6 +1131,13 @@ const digitalAcceptsFiles = computed(
   () =>
     activeTool.value === 'digital' &&
     (selectedDigital.value === 'radixToText' || selectedDigital.value === 'textToRadix'),
+)
+
+/** 开发工具中支持导入文件的功能 */
+const DEV_FILE_FEATURES = new Set(['imageBase64'])
+
+const devAcceptsFiles = computed(
+  () => activeTool.value === 'dev' && DEV_FILE_FEATURES.has(selectedDev.value),
 )
 
 /** 加密工具中支持导入文件的功能 */
@@ -1138,7 +1159,11 @@ const securityAcceptsFiles = computed(
 )
 
 async function onFiles(files: FileList) {
-  if (activeTool.value === 'extract' || activeTool.value === 'dev') return
+  if (activeTool.value === 'extract') return
+  if (activeTool.value === 'dev') {
+    if (devAcceptsFiles.value) await devRef.value?.addFiles(Array.from(files))
+    return
+  }
   if (activeTool.value === 'office') {
     officeRef.value?.addFiles(Array.from(files))
     return
@@ -1174,6 +1199,10 @@ async function onFiles(files: FileList) {
       await videoLosslessRef.value?.addFiles(Array.from(files))
     } else if (selectedVideo.value === 'frames') {
       await videoFramesRef.value?.addFiles(Array.from(files))
+    } else if (selectedVideo.value === 'gifToVideo') {
+      await gifToVideoRef.value?.addFiles(Array.from(files))
+    } else if (selectedVideo.value === 'subtitle') {
+      await subtitleRef.value?.addFiles(Array.from(files))
     } else {
       await videoRef.value?.addFiles(Array.from(files))
     }
@@ -1189,6 +1218,10 @@ async function onFiles(files: FileList) {
   }
   if (activeTool.value === 'aiCutout') {
     await aiCutoutRef.value?.addFiles(Array.from(files))
+    return
+  }
+  if (activeTool.value === 'idPhoto') {
+    await idPhotoRef.value?.addFiles(Array.from(files))
     return
   }
   if (activeTool.value === 'aiUpscale') {
@@ -1207,6 +1240,8 @@ async function onFiles(files: FileList) {
     const kind = DOC_FEATURES.find((item) => item.key === selectedDoc.value)?.kind
     if (selectedDoc.value === 'pdfOcr') {
       await pdfOcrRef.value?.addFiles(Array.from(files))
+    } else if (isPdfImages.value) {
+      await pdfImagesRef.value?.addFiles(Array.from(files))
     } else if (isPdfExtra.value) {
       await pdfExtraRef.value?.addFiles(Array.from(files))
     } else if (kind === 'excel') await excelRef.value?.addFiles(Array.from(files))
@@ -1240,7 +1275,8 @@ function hasFiles(e: DragEvent) {
 
 /** 全页面拖拽导入：阻止浏览器默认打开文件的行为 */
 function onWindowDragEnter(e: DragEvent) {
-  if (activeTool.value === 'extract' || activeTool.value === 'dev') return
+  if (activeTool.value === 'extract') return
+  if (activeTool.value === 'dev' && !devAcceptsFiles.value) return
   if (activeTool.value === 'digital' && !digitalAcceptsFiles.value) return
   if (activeTool.value === 'security' && !securityAcceptsFiles.value) return
   if (!hasFiles(e)) return
@@ -1264,7 +1300,8 @@ function onWindowDragOver(e: DragEvent) {
 function onWindowDrop(e: DragEvent) {
   dragDepth = 0
   isDragOver.value = false
-  if (activeTool.value === 'extract' || activeTool.value === 'dev') return
+  if (activeTool.value === 'extract') return
+  if (activeTool.value === 'dev' && !devAcceptsFiles.value) return
   if (activeTool.value === 'digital' && !digitalAcceptsFiles.value) return
   if (activeTool.value === 'security' && !securityAcceptsFiles.value) return
   if (!hasFiles(e)) return
@@ -2595,12 +2632,14 @@ onBeforeUnmount(() => {
           <GifCropTool v-show="activeTool === 'gifCrop'" ref="gifCropRef" />
           <SvgToPngTool v-show="activeTool === 'svgToPng'" ref="svgToPngRef" />
           <AiCutoutTool v-show="activeTool === 'aiCutout'" ref="aiCutoutRef" />
+          <IdPhotoTool v-show="activeTool === 'idPhoto'" ref="idPhotoRef" />
           <AiUpscaleTool v-show="activeTool === 'aiUpscale'" ref="aiUpscaleRef" />
           <ImageCropTool v-show="activeTool === 'imageCrop'" ref="imageCropRef" />
           <ImagePrivacyTool v-show="activeTool === 'imagePrivacy'" ref="imagePrivacyRef" />
-          <PdfTool v-show="activeTool === 'doc' && isPdfDoc && selectedDoc !== 'pdfOcr' && !isPdfExtra" ref="pdfRef" :feature="selectedDoc" />
+          <PdfTool v-show="activeTool === 'doc' && isPdfDoc && selectedDoc !== 'pdfOcr' && !isPdfExtra && !isPdfImages" ref="pdfRef" :feature="selectedDoc" />
           <PdfOcrTool v-show="activeTool === 'doc' && selectedDoc === 'pdfOcr'" ref="pdfOcrRef" />
           <PdfExtraTool v-show="activeTool === 'doc' && isPdfExtra" ref="pdfExtraRef" :feature="selectedDoc" />
+          <PdfImagesTool v-show="activeTool === 'doc' && isPdfImages" ref="pdfImagesRef" />
           <ExcelTool v-show="activeTool === 'doc' && isExcelDoc" ref="excelRef" :feature="selectedDoc" />
           <DocConvertTool
             v-show="activeTool === 'convert'"
@@ -2608,7 +2647,7 @@ onBeforeUnmount(() => {
             :feature="selectedConvert"
           />
           <VideoTool
-            v-show="activeTool === 'video' && !isLosslessVideo && selectedVideo !== 'frames'"
+            v-show="activeTool === 'video' && !isLosslessVideo && !isStandaloneVideo"
             ref="videoRef"
             :feature="selectedVideo"
           />
@@ -2620,6 +2659,14 @@ onBeforeUnmount(() => {
           <VideoFramesTool
             v-show="activeTool === 'video' && selectedVideo === 'frames'"
             ref="videoFramesRef"
+          />
+          <GifToVideoTool
+            v-show="activeTool === 'video' && selectedVideo === 'gifToVideo'"
+            ref="gifToVideoRef"
+          />
+          <SubtitleTool
+            v-show="activeTool === 'video' && selectedVideo === 'subtitle'"
+            ref="subtitleRef"
           />
           <AudioConvertTool v-show="activeTool === 'audio' && selectedAudio === 'format'" />
           <AudioTrimTool v-show="activeTool === 'audio' && selectedAudio === 'trim'" />
@@ -2650,7 +2697,7 @@ onBeforeUnmount(() => {
             :feature="selectedSecurity"
           />
           <UnitsTool v-show="activeTool === 'unit'" :feature="selectedUnit" />
-          <DevTool v-show="activeTool === 'dev'" :feature="selectedDev" />
+          <DevTool v-show="activeTool === 'dev'" ref="devRef" :feature="selectedDev" />
           <template
             v-if="
               activeTool !== 'stitch' &&
@@ -2660,6 +2707,7 @@ onBeforeUnmount(() => {
               activeTool !== 'gifCrop' &&
               activeTool !== 'svgToPng' &&
               activeTool !== 'aiCutout' &&
+              activeTool !== 'idPhoto' &&
               activeTool !== 'aiUpscale' &&
               activeTool !== 'imageCrop' &&
               activeTool !== 'imagePrivacy' &&

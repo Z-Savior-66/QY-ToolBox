@@ -420,7 +420,6 @@ export const officeZh = {
   'office.record.convert': '转为 MP4',
   'office.record.converting': '转换中…',
   'office.record.convertFailed': 'MP4 转换失败，可继续下载原始视频',
-  'office.record.clear': '移除',
   'office.record.unsupported': '当前浏览器不支持屏幕录制，请使用最新版 Chrome、Edge 或 Safari',
   'office.record.permissionDenied': '未获得屏幕共享权限',
   'office.record.failed': '录制失败，请重试',
@@ -855,7 +854,6 @@ export const officeEn: Record<OfficeMessageKey, string> = {
   'office.record.convert': 'Convert to MP4',
   'office.record.converting': 'Converting…',
   'office.record.convertFailed': 'MP4 conversion failed; you can still download the original video',
-  'office.record.clear': 'Remove',
   'office.record.unsupported':
     'Screen recording is not supported in this browser. Use the latest Chrome, Edge, or Safari',
   'office.record.permissionDenied': 'Screen sharing permission was not granted',

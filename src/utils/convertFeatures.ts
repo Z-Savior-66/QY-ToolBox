@@ -10,6 +10,7 @@ import {
   Images,
   Pilcrow,
   Presentation,
+  ScanText,
   Table,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
@@ -24,6 +25,7 @@ export type ConvertKind =
   | 'csv'
   | 'html'
   | 'markdown'
+  | 'scan'
 
 export interface ConvertFeature {
   key: string
@@ -62,6 +64,14 @@ export const CONVERT_FEATURES: ConvertFeature[] = [
   { key: 'excelToTxt', labelKey: 'doc.excelToTxt', icon: FileText, kind: 'excel' },
   { key: 'excelToMarkdown', labelKey: 'doc.excelToMarkdown', icon: Pilcrow, kind: 'excel' },
   { key: 'markdownToHtml', labelKey: 'doc.markdownToHtml', icon: FileCode2, kind: 'markdown' },
+  { key: 'pdfToMarkdown', labelKey: 'doc.pdfToMarkdown', icon: Pilcrow, kind: 'pdf' },
+  {
+    key: 'ocrToWord',
+    labelKey: 'doc.ocrToWord',
+    icon: ScanText,
+    kind: 'scan',
+    merge: true,
+  },
 ]
 
 export const CONVERT_FEATURE_MAP = new Map(CONVERT_FEATURES.map((item) => [item.key, item]))
@@ -77,6 +87,7 @@ export const CONVERT_ACCEPT: Record<ConvertKind, string> = {
   csv: '.csv,text/csv',
   html: '.html,.htm,text/html',
   markdown: '.md,.markdown,text/markdown',
+  scan: '.pdf,application/pdf,image/*,.heic,.heif,.avif',
 }
 
 const CONVERT_EXTENSIONS: Record<ConvertKind, string[]> = {
@@ -89,12 +100,14 @@ const CONVERT_EXTENSIONS: Record<ConvertKind, string[]> = {
   csv: ['csv'],
   html: ['html', 'htm'],
   markdown: ['md', 'markdown'],
+  scan: ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif'],
 }
 
 export function convertAccepts(kind: ConvertKind, file: File): boolean {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
   if (CONVERT_EXTENSIONS[kind].includes(extension)) return true
   if (kind === 'image') return file.type.startsWith('image/')
+  if (kind === 'scan') return file.type === 'application/pdf' || file.type.startsWith('image/')
   if (kind === 'pdf') return file.type === 'application/pdf'
   if (kind === 'html') return file.type === 'text/html'
   return false

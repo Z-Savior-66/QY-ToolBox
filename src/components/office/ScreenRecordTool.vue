@@ -273,19 +273,9 @@ onBeforeUnmount(() => {
           <Video :size="17" />
           {{ t('office.record.result') }}
         </h2>
-        <div class="flex flex-wrap items-center gap-3">
-          <p class="text-xs text-gray-500 dark:text-gray-400">
-            {{ t('office.record.duration') }} {{ clock }} · {{ formatBytes(result.blob.size) }}
-          </p>
-          <button
-            type="button"
-            class="clear-btn"
-            :disabled="converting"
-            @click="clearResult"
-          >
-            {{ t('office.record.clear') }}
-          </button>
-        </div>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          {{ t('office.record.duration') }} {{ clock }} · {{ formatBytes(result.blob.size) }}
+        </p>
       </div>
 
       <video

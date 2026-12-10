@@ -23,6 +23,8 @@ interface PdfTextItem {
 interface PdfLine {
   x: number
   y: number
+  /** 行尾坐标，用于判断列表项是否另起一行 */
+  right: number
   fontSize: number
   items: PdfTextItem[]
   text: string
@@ -100,13 +102,14 @@ function buildLine(items: PdfTextItem[], y: number): PdfLine | null {
   return {
     x: Math.min(...sorted.map((item) => item.x)),
     y,
+    right: Math.max(...sorted.map((item) => item.x + item.width)),
     fontSize,
     items: sorted,
     text: joinItems(sorted),
   }
 }
 
-async function analyzePdf(file: Blob, onProgress?: ProgressFn): Promise<PdfAnalysis> {
+export async function analyzePdf(file: Blob, onProgress?: ProgressFn): Promise<PdfAnalysis> {
   const { pdfjs, doc } = await openPdf(file)
   try {
     const pages: PdfPageAnalysis[] = []
@@ -188,6 +191,186 @@ export async function pdfToText(file: Blob, onProgress?: ProgressFn): Promise<Co
   return {
     blob: bytesToBlob(new TextEncoder().encode(`${text}\n`), 'text/plain;charset=utf-8'),
     fileName: `${safeBase(file instanceof File ? file.name : '文档')}-文本.txt`,
+  }
+}
+
+function escapeMarkdown(text: string): string {
+  const escaped = text.replace(/([\\`*_[\]<>])/g, '\\$1')
+  return escaped.replace(/^(#{1,6}|>|\+)/, (match) => `\\${match}`)
+}
+
+function joinMarkdownText(left: string, right: string): string {
+  if (!left) return right
+  if (/\s$/.test(left) || /^\s/.test(right)) return left + right
+  const separator = isCjk(left[left.length - 1]) || isCjk(right[0]) ? '' : ' '
+  return left + separator + right
+}
+
+interface MarkdownBlock {
+  kind: 'heading' | 'paragraph' | 'item'
+  level: number
+  text: string
+  size: number
+  x: number
+  lastY: number
+  /** 该行是否未占满版心，用于区分换行与新的列表项 */
+  short: boolean
+  /** 有序列表项 */
+  ordered: boolean
+}
+
+function buildMarkdown(analysis: PdfAnalysis): string {
+  const sizes = analysis.pages
+    .flatMap((page) => page.lines.map((line) => line.fontSize))
+    .sort((a, b) => a - b)
+  const bodySize = sizes[Math.floor(sizes.length / 2)] || 10
+  const blocks: MarkdownBlock[] = []
+  let lastBlockPage = -1
+
+  analysis.pages.forEach((page, pageIndex) => {
+    const pageLeft = Math.min(...page.lines.map((line) => line.x))
+    const shortLine = (line: PdfLine) => line.right < page.widthPt * 0.8
+    page.lines.forEach((line, lineIndex) => {
+      const raw = line.text.trim()
+      if (!raw) return
+      const ratio = line.fontSize / bodySize
+      const level = ratio >= 1.9 ? 1 : ratio >= 1.4 ? 2 : ratio >= 1.15 ? 3 : 0
+      const previous = blocks[blocks.length - 1]
+      const samePage = Boolean(previous) && lastBlockPage === pageIndex
+      const next = page.lines[lineIndex + 1]
+      const nextDedents =
+        Boolean(next) &&
+        Math.abs(next!.fontSize - line.fontSize) <= 0.8 &&
+        next!.x < line.x - line.fontSize * 0.6 &&
+        next!.y - line.y <= line.fontSize * 1.9
+
+      if (level) {
+        if (
+          previous?.kind === 'heading' &&
+          previous.level === level &&
+          samePage &&
+          Math.abs(previous.size - line.fontSize) < 1 &&
+          line.y - previous.lastY <= line.fontSize * 1.8
+        ) {
+          previous.text = joinMarkdownText(previous.text, raw)
+          previous.lastY = line.y
+          previous.short = shortLine(line)
+        } else {
+          blocks.push({
+            kind: 'heading',
+            level,
+            text: raw,
+            size: line.fontSize,
+            x: line.x,
+            lastY: line.y,
+            short: shortLine(line),
+            ordered: false,
+          })
+          lastBlockPage = pageIndex
+        }
+        return
+      }
+
+      const bullet =
+        /^[•·▪◦●○‣∙]\s*(.*)$/.exec(raw) ?? /^[-–—+]\s+(.*)$/.exec(raw)
+      const numbered = /^(\d{1,3})[.、)]\s*(.*)$/.exec(raw)
+      const indent = line.x - pageLeft
+      // Chromium 等打印引擎不会把圆点写入文字层，用缩进补判列表
+      const indented = indent > bodySize * 1.1 && indent < bodySize * 6 && !nextDedents
+      if (bullet || numbered || indented) {
+        const text = numbered
+          ? `${numbered[1]}. ${numbered[2]}`
+          : bullet
+            ? `- ${bullet[1]}`
+            : `- ${raw}`
+        const gap = line.y - (previous?.lastY ?? line.y)
+        if (
+          previous?.kind === 'item' &&
+          samePage &&
+          !previous.short &&
+          Math.abs(previous.size - line.fontSize) <= 0.8 &&
+          Math.abs(previous.x - line.x) <= line.fontSize * 0.8 &&
+          gap > 0 &&
+          gap <= line.fontSize * 1.9
+        ) {
+          previous.text = joinMarkdownText(previous.text, raw)
+          previous.lastY = line.y
+          previous.short = shortLine(line)
+        } else {
+          blocks.push({
+            kind: 'item',
+            level: 0,
+            text,
+            size: line.fontSize,
+            x: line.x,
+            lastY: line.y,
+            short: shortLine(line),
+            ordered: Boolean(numbered),
+          })
+          lastBlockPage = pageIndex
+        }
+        return
+      }
+
+      const gap = line.y - (previous?.lastY ?? line.y)
+      const indentDelta = line.x - (previous?.x ?? line.x)
+      const acceptsIndent =
+        indentDelta < 0 ? Math.abs(indentDelta) <= line.fontSize * 3 : indentDelta <= line.fontSize * 0.8
+      if (
+        previous &&
+        previous.kind === 'paragraph' &&
+        samePage &&
+        Math.abs(previous.size - line.fontSize) <= 0.8 &&
+        gap > 0 &&
+        gap <= line.fontSize * 1.85 &&
+        acceptsIndent
+      ) {
+        previous.text = joinMarkdownText(previous.text, raw)
+        previous.lastY = line.y
+        previous.short = shortLine(line)
+      } else {
+        blocks.push({
+          kind: 'paragraph',
+          level: 0,
+          text: raw,
+          size: line.fontSize,
+          x: line.x,
+          lastY: line.y,
+          short: shortLine(line),
+          ordered: false,
+        })
+        lastBlockPage = pageIndex
+      }
+    })
+  })
+
+  let markdown = ''
+  let previous: MarkdownBlock | null = null
+  for (const block of blocks) {
+    if (markdown) {
+      const tightList =
+        block.kind === 'item' && previous?.kind === 'item' && block.ordered === previous.ordered
+      markdown += tightList ? '\n' : '\n\n'
+    }
+    markdown +=
+      block.kind === 'heading'
+        ? `${'#'.repeat(block.level)} ${escapeMarkdown(block.text)}`
+        : escapeMarkdown(block.text)
+    previous = block
+  }
+  return markdown
+}
+
+export async function pdfToMarkdown(
+  file: Blob,
+  onProgress?: ProgressFn,
+): Promise<ConvertOutput> {
+  const analysis = await analyzePdf(file, onProgress)
+  assertText(analysis)
+  const markdown = `${buildMarkdown(analysis)}\n`
+  return {
+    blob: bytesToBlob(new TextEncoder().encode(markdown), 'text/markdown;charset=utf-8'),
+    fileName: `${safeBase(file instanceof File ? file.name : '文档')}.md`,
   }
 }
 

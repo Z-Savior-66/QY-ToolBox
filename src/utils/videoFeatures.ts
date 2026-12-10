@@ -1,6 +1,8 @@
 import {
   AudioLines,
   Camera,
+  Captions,
+  Clapperboard,
   Combine,
   Eraser,
   FileVideo,
@@ -41,4 +43,6 @@ export const VIDEO_FEATURES: VideoFeature[] = [
   { key: 'mute', labelKey: 'video.mute', icon: VolumeX },
   { key: 'speed', labelKey: 'video.speed', icon: Gauge },
   { key: 'toGif', labelKey: 'video.toGif', icon: Film },
+  { key: 'gifToVideo', labelKey: 'video.gifToVideo', icon: Clapperboard },
+  { key: 'subtitle', labelKey: 'video.subtitle', icon: Captions },
 ]

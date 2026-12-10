@@ -12,6 +12,7 @@
 | 常用尺寸 | 头像、朋友圈、小红书、微博、抖音、公众号封面等预设，支持裁剪填充（cover）与完整显示（contain） |
 | 本地抠图 | 按背景色去除相近像素，颜色容差与边缘羽化可调，输出透明 PNG |
 | AI 主体抠图 | U2NetP 生成显著性蒙版，阈值与羽化可调，输出透明 PNG |
+| 证件照制作 | 复用 U2NetP 抠图，按毫米规格换算 300 DPI 像素尺寸，支持换底色、缩放与位置微调 |
 | AI 高清放大 | Swin2SR 2× 超分，按 192 像素分块推理并融合接缝，长边上限 1024 |
 | 自由裁剪 | cropperjs 任意比例裁剪，支持旋转与水平 / 垂直翻转后重编码 |
 | 隐私打码 | exifr 读取 EXIF / GPS，区域马赛克或模糊后重编码并清除元数据 |
@@ -41,6 +42,7 @@
 
 - 抠图以选取的背景色为基准，容差 0~100 决定去除范围，羽化 0~100 平滑边缘；结果固定为透明 PNG。
 - AI 主体抠图对 U2NetP 输出蒙版应用阈值与羽化，适合人物、商品、宠物等主体；模型首次使用下载约 4.4MB。
+- 证件照制作先以 U2NetP 得到透明人像，再按蒙版外接框自动构图；提供一寸、小一寸、大一寸、二寸、小二寸与自定义毫米规格，像素按 300 DPI 换算，可换白 / 蓝 / 红 / 自定义底色并微调缩放与位置。
 - 拼接以首图方向为基准，其余图片等比缩放对齐；画布超限时按最长边与总面积等比缩小。
 - 九宫格按原图分辨率裁剪对应区域，不应用旋转、缩放、水印等参数，便于平台九宫格发布。
 
@@ -116,5 +118,5 @@
 - `src/utils/imageProcessing.ts`：自由裁剪与隐私打码
 - `src/components/ImagePreview.vue`、`ImageSettings.vue`：图片处理界面
 - `src/components/WatermarkSettings.vue`、`ColorSettings.vue`、`PresetSettings.vue`、`CutoutSettings.vue`、`StitchSettings.vue`、`GifSettings.vue`、`GridSettings.vue`：各工具设置面板
-- `src/components/GifTool.vue`、`GifCropTool.vue`、`SvgToPngTool.vue`、`StitchTool.vue`、`AiCutoutTool.vue`、`AiUpscaleTool.vue`、`ImageCropTool.vue`、`ImagePrivacyTool.vue`：独立工具界面
+- `src/components/GifTool.vue`、`GifCropTool.vue`、`SvgToPngTool.vue`、`StitchTool.vue`、`AiCutoutTool.vue`、`IdPhotoTool.vue`、`AiUpscaleTool.vue`、`ImageCropTool.vue`、`ImagePrivacyTool.vue`：独立工具界面
 - `scripts/copy-ort.mjs`、`scripts/fetch-models.mjs`：运行时与模型准备
