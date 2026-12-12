@@ -145,7 +145,7 @@ const SEASON_STYLES: Record<Season, SeasonStyle> = {
 }
 
 /** 按季节与明暗模式生成粒子配置 */
-function buildOptions(season: Season, theme: Theme): SeasonOptions {
+function buildOptions(season: Season, theme: Theme, fpsLimit: number): SeasonOptions {
   const style = SEASON_STYLES[season]
   const tone = theme === 'dark' ? 'dark' : 'light'
   const colors = style.colors[tone]
@@ -165,7 +165,7 @@ function buildOptions(season: Season, theme: Theme): SeasonOptions {
 
   return {
     fullScreen: { enable: false },
-    fpsLimit: 60,
+    fpsLimit,
     detectRetina: true,
     particles: {
       number: { value: count },
@@ -197,6 +197,32 @@ function buildOptions(season: Season, theme: Theme): SeasonOptions {
     } as ISourceOptions['particles'],
     preload: images,
   }
+}
+
+let refreshRatePromise: Promise<number> | null = null
+
+function getRefreshRate(): Promise<number> {
+  refreshRatePromise ??= new Promise<number>((resolve) => {
+    let first = 0
+    let last = 0
+    let frames = 0
+    const tick = (now: number) => {
+      if (!first) {
+        first = now
+      } else {
+        last = now
+        frames++
+      }
+      if (now - first >= 320) {
+        const rate = frames > 0 ? (frames * 1000) / (last - first) : 60
+        resolve(Math.min(320, Math.max(60, Math.ceil(rate) + 1)))
+        return
+      }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  return refreshRatePromise
 }
 
 let enginePromise: Promise<typeof import('@tsparticles/engine')> | null = null
@@ -267,12 +293,12 @@ async function rebuild() {
   if (!canvas || token !== loadToken) return
 
   try {
-    const engine = await getEngine()
+    const [engine, fpsLimit] = await Promise.all([getEngine(), getRefreshRate()])
     if (token !== loadToken) return
     const instance = await engine.tsParticles.load({
       id: CONTAINER_ID,
       element: canvas,
-      options: buildOptions(season.value, props.theme),
+      options: buildOptions(season.value, props.theme, fpsLimit),
     })
     if (token !== loadToken) {
       instance?.destroy(true)
