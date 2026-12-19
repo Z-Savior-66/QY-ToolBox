@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ArrowLeftRight, Ruler } from 'lucide-vue-next'
+import { ArrowLeftRight, Layers, Ruler } from 'lucide-vue-next'
 import SelectField from '@/components/SelectField.vue'
 import CopyButton from '@/components/digital/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -126,7 +126,7 @@ const allRows = computed(() => {
       <div class="mt-4 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div class="space-y-2">
           <label class="block">
-            <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('unit.common.from') }}
             </span>
             <SelectField v-model="fromKey" :options="options" />
@@ -154,7 +154,7 @@ const allRows = computed(() => {
 
         <div class="space-y-2">
           <label class="block">
-            <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('unit.common.to') }}
             </span>
             <SelectField v-model="toKey" :options="options" />
@@ -192,9 +192,14 @@ const allRows = computed(() => {
     <section
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">
-        {{ t('unit.common.allUnits') }}
-      </h3>
+      <div class="flex items-center justify-between gap-2">
+        <h3
+          class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+        >
+          <Layers :size="17" />
+          {{ t('unit.common.allUnits') }}
+        </h3>
+      </div>
 
       <div v-if="allRows.length" class="mt-4 grid gap-2 sm:grid-cols-2">
         <div

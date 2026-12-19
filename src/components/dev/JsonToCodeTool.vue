@@ -126,15 +126,13 @@ onBeforeUnmount(() => {
     </section>
 
     <section
-      class="flex min-h-[320px] flex-col overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+      class="flex min-h-[320px] flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div
-        class="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-gray-800"
-      >
+      <div class="flex items-center justify-between gap-2">
         <h3
-          class="inline-flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100"
+          class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
         >
-          <FileCode2 :size="16" />
+          <FileCode2 :size="17" />
           {{ t('dev.jsonCode.output') }}
         </h3>
         <CopyButton v-if="result" :value="result" :label="t('dev.jsonCode.copy')" />
@@ -142,13 +140,14 @@ onBeforeUnmount(() => {
 
       <pre
         v-if="result"
-        class="scrollbar-thin flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed text-gray-800 dark:text-gray-200"
+        class="scrollbar-none mt-3 max-h-[520px] min-h-[240px] flex-1 overflow-auto rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-xs leading-relaxed text-gray-800 dark:border-gray-800 dark:bg-gray-800/40 dark:text-gray-200"
         >{{ result }}</pre>
       <div
         v-else
-        class="flex flex-1 items-center justify-center px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400"
+        class="mt-3 flex min-h-[240px] flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 px-4 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400"
       >
-        {{ t('dev.jsonCode.empty') }}
+        <FileCode2 :size="30" />
+        <p class="text-sm">{{ t('dev.jsonCode.empty') }}</p>
       </div>
     </section>
   </div>

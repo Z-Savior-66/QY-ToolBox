@@ -72,7 +72,7 @@ function swapColors() {
       <div class="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div>
           <label class="block">
-            <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('dev.contrast.foreground') }}
             </span>
             <div class="flex gap-2">
@@ -102,7 +102,7 @@ function swapColors() {
 
         <div>
           <label class="block">
-            <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('dev.contrast.background') }}
             </span>
             <div class="flex gap-2">

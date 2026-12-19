@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section
-    class="rounded-lg border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900"
+    class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
   >
     <div class="mx-auto max-w-md">
       <SegmentedControl v-model="mode" :options="modeOptions" />
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="mode === 'countdown'" class="mt-8">
-        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+        <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
           {{ t('digital.timer.setDuration') }}
         </p>
         <div class="mt-2 grid grid-cols-3 gap-2">
@@ -308,7 +308,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="mode === 'stopwatch'" class="mx-auto mt-8 max-w-md border-t border-gray-100 pt-5 dark:border-gray-800">
-      <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+      <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
         {{ t('digital.timer.laps') }}
       </p>
       <div v-if="laps.length" class="scrollbar-thin mt-2 max-h-[240px] space-y-1 overflow-auto">

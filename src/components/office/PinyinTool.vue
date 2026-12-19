@@ -134,9 +134,10 @@ onBeforeUnmount(() => {
         </div>
         <div
           v-else
-          class="mt-3 flex min-h-[260px] flex-1 items-center justify-center rounded-md border border-dashed border-gray-200 px-4 text-center text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400"
+          class="mt-3 flex min-h-[260px] flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 px-4 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400"
         >
-          {{ t('office.pinyin.empty') }}
+          <Languages :size="30" />
+          <p class="text-sm">{{ t('office.pinyin.empty') }}</p>
         </div>
       </section>
     </div>

@@ -321,9 +321,13 @@ onBeforeUnmount(() => {
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="mb-4 flex items-baseline justify-between gap-3">
-        <p class="max-w-md truncate text-sm font-medium text-gray-900 dark:text-gray-100">
-          {{ file.name }} · {{ formatBytes(file.size) }}
-        </p>
+        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-2">
+          <IdCard :size="18" class="shrink-0 text-indigo-500 dark:text-indigo-400" />
+          <p class="max-w-md truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+            {{ file.name }}
+          </p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">{{ formatBytes(file.size) }}</p>
+        </div>
         <button type="button" class="clear-btn" :disabled="busy" @click="clearFile">
           {{ t('idPhoto.clear') }}
         </button>
@@ -346,14 +350,14 @@ onBeforeUnmount(() => {
 
         <div class="space-y-4">
           <label class="block">
-            <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('idPhoto.size') }}
             </span>
             <SelectField v-model="sizeKey" :options="sizeOptions" :disabled="busy" />
           </label>
           <div v-if="sizeKey === 'custom'" class="grid grid-cols-2 gap-3">
             <label class="block">
-              <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+              <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {{ t('idPhoto.widthMm') }}
               </span>
               <input
@@ -362,12 +366,12 @@ onBeforeUnmount(() => {
                 min="10"
                 max="100"
                 :disabled="busy"
-                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                 @focus="selectAllOnFocus"
               />
             </label>
             <label class="block">
-              <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+              <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {{ t('idPhoto.heightMm') }}
               </span>
               <input
@@ -376,13 +380,13 @@ onBeforeUnmount(() => {
                 min="10"
                 max="100"
                 :disabled="busy"
-                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                 @focus="selectAllOnFocus"
               />
             </label>
           </div>
           <label class="block">
-            <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('idPhoto.background') }}
             </span>
             <SelectField
@@ -396,54 +400,60 @@ onBeforeUnmount(() => {
           </div>
 
           <label class="block">
-            <span class="mb-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
               <span>{{ t('idPhoto.zoom') }}</span>
-              <span>{{ zoom }}%</span>
+              <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ zoom }}%</span>
             </span>
-            <input
-              v-model.number="zoom"
-              type="range"
-              min="70"
-              max="140"
-              step="1"
-              :disabled="busy || !hasResult"
-              class="w-full accent-indigo-600"
-            />
+            <div class="flex h-[38px] items-center">
+              <input
+                v-model.number="zoom"
+                type="range"
+                min="70"
+                max="140"
+                step="1"
+                :disabled="busy || !hasResult"
+                class="w-full accent-indigo-600"
+              />
+            </div>
           </label>
           <label class="block">
-            <span class="mb-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
               <span>{{ t('idPhoto.offsetY') }}</span>
-              <span>{{ offsetY }}%</span>
+              <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ offsetY }}%</span>
             </span>
-            <input
-              v-model.number="offsetY"
-              type="range"
-              min="-30"
-              max="30"
-              step="1"
-              :disabled="busy || !hasResult"
-              class="w-full accent-indigo-600"
-            />
+            <div class="flex h-[38px] items-center">
+              <input
+                v-model.number="offsetY"
+                type="range"
+                min="-30"
+                max="30"
+                step="1"
+                :disabled="busy || !hasResult"
+                class="w-full accent-indigo-600"
+              />
+            </div>
           </label>
           <label class="block">
-            <span class="mb-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
               <span>{{ t('idPhoto.offsetX') }}</span>
-              <span>{{ offsetX }}%</span>
+              <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ offsetX }}%</span>
             </span>
-            <input
-              v-model.number="offsetX"
-              type="range"
-              min="-30"
-              max="30"
-              step="1"
-              :disabled="busy || !hasResult"
-              class="w-full accent-indigo-600"
-            />
+            <div class="flex h-[38px] items-center">
+              <input
+                v-model.number="offsetX"
+                type="range"
+                min="-30"
+                max="30"
+                step="1"
+                :disabled="busy || !hasResult"
+                class="w-full accent-indigo-600"
+              />
+            </div>
           </label>
 
           <div class="flex items-end gap-3">
             <label class="block w-28">
-              <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+              <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {{ t('idPhoto.format') }}
               </span>
               <SelectField v-model="exportFormat" :options="formatOptions" :disabled="busy" />

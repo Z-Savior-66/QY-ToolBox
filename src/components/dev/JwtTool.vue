@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Download, Eye, EyeOff, LoaderCircle } from 'lucide-vue-next'
+import { Braces, Clock, Download, Eye, EyeOff, FileJson, KeyRound, LoaderCircle } from 'lucide-vue-next'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import SelectField from '@/components/SelectField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
@@ -143,74 +143,101 @@ function downloadToken() {
 
 <template>
   <div class="space-y-4">
-    <div class="max-w-xs">
+    <div class="max-w-md">
       <SegmentedControl v-model="mode" :options="modeOptions" />
     </div>
 
     <template v-if="mode === 'parse'">
-      <div>
-        <label class="block">
-          <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+      <section
+        class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h3
+            class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+          >
+            <KeyRound :size="17" />
             {{ t('dev.jwtInput') }}
-          </span>
-          <textarea
-            v-model="token"
-            rows="5"
-            spellcheck="false"
-            placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-            class="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-            @focus="selectAllOnFocus"
-          ></textarea>
-        </label>
-      </div>
-
-      <p v-if="invalid" class="text-sm text-red-700 dark:text-red-400">{{ t('dev.jwtInvalid') }}</p>
+          </h3>
+        </div>
+        <textarea
+          v-model="token"
+          rows="5"
+          spellcheck="false"
+          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          class="scrollbar-none mt-3 block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
+        ></textarea>
+        <p v-if="invalid" class="mt-3 text-sm text-red-700 dark:text-red-400">
+          {{ t('dev.jwtInvalid') }}
+        </p>
+      </section>
 
       <div v-if="decoded" class="grid gap-4 lg:grid-cols-2">
-        <section class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
-          <div
-            class="flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-gray-800/60"
-          >
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-300">
+        <section
+          class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h3
+              class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+            >
+              <Braces :size="17" />
               {{ t('dev.jwtHeader') }}
-            </span>
+            </h3>
             <CopyButton :value="headerJson" />
           </div>
           <pre
-            class="scrollbar-thin max-h-[280px] overflow-auto bg-white p-3 text-xs leading-relaxed text-gray-700 dark:bg-gray-900 dark:text-gray-300"
+            class="scrollbar-none mt-3 max-h-[280px] flex-1 overflow-auto rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-xs leading-relaxed text-gray-700 dark:border-gray-800 dark:bg-gray-800/40 dark:text-gray-300"
             >{{ headerJson }}</pre>
         </section>
 
-        <section class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
-          <div
-            class="flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-gray-800/60"
-          >
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-300">
+        <section
+          class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h3
+              class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+            >
+              <FileJson :size="17" />
               {{ t('dev.jwtPayload') }}
-            </span>
+            </h3>
             <CopyButton :value="payloadJson" />
           </div>
           <pre
-            class="scrollbar-thin max-h-[280px] overflow-auto bg-white p-3 text-xs leading-relaxed text-gray-700 dark:bg-gray-900 dark:text-gray-300"
+            class="scrollbar-none mt-3 max-h-[280px] flex-1 overflow-auto rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-xs leading-relaxed text-gray-700 dark:border-gray-800 dark:bg-gray-800/40 dark:text-gray-300"
             >{{ payloadJson }}</pre>
         </section>
       </div>
 
-      <dl v-if="claims.length" class="space-y-1.5 text-sm">
-        <div
-          v-for="row in claims"
-          :key="row.label"
-          class="flex items-baseline justify-between gap-4"
-        >
-          <dt class="text-gray-500 dark:text-gray-400">{{ row.label }}</dt>
-          <dd
-            class="text-right tabular-nums"
-            :class="row.danger ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'"
+      <section
+        v-if="claims.length"
+        class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h3
+            class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
           >
-            {{ row.value }}
-          </dd>
+            <Clock :size="17" />
+            {{ t('dev.jwt.timeClaims') }}
+          </h3>
         </div>
-      </dl>
+        <dl
+          class="mt-3 space-y-1.5 rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm dark:border-gray-800 dark:bg-gray-800/40"
+        >
+          <div
+            v-for="row in claims"
+            :key="row.label"
+            class="flex items-baseline justify-between gap-4"
+          >
+            <dt class="text-gray-500 dark:text-gray-400">{{ row.label }}</dt>
+            <dd
+              class="text-right tabular-nums"
+              :class="row.danger ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'"
+            >
+              {{ row.value }}
+            </dd>
+          </div>
+        </dl>
+      </section>
     </template>
 
     <template v-else>
@@ -292,7 +319,7 @@ function downloadToken() {
               v-model.number="expiresIn"
               type="number"
               min="0"
-              class="w-24 rounded-md border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              class="w-24 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               @focus="selectAllOnFocus"
             />
           </label>
@@ -315,14 +342,15 @@ function downloadToken() {
 
       <section
         v-if="signToken"
-        class="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+        class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
       >
-        <div
-          class="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2 dark:border-gray-800"
-        >
-          <span class="text-xs font-medium text-gray-600 dark:text-gray-300">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3
+            class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+          >
+            <KeyRound :size="17" />
             {{ t('dev.jwt.output') }}
-          </span>
+          </h3>
           <div class="flex items-center gap-1">
             <button
               type="button"
@@ -336,7 +364,7 @@ function downloadToken() {
           </div>
         </div>
         <pre
-          class="scrollbar-thin max-h-[220px] overflow-auto p-4 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-gray-800 dark:text-gray-200"
+          class="scrollbar-none mt-3 max-h-[220px] overflow-auto rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-gray-800 dark:border-gray-800 dark:bg-gray-800/40 dark:text-gray-200"
           >{{ signToken }}</pre>
       </section>
     </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Download, Dices, LoaderCircle, TableProperties } from 'lucide-vue-next'
+import { Download, Dices, FileJson, LoaderCircle, TableProperties } from 'lucide-vue-next'
 import SelectField from '@/components/SelectField.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
@@ -130,22 +130,17 @@ onBeforeUnmount(() => {
           <Dices v-else :size="15" />
           {{ t('office.mockData.generate') }}
         </button>
-        <span class="text-xs text-gray-500 dark:text-gray-400">
-          {{ t('office.mockData.rows', { n: rows.length }) }}
-        </span>
       </div>
     </section>
 
     <section
-      class="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+      class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div
-        class="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-gray-800"
-      >
+      <div class="flex items-center justify-between gap-2">
         <h3
-          class="inline-flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100"
+          class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
         >
-          <TableProperties :size="16" />
+          <TableProperties :size="17" />
           {{ t('office.mockData.preview') }}
         </h3>
         <span class="text-xs text-gray-500 dark:text-gray-400">
@@ -153,7 +148,10 @@ onBeforeUnmount(() => {
         </span>
       </div>
 
-      <div v-if="rows.length" class="scrollbar-thin max-h-[420px] overflow-auto">
+      <div
+        v-if="rows.length"
+        class="scrollbar-thin mt-3 max-h-[420px] overflow-auto rounded-md border border-gray-200 dark:border-gray-800"
+      >
         <table class="w-full border-collapse text-left text-sm">
           <thead class="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800">
             <tr>
@@ -175,7 +173,7 @@ onBeforeUnmount(() => {
               <td
                 v-for="header in headers"
                 :key="header"
-                class="px-3 py-1.5 whitespace-nowrap text-gray-700 dark:text-gray-300"
+                class="px-3 py-1.5 align-top whitespace-nowrap text-gray-700 dark:text-gray-300"
               >
                 {{ row[header] }}
               </td>
@@ -183,18 +181,23 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
-      <p v-else class="px-4 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
-        {{ t('office.mockData.empty') }}
-      </p>
+      <div
+        v-else
+        class="mt-3 flex min-h-[200px] flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 px-4 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400"
+      >
+        <TableProperties :size="30" />
+        <p class="text-sm">{{ t('office.mockData.empty') }}</p>
+      </div>
     </section>
 
     <section
-      class="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+      class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
-      <div
-        class="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-gray-800"
-      >
-        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+      <div class="flex items-center justify-between gap-2">
+        <h3
+          class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+        >
+          <FileJson :size="17" />
           {{ t('office.mockData.output') }}
         </h3>
         <div class="flex items-center gap-1">
@@ -212,11 +215,15 @@ onBeforeUnmount(() => {
       </div>
       <pre
         v-if="output"
-        class="scrollbar-thin max-h-[360px] overflow-auto p-4 font-mono text-xs leading-relaxed text-gray-800 dark:text-gray-200"
+        class="scrollbar-none mt-3 max-h-[360px] overflow-auto rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-xs leading-relaxed text-gray-800 dark:border-gray-800 dark:bg-gray-800/40 dark:text-gray-200"
         >{{ output }}</pre>
-      <p v-else class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
-        {{ t('office.mockData.empty') }}
-      </p>
+      <div
+        v-else
+        class="mt-3 flex min-h-[200px] flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 px-4 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400"
+      >
+        <FileJson :size="30" />
+        <p class="text-sm">{{ t('office.mockData.empty') }}</p>
+      </div>
     </section>
   </div>
 </template>

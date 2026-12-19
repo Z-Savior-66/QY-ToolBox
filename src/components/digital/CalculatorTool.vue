@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Delete, RotateCcw } from 'lucide-vue-next'
+import { Delete, History, RotateCcw } from 'lucide-vue-next'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -287,7 +287,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 lg:self-start dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+        <h3
+          class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+        >
+          <History :size="17" />
           {{ t('digital.calc.history') }}
         </h3>
         <button
@@ -320,9 +323,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </span>
         </button>
       </div>
-      <p v-else class="mt-3 text-sm text-gray-500 dark:text-gray-400">
-        {{ t('digital.calc.emptyHistory') }}
-      </p>
+      <div
+        v-else
+        class="mt-3 flex min-h-[120px] flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 px-4 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400"
+      >
+        <History :size="30" />
+        <p class="text-sm">{{ t('digital.calc.emptyHistory') }}</p>
+      </div>
     </section>
   </div>
 </template>

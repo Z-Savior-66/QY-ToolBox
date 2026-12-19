@@ -219,9 +219,11 @@ onBeforeUnmount(() => {
         </div>
         <div
           v-else
-          class="mt-3 flex min-h-[240px] flex-1 items-center justify-center rounded-md border border-dashed border-gray-200 px-4 text-center text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400"
+          class="mt-3 flex min-h-[240px] flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 px-4 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400"
         >
-          {{ t('security.textEncoding.empty') }}
+          <FileText v-if="mode === 'encode'" :size="30" />
+          <Type v-else :size="30" />
+          <p class="text-sm">{{ t('security.textEncoding.empty') }}</p>
         </div>
 
         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">

@@ -278,6 +278,7 @@ export const extraZh = {
   'dev.jwt.signFailed': '签发失败，请检查密钥格式',
   'dev.jwt.signEmpty': '请输入密钥与载荷',
   'dev.jwt.download': '下载 Token',
+  'dev.jwt.timeClaims': '时间信息',
 
   // GIF 转视频
   'video.gifToVideo': 'GIF 转视频',
@@ -634,6 +635,7 @@ export const extraEn: Record<ExtraMessageKey, string> = {
   'dev.jwt.signFailed': 'Signing failed; check the key format',
   'dev.jwt.signEmpty': 'Enter a key and a payload',
   'dev.jwt.download': 'Download token',
+  'dev.jwt.timeClaims': 'Timestamps',
 
   'video.gifToVideo': 'GIF to video',
   'gifVideo.upload': 'Drag a GIF file to import, or',

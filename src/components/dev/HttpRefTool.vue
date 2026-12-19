@@ -169,7 +169,7 @@ watch(tab, () => {
         <div
           v-for="item in filteredMethods"
           :key="item.name"
-          class="border-b border-gray-100 px-4 py-3 last:border-b-0 dark:border-gray-800"
+          class="border-b border-gray-100 px-4 py-2.5 last:border-b-0 dark:border-gray-800"
         >
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-mono text-sm font-semibold text-gray-900 dark:text-gray-100">
@@ -217,7 +217,7 @@ watch(tab, () => {
             <div
               v-for="item in filteredMimes"
               :key="item.type"
-              class="flex items-start justify-between gap-4 border-b border-gray-100 px-4 py-2 last:border-b-0 dark:border-gray-800"
+              class="flex items-start justify-between gap-4 border-b border-gray-100 px-4 py-2.5 last:border-b-0 dark:border-gray-800"
             >
               <span class="min-w-0 font-mono text-sm break-all text-gray-800 dark:text-gray-200">
                 {{ item.type }}

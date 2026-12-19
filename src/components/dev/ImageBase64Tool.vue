@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Download, ImagePlus } from 'lucide-vue-next'
+import { Download, ImagePlus, Images } from 'lucide-vue-next'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -238,51 +238,53 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-if="mode === 'encode'">
+      <div
+        v-if="!encoded"
+        role="button"
+        tabindex="0"
+        :aria-label="t('dev.imageBase64.choose')"
+        class="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-8 text-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
+        :class="
+          dragging
+            ? 'border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/30'
+            : 'border-gray-300 bg-gray-50 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-800/40 dark:hover:border-gray-600'
+        "
+        @click="fileInput?.click()"
+        @keydown.enter.prevent="fileInput?.click()"
+        @keydown.space.prevent="fileInput?.click()"
+        @dragenter.prevent="dragging = true"
+        @dragover.prevent="dragging = true"
+        @dragleave.prevent="dragging = false"
+        @drop.prevent.stop="onDrop"
+      >
+        <ImagePlus :size="36" class="text-gray-500 dark:text-gray-400" />
+        <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+          {{ t('dev.imageBase64.drop') }}
+          <span class="text-indigo-600 dark:text-indigo-400">
+            {{ t('dev.imageBase64.choose') }}
+          </span>
+        </p>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('dev.imageBase64.paste') }}</p>
+        <input
+          ref="fileInput"
+          type="file"
+          accept="image/*"
+          class="hidden"
+          @click.stop
+          @change="onFileChange"
+        />
+      </div>
+
+      <p v-if="reading" class="text-sm text-gray-500 dark:text-gray-400">…</p>
+      <p v-if="encodeError" class="text-sm text-red-700 dark:text-red-400">
+        {{ encodeError }}
+      </p>
+
       <section
+        v-if="encoded"
         class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
       >
-        <div
-          role="button"
-          tabindex="0"
-          :aria-label="t('dev.imageBase64.choose')"
-          class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
-          :class="
-            dragging
-              ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/30'
-              : 'border-gray-300 hover:border-gray-400 dark:border-gray-700 dark:hover:border-gray-600'
-          "
-          @click="fileInput?.click()"
-          @keydown.enter.prevent="fileInput?.click()"
-          @keydown.space.prevent="fileInput?.click()"
-          @dragenter.prevent="dragging = true"
-          @dragover.prevent="dragging = true"
-          @dragleave.prevent="dragging = false"
-          @drop.prevent.stop="onDrop"
-        >
-          <ImagePlus :size="28" class="text-gray-400" />
-          <p class="text-sm text-gray-600 dark:text-gray-300">
-            {{ t('dev.imageBase64.drop') }}
-            <span class="font-medium text-indigo-600 dark:text-indigo-400">
-              {{ t('dev.imageBase64.choose') }}
-            </span>
-          </p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('dev.imageBase64.paste') }}</p>
-          <input
-            ref="fileInput"
-            type="file"
-            accept="image/*"
-            class="hidden"
-            @click.stop
-            @change="onFileChange"
-          />
-        </div>
-
-        <p v-if="reading" class="mt-3 text-sm text-gray-500 dark:text-gray-400">…</p>
-        <p v-if="encodeError" class="mt-3 text-sm text-red-700 dark:text-red-400">
-          {{ encodeError }}
-        </p>
-
-        <div v-if="encoded" class="mt-4 flex items-start gap-4">
+        <div class="flex items-start gap-4">
           <img
             :src="encoded.dataUri"
             :alt="encoded.name"
@@ -328,7 +330,7 @@ onBeforeUnmount(() => {
         class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
       >
         <label class="block">
-          <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('dev.imageBase64.decodeInput') }}
           </span>
           <textarea
@@ -349,22 +351,23 @@ onBeforeUnmount(() => {
         v-if="decoded"
         class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
       >
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              {{ t('dev.imageBase64.preview') }}
-            </p>
-            <p class="mt-1 font-mono text-sm text-gray-700 dark:text-gray-300">{{ decoded.mime }}</p>
-          </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3
+            class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+          >
+            <Images :size="17" />
+            {{ t('dev.imageBase64.preview') }}
+          </h3>
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700"
+            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
             @click="downloadDecoded"
           >
             <Download :size="15" />
             {{ t('dev.imageBase64.download') }}
           </button>
         </div>
+        <p class="mt-2 font-mono text-xs text-gray-500 dark:text-gray-400">{{ decoded.mime }}</p>
         <div class="mt-4 flex justify-center rounded-md bg-gray-50 p-4 dark:bg-gray-800/50">
           <img
             :src="decoded.dataUri"

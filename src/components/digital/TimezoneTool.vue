@@ -80,13 +80,13 @@ onMounted(setNow)
       <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div class="space-y-3">
           <label class="block">
-            <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('digital.timezone.from') }}
             </span>
             <TimeZoneSelect v-model="sourceZone" :options="zones" />
           </label>
           <label class="block">
-            <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('digital.timezone.date') }}
             </span>
             <div class="flex gap-2">
@@ -112,7 +112,7 @@ onMounted(setNow)
         <div class="space-y-3">
           <div class="flex items-end gap-2">
             <label class="block min-w-0 flex-1">
-              <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {{ t('digital.timezone.to') }}
               </span>
               <TimeZoneSelect v-model="targetZone" :options="zones" />

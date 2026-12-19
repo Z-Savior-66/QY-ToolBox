@@ -305,11 +305,18 @@ onBeforeUnmount(() => {
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="mb-4 flex items-baseline justify-between gap-3">
-        <p class="max-w-md truncate text-sm font-medium text-gray-900 dark:text-gray-100">
-          {{ videoFile.name }}<template v-if="info">
-            · {{ formatAudioTime(info.duration) }} · {{ info.width }}×{{ info.height }}</template>
-          · {{ formatBytes(videoFile.size) }}
-        </p>
+        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-2">
+          <Captions :size="18" class="shrink-0 text-indigo-500 dark:text-indigo-400" />
+          <p class="max-w-md truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+            {{ videoFile.name }}
+          </p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            <template v-if="info">
+              {{ formatAudioTime(info.duration) }} · {{ info.width }}×{{ info.height }} ·
+            </template>
+            {{ formatBytes(videoFile.size) }}
+          </p>
+        </div>
         <button type="button" class="clear-btn" :disabled="busy" @click="clearVideo">
           {{ t('subtitle.clearVideo') }}
         </button>
@@ -380,22 +387,24 @@ onBeforeUnmount(() => {
 
       <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <label class="block">
-          <span class="mb-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+          <span class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
             <span>{{ t('subtitle.fontSize') }}</span>
-            <span>{{ style.fontSize }}%</span>
+            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ style.fontSize }}%</span>
           </span>
-          <input
-            v-model.number="style.fontSize"
-            type="range"
-            min="2"
-            max="8"
-            step="0.25"
-            :disabled="busy"
-            class="w-full accent-indigo-600"
-          />
+          <div class="flex h-[38px] items-center">
+            <input
+              v-model.number="style.fontSize"
+              type="range"
+              min="2"
+              max="8"
+              step="0.25"
+              :disabled="busy"
+              class="w-full accent-indigo-600"
+            />
+          </div>
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+          <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('subtitle.position') }}
           </span>
           <SelectField
@@ -405,29 +414,31 @@ onBeforeUnmount(() => {
           />
         </label>
         <div>
-          <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+          <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('subtitle.color') }}
           </span>
           <ColorPickerField v-model="style.color" :disabled="busy" />
         </div>
         <label class="block">
-          <span class="mb-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+          <span class="mb-1.5 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
             <span>{{ t('subtitle.background') }}</span>
-            <span>{{ style.backgroundOpacity }}%</span>
+            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ style.backgroundOpacity }}%</span>
           </span>
-          <input
-            v-model.number="style.backgroundOpacity"
-            type="range"
-            min="0"
-            max="100"
-            step="5"
-            :disabled="busy"
-            class="w-full accent-indigo-600"
-          />
+          <div class="flex h-[38px] items-center">
+            <input
+              v-model.number="style.backgroundOpacity"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              :disabled="busy"
+              class="w-full accent-indigo-600"
+            />
+          </div>
         </label>
       </div>
 
-      <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div class="mt-4 flex flex-wrap items-end gap-x-6 gap-y-4">
         <div class="flex h-[38px] items-center gap-2">
           <ToggleSwitch v-model="style.outline" :disabled="busy" />
           <span class="text-sm text-gray-700 dark:text-gray-300">{{ t('subtitle.outline') }}</span>
@@ -440,13 +451,13 @@ onBeforeUnmount(() => {
           <span class="text-sm text-gray-700 dark:text-gray-300">{{ t('subtitle.keepAudio') }}</span>
         </div>
         <label class="block w-32">
-          <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+          <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('subtitle.format') }}
           </span>
           <SelectField v-model="format" :options="formatOptions" :disabled="busy" />
         </label>
         <label class="block w-40">
-          <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+          <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ t('subtitle.quality') }}
           </span>
           <SelectField v-model="quality" :options="qualityOptions" :disabled="busy" />
@@ -494,7 +505,10 @@ onBeforeUnmount(() => {
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+        <h2
+          class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+        >
+          <Captions :size="17" />
           {{ t('subtitle.result') }}
         </h2>
         <button

@@ -187,10 +187,16 @@ onBeforeUnmount(() => {
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="mb-4 flex items-baseline justify-between gap-3">
-        <p class="max-w-md truncate text-sm font-medium text-gray-900 dark:text-gray-100">
-          {{ file.name }} · {{ formatBytes(file.size) }} · {{ info.width }}×{{ info.height }}
-          · {{ t('gifVideo.frames', { n: info.frameCount }) }}
-        </p>
+        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-2">
+          <Film :size="18" class="shrink-0 text-indigo-500 dark:text-indigo-400" />
+          <p class="max-w-md truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+            {{ file.name }}
+          </p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            {{ formatBytes(file.size) }} · {{ info.width }}×{{ info.height }} ·
+            {{ t('gifVideo.frames', { n: info.frameCount }) }}
+          </p>
+        </div>
         <button type="button" class="clear-btn" :disabled="busy" @click="clearFile">
           {{ t('gifVideo.clear') }}
         </button>
@@ -211,25 +217,25 @@ onBeforeUnmount(() => {
 
         <div class="space-y-4">
           <label class="block">
-            <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('gifVideo.format') }}
             </span>
             <SelectField v-model="format" :options="formatOptions" :disabled="busy" />
           </label>
           <label class="block">
-            <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('gifVideo.quality') }}
             </span>
             <SelectField v-model="quality" :options="qualityOptions" :disabled="busy" />
           </label>
           <label class="block">
-            <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('gifVideo.repeat') }}
             </span>
             <SelectField v-model="repeat" :options="repeatOptions" :disabled="busy" />
           </label>
           <label class="block">
-            <span class="mb-1.5 block text-xs text-gray-500 dark:text-gray-400">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('gifVideo.background') }}
             </span>
             <SelectField v-model="background" :options="backgroundOptions" :disabled="busy" />
@@ -278,7 +284,10 @@ onBeforeUnmount(() => {
       class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+        <h2
+          class="inline-flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"
+        >
+          <Film :size="17" />
           {{ t('gifVideo.result') }}
         </h2>
         <button
