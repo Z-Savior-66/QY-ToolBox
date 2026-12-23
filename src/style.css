@@ -1,8 +1,15 @@
+@import '@fontsource-variable/archivo/wdth.css';
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* 西文与数字使用 Archivo 可变字体（支持常规/半宽/宽体），中文等东亚字符按系统字体依次回退 */
+  --font-sans:
+    'Archivo Variable', 'Archivo', 'PingFang SC', 'PingFang TC', 'Hiragino Sans GB',
+    'Hiragino Sans', 'Apple SD Gothic Neo', 'Heiti SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji';
   /* 品牌名行楷字体 */
   --font-brand: 'Ma Shan Zheng', 'STXingkai', 'KaiTi', '楷体', cursive;
 }
