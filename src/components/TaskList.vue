@@ -5,6 +5,8 @@ import TaskItem from './TaskItem.vue'
 defineProps<{
   tasks: ImageTask[]
   disabled?: boolean
+  /** 队列工具的流转来源标识，传入后已完成任务可「发送到…」 */
+  handoffSource?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -37,6 +39,7 @@ const emit = defineEmits<{
       :key="task.id"
       :task="task"
       :disabled="disabled"
+      :handoff-source="handoffSource"
       @remove="emit('remove', $event)"
       @retry="emit('retry', $event)"
       @download="emit('download', $event)"

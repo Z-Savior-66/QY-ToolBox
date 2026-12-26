@@ -714,9 +714,10 @@ export async function pdfToImages(
       onProgress?.((i + 1) / indices.length)
     }
     if (results.length === 1) {
-      return { blob: results[0].blob, fileName: results[0].name }
+      return { blob: results[0].blob, fileName: results[0].name, parts: results }
     }
-    return zipOutputs(results, `${base}-图片.zip`)
+    const output = await zipOutputs(results, `${base}-图片.zip`)
+    return { ...output, parts: results }
   } finally {
     await doc.destroy()
   }

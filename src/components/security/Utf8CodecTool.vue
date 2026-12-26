@@ -9,6 +9,7 @@ import { useCopyFeedback } from '@/composables/useCopyFeedback'
 import { encodeUtf8 } from '@/utils/security/encoding'
 import { decodeUtf8Hex, encodeUtf8Hex } from '@/utils/security/utf8'
 
+import { selectAllOnFocus } from '@/utils/office/common'
 const props = defineProps<{ feature: string }>()
 
 const { t } = useI18n()
@@ -100,6 +101,7 @@ const metaText = computed(() => {
         spellcheck="false"
         :placeholder="t('security.utf8.textPlaceholder')"
         class="scrollbar-none mt-3 min-h-[240px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        @focus="selectAllOnFocus"
       ></textarea>
       <textarea
         v-else
@@ -107,6 +109,7 @@ const metaText = computed(() => {
         spellcheck="false"
         :placeholder="t('security.utf8.hexPlaceholder')"
         class="scrollbar-none mt-3 min-h-[240px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        @focus="selectAllOnFocus"
       ></textarea>
 
       <template v-if="encodeMode">

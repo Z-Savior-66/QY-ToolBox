@@ -2,7 +2,12 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, Copy, Download, LoaderCircle, ScanText, X } from 'lucide-vue-next'
 import MultiImageInput from '@/components/office/MultiImageInput.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import {
   copyText,
   downloadBlob,
@@ -240,6 +245,14 @@ function downloadItem(item: OcrItem) {
 
 defineExpose({ addFiles })
 
+const handoffSource = computed(() => `office/${props.feature}`)
+const handoffMeta: HandoffMeta = { kind: 'text', count: 1 }
+
+function buildItemHandoff(item: OcrItem): HandoffInit {
+  if (!item.text) throw new Error('没有可发送的结果')
+  return { kind: 'text', text: item.text, name: `${getBaseName(item.name)}-ocr.txt` }
+}
+
 // 切换语言后丢弃旧的 worker，避免同时加载多套模型
 watch(selectedLangs, () => {
   if (!busy.value && worker) {
@@ -385,6 +398,12 @@ onBeforeUnmount(() => {
           ></textarea>
 
           <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
+            <HandoffMenu
+              v-if="item.status === 'done' && item.text"
+              :source="handoffSource"
+              :meta="handoffMeta"
+              :build="() => buildItemHandoff(item)"
+            />
             <button
               type="button"
               :disabled="!item.text"

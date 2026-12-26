@@ -13,7 +13,13 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import DropZone from '@/components/DropZone.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  createBlobHandoffBuilder,
+  useHandoffTarget,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { formatBytes, getBaseName } from '@/utils/format'
 import { canvasToBlob, getImageOutputFormat } from '@/utils/imageProcessing'
 
@@ -99,6 +105,8 @@ async function addFiles(files: FileList | File[]) {
 }
 
 defineExpose({ addFiles })
+
+useHandoffTarget('image/imageCrop', (payload) => addFiles(payload.files))
 
 function onImageLoad(event: Event) {
   const image = event.target as HTMLImageElement
@@ -187,6 +195,12 @@ async function process() {
 function download() {
   if (resultBlob.value) saveAs(resultBlob.value, resultName.value)
 }
+
+const handoffMeta: HandoffMeta = { kind: 'image', count: 1 }
+
+const buildHandoff = createBlobHandoffBuilder('image', () => resultBlob.value, {
+  name: () => resultName.value,
+})
 
 onBeforeUnmount(() => {
   destroyCropper()
@@ -347,14 +361,17 @@ onBeforeUnmount(() => {
         <p class="text-sm text-gray-500 dark:text-gray-400">
           {{ resultName }} · {{ resultWidth }}×{{ resultHeight }} · {{ formatBytes(resultSize) }}
         </p>
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-          @click="download"
-        >
-          <Download :size="14" />
-          {{ t('imageCrop.download') }}
-        </button>
+        <div class="flex items-center gap-2">
+          <HandoffMenu source="image/imageCrop" :meta="handoffMeta" :build="buildHandoff" />
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+            @click="download"
+          >
+            <Download :size="14" />
+            {{ t('imageCrop.download') }}
+          </button>
+        </div>
       </div>
     </section>
 

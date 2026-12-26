@@ -2,7 +2,9 @@
 import { computed } from 'vue'
 import { Download, LoaderCircle } from 'lucide-vue-next'
 import type { QueueStats } from '@/types'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import type { HandoffInit, HandoffMeta } from '@/composables/useToolHandoff'
 
 const { t } = useI18n()
 
@@ -10,6 +12,12 @@ const props = defineProps<{
   stats: QueueStats
   isRunning: boolean
   isZipping?: boolean
+  /** 批量产物的流转配置；meta 为空时不显示「发送到…」 */
+  handoff?: {
+    source: string
+    meta: HandoffMeta | null
+    build: () => HandoffInit | Promise<HandoffInit>
+  } | null
 }>()
 
 const emit = defineEmits<{
@@ -56,6 +64,13 @@ const hasTasks = computed(() => props.stats.total > 0)
       >
         {{ t('toolbar.clear') }}
       </button>
+
+      <HandoffMenu
+        v-if="handoff && handoff.meta"
+        :source="handoff.source"
+        :meta="handoff.meta"
+        :build="handoff.build"
+      />
 
       <button
         v-if="hasDoneTasks"

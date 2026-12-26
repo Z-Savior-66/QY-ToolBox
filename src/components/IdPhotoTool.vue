@@ -5,6 +5,7 @@ import { Download, IdCard, LoaderCircle, Sparkles } from 'lucide-vue-next'
 import ColorPickerField from '@/components/ColorPickerField.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useHandoffTarget } from '@/composables/useToolHandoff'
 import { aiCutoutState, cutoutImage, ensureCutoutReady } from '@/utils/aiCutout'
 import { formatBytes, getBaseName } from '@/utils/format'
 import { selectAllOnFocus } from '@/utils/office/common'
@@ -170,6 +171,8 @@ async function addFiles(files: File[] | FileList) {
 }
 
 defineExpose({ addFiles })
+
+useHandoffTarget('image/idPhoto', (payload) => addFiles(payload.files))
 
 function onPick(event: Event) {
   const input = event.target as HTMLInputElement

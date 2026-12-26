@@ -1,6 +1,6 @@
 # 图片处理
 
-图片工具全部在浏览器本地完成，不上传文件。解码、旋转、缩放与绘制基于 **Canvas**，高质量重采样使用 **pica**（lanczos3）；编码使用 Squoosh 同款 WASM 编码器 **@jsquash**（JPEG / WebP / AVIF / OxiPNG）；HEIC 解码使用 **heic2any**，TIFF 编码使用 **UTIF**；GIF 合成与裁剪使用 **gifenc** 与 **gifuct-js**；自由裁剪基于 **cropperjs**，EXIF 读取使用 **exifr**；AI 人脸修复、主体抠图与高清放大使用 **ONNX Runtime Web** 运行 YuNet、GFPGAN、U2NetP 与 Swin2SR。
+图片工具全部在浏览器本地完成，不上传文件。解码、旋转、缩放与绘制基于 **Canvas**，高质量重采样使用 **pica**（lanczos3）；编码使用 Squoosh 同款 WASM 编码器 **@jsquash**（JPEG / WebP / AVIF / OxiPNG）；HEIC 解码使用 **heic2any**，TIFF 编码使用 **UTIF**；GIF 合成与裁剪使用 **gifenc** 与 **gifuct-js**；自由裁剪基于 **cropperjs**，EXIF 读取使用 **exifr**；画笔局部消除使用自研 **Telea 快速行进修复算法**（Fast Marching Method Inpainting）并在 Web Worker 中运行；AI 人脸修复、主体抠图与高清放大使用 **ONNX Runtime Web** 运行 YuNet、GFPGAN、U2NetP 与 Swin2SR。
 
 ## 功能与实现
 
@@ -22,6 +22,8 @@
 | GIF 裁剪 | 按画面区域逐帧裁剪并重新编码，保留透明通道与帧延时 |
 | SVG 转 PNG | 读取 SVG 固有尺寸或 viewBox，按目标宽高栅格化为 PNG |
 | 九宫格切图 | 按 3 × 3 在原图分辨率下切片，支持单张或打包下载 |
+| 画笔局部消除 | 画笔涂抹 / 橡皮擦遮罩，Web Worker 内运行 Telea 快速行进修复，支持缩放平移、撤销重做与对比原图 |
+| 长图切分 | 按固定高度、等分份数或预览图拖拽水平分割线切片，保持原图分辨率，支持单张或打包 ZIP 下载 |
 
 ## 图片处理
 
@@ -51,6 +53,17 @@
 - AI 放大使用 Swin2SR 2× 模型，将输入按 192 像素分块、16 像素重叠推理，再按权重融合接缝；长边超过 1024 像素时需先缩小。
 - 自由裁剪在 cropperjs 中完成框选、旋转与翻转，导出时按 90° 步进换算画布尺寸，并重新编码为 PNG / JPG / WebP。
 - 隐私打码读取 EXIF 后可查看相机、镜头、拍摄时间与 GPS；区域处理使用马赛克或高斯模糊，导出会重新编码并移除全部元数据。
+
+## 画笔局部消除与长图切分
+
+- **画笔局部消除**：画布支持滚轮以指针为中心缩放（最高约 16 倍）、按钮缩放与适应窗口，按住空格或使用「移动」工具拖拽平移。画笔大小 2~240 px，支持画笔与橡皮擦（按像素胶囊形状写入 / 清除遮罩）；遮罩与每次已应用的修复操作共用撤销 / 重做栈，受条目数与内存预算限制。
+- 按住「对比原图」可随时查看未修改的原图，松开恢复当前编辑状态。
+- 修复算法为 Telea 快速行进法：先以已知区域为边界，通过最小堆按到达时间 T 向掩码内部推进并求解程函方程 |∇T| = 1；每个掩码像素取样半径内（2~10 px）已确定像素，按方向项 |(p−q)·∇T|/|p−q|、距离项 1/|p−q|² 与时间差项 1/(1+|T(p)−T(q)|) 加权平均颜色，再写入像素并继续扩散。相比模糊或马赛克，修复结果沿边界方向延拓周围纹理与渐变，更适合去除文字、水印、路人等局部杂物。
+- 修复在 Web Worker 中执行，传输像素与掩码副本，主线程绘图、缩放与平移保持流畅；处理中显示进度并支持取消（终止 Worker）。单次输入长边超过 4096 px 时先等比缩小再处理，并在界面提示实际处理尺寸。
+- 输出支持 PNG（无损）、JPG（白底）与 WebP，JPG / WebP 可调质量 50%~100%。
+- **长图切分**：固定高度模式每隔设定像素切一刀，最后一段保留余数；等分份数模式按累计取整生成分割线，保证各段高度之和等于原图高度且无空段；手动分割模式在预览图上点击添加分割线、拖动分割线调整位置、点击 × 移除，也可清空全部。
+- 分割线统一取整、排序、去重，仅保留严格位于 (0, 高度) 内的位置；最多切分 200 段，避免极端参数生成过多预览节点与导出任务。
+- 切分直接在原图分辨率下按分段矩形裁切（`drawImage` 不缩放、关闭平滑），保持原图宽度与像素；输出 PNG / JPG / WebP，JPG 使用白色背景。支持逐段单独下载与全部打包为 ZIP；单段或原图任一边超过 16384 px 时提示增加分割线。
 
 ## 处理顺序
 
@@ -116,7 +129,11 @@
 - `src/utils/aiCutout.ts`、`src/workers/aiCutout.worker.ts`：AI 主体抠图调度与推理 Worker
 - `src/utils/aiUpscale.ts`、`src/workers/aiUpscale.worker.ts`：AI 放大调度、分块推理与接缝融合
 - `src/utils/imageProcessing.ts`：自由裁剪与隐私打码
+- `src/utils/inpaint.ts`、`src/utils/brushMask.ts`、`src/utils/editHistory.ts`：Telea 修复算法、遮罩笔迹绘制与撤销 / 重做快照栈
+- `src/utils/inpaintClient.ts`、`src/workers/inpaint.worker.ts`、`src/types/inpaint.ts`：局部消除 Worker 调度与消息协议
+- `src/utils/longImageSplit.ts`：长图分割线生成、规范化、分段与文件命名
+- `src/utils/__tests__/inpaint.spec.ts`、`src/utils/__tests__/longImageSplit.spec.ts`：修复算法、遮罩笔迹、历史栈与切分逻辑单测
 - `src/components/ImagePreview.vue`、`ImageSettings.vue`：图片处理界面
 - `src/components/WatermarkSettings.vue`、`ColorSettings.vue`、`PresetSettings.vue`、`CutoutSettings.vue`、`StitchSettings.vue`、`GifSettings.vue`、`GridSettings.vue`：各工具设置面板
-- `src/components/GifTool.vue`、`GifCropTool.vue`、`SvgToPngTool.vue`、`StitchTool.vue`、`AiCutoutTool.vue`、`IdPhotoTool.vue`、`AiUpscaleTool.vue`、`ImageCropTool.vue`、`ImagePrivacyTool.vue`：独立工具界面
+- `src/components/GifTool.vue`、`GifCropTool.vue`、`SvgToPngTool.vue`、`StitchTool.vue`、`AiCutoutTool.vue`、`IdPhotoTool.vue`、`AiUpscaleTool.vue`、`ImageCropTool.vue`、`ImagePrivacyTool.vue`、`InpaintTool.vue`、`LongImageSplitTool.vue`：独立工具界面
 - `scripts/copy-ort.mjs`、`scripts/fetch-models.mjs`：运行时与模型准备

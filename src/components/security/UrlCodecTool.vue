@@ -5,9 +5,11 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import CopyButton from '@/components/digital/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useHandoffTarget } from '@/composables/useToolHandoff'
 import { useCopyFeedback } from '@/composables/useCopyFeedback'
 import { decodeUrl, encodeUrl, type UrlEncodeScope } from '@/utils/security/urlCodec'
 
+import { selectAllOnFocus } from '@/utils/office/common'
 const props = defineProps<{ feature: string }>()
 
 const { t } = useI18n()
@@ -42,6 +44,12 @@ const metaText = computed(() => {
   return t('security.common.chars', { n: [...resultText.value].length })
 })
 
+useHandoffTarget(
+  () => `security/${props.feature}`,
+  (payload) => {
+    if (payload.text !== null) input.value = payload.text
+  },
+)
 </script>
 
 <template>
@@ -66,6 +74,7 @@ const metaText = computed(() => {
           encodeMode ? t('security.url.textPlaceholder') : t('security.url.encodedPlaceholder')
         "
         class="scrollbar-none mt-3 min-h-[240px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        @focus="selectAllOnFocus"
       ></textarea>
 
       <div v-if="encodeMode" class="mt-4">

@@ -1,6 +1,6 @@
 # 加密工具
 
-加密与编码工具全部在浏览器本地完成，不上传文件，不联网。SHA-1 / SHA-256 / SHA-512 与 AES 基于 **Web Crypto**，SHA3-256 与 BLAKE3 使用 **@noble/hashes**，MD5 / MD2 为本地实现，Base64、URL 与 UTF-8 编解码为纯前端处理；GBK / Big5 等字符集使用 **gbk.js**，RSA 使用 **node-forge**。
+加密与编码工具全部在浏览器本地完成，不上传文件，不联网。SHA-1 / SHA-256 / SHA-512 与 AES 基于 **Web Crypto**，SHA3-256 与 BLAKE3 使用 **@noble/hashes**，MD5 / MD2 为本地实现，Base64、URL 与 UTF-8 编解码为纯前端处理；GBK / Big5 等字符集使用 **gbk.js**，RSA 使用 **node-forge**；HTML 实体编解码使用 **entities**，Unicode 转义为本地实现。
 
 ## 功能与实现
 
@@ -20,6 +20,10 @@
 | UTF-8 编码 | 文本转为十六进制字节，可选大小写、分隔符与 `0x` 前缀 |
 | UTF-8 解码 | 十六进制字节还原为文本，校验非法十六进制与非法 UTF-8 |
 | 文本编码转换 | UTF-8 / GBK / GB18030 / Big5 / Shift_JIS / EUC-KR / UTF-16 与 Hex / Base64 / Percent 字节格式互转 |
+| Unicode 转义编码 | 本地实现，文本转为 `\uXXXX` 或 `\u{XXXXX}`，可设转义范围、写法与大小写 |
+| Unicode 转义解码 | 解析 `\uXXXX` / `\u{XXXXX}` 转义并还原文本，定位非法转义的类型与位置 |
+| HTML 实体编码 | 转为命名、十进制或十六进制实体，可只编码 HTML 特殊字符 |
+| HTML 实体解码 | entities 解析命名实体与十进制、十六进制数字实体 |
 | RSA 加解密 | node-forge 生成 1024–4096 位密钥，OAEP SHA-256 或 PKCS#1 v1.5 加解密，PEM 导入导出 |
 | AES 加解密 | 自有 `QY1:` 格式（AES-256-GCM）与 OpenSSL / crypto-js 兼容格式 |
 
@@ -57,6 +61,14 @@
 - 密码为空、格式非法、解密失败与结果非 UTF-8 分别给出提示；解密成功后标注识别到的格式。
 - 忘记密码无法恢复，加密前请妥善保管。
 
+## Unicode 转义与 HTML 实体
+
+- Unicode 转义默认只编码非 ASCII 字符，可选「非 ASCII 与控制字符」或全部字符；`\uXXXX` 写法下增补平面字符输出为 UTF-16 代理对，`\u{XXXXX}` 写法按码点输出且不补零。
+- 解码支持 `\uXXXX`、`\u{XXXXX}` 与 `\\`，其余反斜杠序列原样保留；遇到位数不足、非法十六进制、超出 `U+10FFFF` 或代理项码点时会提示错误类型与位置。
+- HTML 实体编码支持命名、十进制（`&#169;`）与十六进制（`&#xA9;`）三种格式，十六进制可切换大小写；命名格式下没有命名实体的字符回退为十进制。
+- 勾选「仅特殊字符」时只编码 `& < > " '`，保留中文等非 ASCII 字符原样。
+- HTML 实体解码兼容命名实体、十进制与十六进制写法，部分命名实体缺少分号时也可识别；无法识别的片段原样保留。
+
 ## 相关文件
 
 - `src/utils/security/hash.ts`：SHA 摘要与 MD5 / MD2（SHA3 / BLAKE3 在 `HashTool.vue` 中按需引入 @noble/hashes）
@@ -65,8 +77,10 @@
 - `src/utils/security/utf8.ts`：UTF-8 十六进制编解码
 - `src/utils/security/aes.ts`：AES 加解密
 - `src/utils/security/textEncoding.ts`：字符集与字节格式转换
+- `src/utils/security/unicodeEscape.ts`：Unicode 转义编解码
+- `src/utils/security/htmlEntities.ts`：HTML 实体编解码
 - `src/utils/security/rsa.ts`：RSA 密钥生成与加解密
 - `src/utils/forge.ts`：node-forge 按需加载与 CommonJS / ESM 兼容
-- `src/utils/securityFeatures.ts`：侧边栏加密工具列表（16 项）
-- `src/components/security/`：各加密工具界面组件（摘要类集中在 `HashTool.vue`，另含 `TextEncodingTool.vue`、`RsaTool.vue`）
+- `src/utils/securityFeatures.ts`：侧边栏加密工具列表（18 项）
+- `src/components/security/`：各加密工具界面组件（摘要类集中在 `HashTool.vue`，另含 `TextEncodingTool.vue`、`UnicodeEscapeTool.vue`、`HtmlEntityTool.vue`、`RsaTool.vue`）
 - `src/components/SecurityTool.vue`：加密工具统一容器

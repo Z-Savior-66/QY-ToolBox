@@ -6,7 +6,12 @@ import { Download, LoaderCircle, Play } from 'lucide-vue-next'
 import VideoDropZone from '@/components/VideoDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  createBlobHandoffBuilder,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { formatAudioTime } from '@/utils/audio'
 import { formatBytes, getBaseName } from '@/utils/format'
 import {
@@ -200,6 +205,20 @@ async function downloadZip() {
   }
 }
 
+const handoffMeta = computed<HandoffMeta | null>(() =>
+  frames.value.length ? { kind: 'image', count: frames.value.length } : null,
+)
+
+const buildHandoff = createBlobHandoffBuilder(
+  'image',
+  () =>
+    frames.value.map((frame, index) => ({
+      blob: frame.blob,
+      name: frameName(frame, index),
+    })),
+  { emptyMessage: '没有可发送的帧' },
+)
+
 onBeforeUnmount(() => {
   clearFrames()
   revokeVideoUrl()
@@ -377,6 +396,7 @@ onBeforeUnmount(() => {
           {{ t('video.framesResult') }}
         </h2>
         <div class="flex items-center gap-2">
+          <HandoffMenu source="video/frames" :meta="handoffMeta" :build="buildHandoff" />
           <button type="button" class="clear-btn" @click="clearFrames">
             {{ t('common.clearResult') }}
           </button>

@@ -19,6 +19,12 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
+import HandoffMenu from '@/components/HandoffMenu.vue'
+import {
+  useHandoffTarget,
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { copyText, downloadBlob, readFileText, selectAllOnFocus } from '@/utils/office/common'
 import { buildHtmlDocument, renderMarkdown } from '@/utils/office/markdown'
 import { countText } from '@/utils/office/text'
@@ -221,6 +227,24 @@ function addFiles(files: File[]) {
 
 defineExpose({ addFiles })
 
+useHandoffTarget('office/markdownEditor', (payload) => {
+  if (payload.text !== null) {
+    source.value = payload.text
+    return
+  }
+  const first = payload.files[0]
+  if (first) return loadFile(first)
+})
+
+const handoffMeta = computed<HandoffMeta | null>(() =>
+  source.value.trim() ? { kind: 'markdown', count: 1 } : null,
+)
+
+function buildHandoff(): HandoffInit {
+  if (!source.value.trim()) throw new Error('没有可发送的内容')
+  return { kind: 'markdown', text: source.value, name: 'document.md' }
+}
+
 onBeforeUnmount(() => {
   if (previewTimer) clearTimeout(previewTimer)
   if (copyTimer) clearTimeout(copyTimer)
@@ -319,6 +343,7 @@ void updatePreview()
         <Copy v-else :size="14" />
         {{ copiedKey === 'html' ? t('office.common.copied') : t('office.md.copyHtml') }}
       </button>
+      <HandoffMenu source="office/markdownEditor" :meta="handoffMeta" :build="buildHandoff" />
       <button
         type="button"
         class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

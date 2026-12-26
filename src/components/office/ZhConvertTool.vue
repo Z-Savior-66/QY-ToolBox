@@ -3,7 +3,12 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Download, Languages, Type } from 'lucide-vue-next'
 import SelectField from '@/components/SelectField.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { downloadBlob, readFileText, selectAllOnFocus } from '@/utils/office/common'
 import { convertChinese, type ZhConvertDirection } from '@/utils/office/zhConvert'
 
@@ -64,6 +69,15 @@ async function addFiles(files: File[]) {
 
 defineExpose({ addFiles })
 
+const handoffMeta = computed<HandoffMeta | null>(() =>
+  output.value ? { kind: 'text', count: 1 } : null,
+)
+
+function buildHandoff(): HandoffInit {
+  if (!output.value) throw new Error('没有可发送的结果')
+  return { kind: 'text', text: output.value, name: '简繁转换.txt' }
+}
+
 watch([input, direction], schedule)
 
 onBeforeUnmount(() => {
@@ -121,6 +135,13 @@ onBeforeUnmount(() => {
             {{ t('office.zhConvert.output') }}
           </h3>
           <div class="flex items-center gap-1">
+            <HandoffMenu
+              v-if="output"
+              source="office/zhConvert"
+              :meta="handoffMeta"
+              :build="buildHandoff"
+              compact
+            />
             <button
               v-if="output"
               type="button"

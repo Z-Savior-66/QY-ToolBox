@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from '@/composables/useI18n'
 import { runRegex, type RegexResult } from '@/utils/devTools'
-
+import { selectAllOnFocus } from '@/utils/office/common'
 const { t } = useI18n()
 
 const pattern = ref('')
@@ -72,6 +72,7 @@ const flagOptions = [
           spellcheck="false"
           placeholder="(\\w+)@(\\w+\\.\\w+)"
           class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         />
       </label>
       <div>
@@ -112,6 +113,7 @@ const flagOptions = [
         spellcheck="false"
         placeholder="hello@example.com"
         class="w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        @focus="selectAllOnFocus"
       ></textarea>
     </label>
 

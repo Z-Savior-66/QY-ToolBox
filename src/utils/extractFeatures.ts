@@ -15,7 +15,7 @@ export interface ExtractFeature {
   icon: Component
 }
 
-/** 视频解析侧边栏项，顺序与占位分组保持一致 */
+/** 视频解析侧边栏项 */
 export const EXTRACT_FEATURES: ExtractFeature[] = [
   { key: 'douyin', labelKey: 'extract.douyin', icon: Music2 },
   { key: 'kuaishou', labelKey: 'extract.kuaishou', icon: Video },

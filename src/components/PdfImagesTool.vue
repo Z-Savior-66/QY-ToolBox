@@ -4,7 +4,12 @@ import { saveAs } from 'file-saver'
 import { Download, FileSearch, Images, LoaderCircle, Play } from 'lucide-vue-next'
 import DocDropZone from '@/components/DocDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  createBlobHandoffBuilder,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { formatBytes, getFileExt } from '@/utils/format'
 import { probePdf, type PdfProbe } from '@/utils/pdf'
 import { extractPdfImages, type PdfImagesResult } from '@/utils/docConvert/pdfImages'
@@ -94,6 +99,16 @@ async function process() {
 function download() {
   if (result.value) saveAs(result.value.blob, result.value.fileName)
 }
+
+const handoffMeta = computed<HandoffMeta | null>(() =>
+  result.value?.parts?.length ? { kind: 'image', count: result.value.parts.length } : null,
+)
+
+const buildHandoff = createBlobHandoffBuilder(
+  'image',
+  () => result.value?.parts?.map((part) => ({ blob: part.blob, name: part.name })) ?? [],
+  { emptyMessage: '没有可发送的图片' },
+)
 </script>
 
 <template>
@@ -171,14 +186,17 @@ function download() {
           <Images :size="17" />
           {{ t('pdfImages.result') }}
         </h2>
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
-          @click="download"
-        >
-          <Download :size="14" />
-          {{ t('pdfImages.download') }}
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <HandoffMenu source="doc/pdfExtractImages" :meta="handoffMeta" :build="buildHandoff" />
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+            @click="download"
+          >
+            <Download :size="14" />
+            {{ t('pdfImages.download') }}
+          </button>
+        </div>
       </div>
       <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
         {{ result.fileName }} · {{ formatBytes(result.blob.size) }} ·

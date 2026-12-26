@@ -6,7 +6,7 @@ import AudioDropZone from '@/components/AudioDropZone.vue'
 import { useI18n } from '@/composables/useI18n'
 import { formatBytes, getBaseName, getFileExt } from '@/utils/format'
 import { readAudioTags, writeMp3Tags, type AudioTagInfo } from '@/utils/audioTags'
-
+import { selectAllOnFocus } from '@/utils/office/common'
 const { t } = useI18n()
 
 const file = ref<File | null>(null)
@@ -221,6 +221,7 @@ onBeforeUnmount(() => {
               type="text"
               :disabled="busy || loading"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              @focus="selectAllOnFocus"
             />
           </label>
           <label class="block">
@@ -232,6 +233,7 @@ onBeforeUnmount(() => {
               type="text"
               :disabled="busy || loading"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              @focus="selectAllOnFocus"
             />
           </label>
           <label class="block">
@@ -243,6 +245,7 @@ onBeforeUnmount(() => {
               type="text"
               :disabled="busy || loading"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              @focus="selectAllOnFocus"
             />
           </label>
           <label class="block">
@@ -267,6 +270,7 @@ onBeforeUnmount(() => {
               type="text"
               :disabled="busy || loading"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              @focus="selectAllOnFocus"
             />
           </label>
         </div>

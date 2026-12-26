@@ -4,12 +4,18 @@ import { Download, LoaderCircle, Trash2 } from 'lucide-vue-next'
 import type { ImageTask } from '@/types'
 import { blobToExt, blobToLabel, compressionRatio, formatBytes } from '@/utils/format'
 import { useI18n } from '@/composables/useI18n'
+import HandoffMenu from '@/components/HandoffMenu.vue'
+import {
+  createBlobHandoffBuilder,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 
 const { t } = useI18n()
 
 const props = defineProps<{
   task: ImageTask
   disabled?: boolean
+  handoffSource?: string | null
 }>()
 
 const infoRef = ref<HTMLElement | null>(null)
@@ -131,6 +137,13 @@ const ratio = computed(() => {
 const downloadName = computed(() => `${props.task.baseName}.${blobToExt(props.task.resultBlob)}`)
 
 const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
+
+const handoffMeta = computed<HandoffMeta>(() => ({ kind: 'image', count: 1 }))
+
+const buildHandoff = createBlobHandoffBuilder('image', () => props.task.resultBlob, {
+  name: () => downloadName.value,
+  emptyMessage: '任务尚未生成结果',
+})
 </script>
 
 <template>
@@ -261,6 +274,13 @@ const resultFormatLabel = computed(() => blobToLabel(props.task.resultBlob))
         >
           {{ task.status === 'error' ? t('task.retry') : t('task.reprocess') }}
         </button>
+        <HandoffMenu
+          v-if="task.status === 'done' && task.resultBlob && handoffSource"
+          :source="handoffSource"
+          :meta="handoffMeta"
+          :build="buildHandoff"
+          compact
+        />
         <div class="ml-auto flex min-w-0 items-center gap-2">
           <span
             v-if="task.status === 'done'"

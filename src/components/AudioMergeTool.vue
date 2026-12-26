@@ -4,7 +4,12 @@ import { saveAs } from 'file-saver'
 import { ChevronDown, ChevronUp, Download, LoaderCircle, Pause, Play, Trash2 } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  createBlobHandoffBuilder,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import {
   decodeAudioFile,
   encodeWav,
@@ -18,7 +23,7 @@ import {
   isLossyFormat,
   type AudioOutputFormat,
 } from '@/utils/audioConvert'
-import { genId } from '@/utils/format'
+import { formatBytes, genId } from '@/utils/format'
 
 const { t } = useI18n()
 
@@ -40,6 +45,8 @@ const volume = ref(20)
 /** 相邻音频交叉淡化时长（秒） */
 const crossfade = ref(0)
 const playProgress = ref(0)
+const resultBlob = ref<Blob | null>(null)
+const resultName = ref('')
 let source: AudioBufferSourceNode | null = null
 let gainNode: GainNode | null = null
 let rafId = 0
@@ -111,11 +118,13 @@ function stop() {
   isPlaying.value = false
 }
 
-/** 列表变化后合并缓存与进度失效 */
+/** 列表变化后合并缓存、进度与导出结果失效 */
 function invalidate() {
   stop()
   mergedCache = null
   playProgress.value = 0
+  resultBlob.value = null
+  resultName.value = ''
 }
 
 function tick() {
@@ -252,10 +261,14 @@ watch(crossfade, invalidate)
 
 function onFormatChange(value: string | number) {
   format.value = value as AudioOutputFormat
+  resultBlob.value = null
+  resultName.value = ''
 }
 
 function onBitrateChange(value: string | number) {
   bitrate.value = Number(value)
+  resultBlob.value = null
+  resultName.value = ''
 }
 
 async function exportMerge() {
@@ -263,6 +276,8 @@ async function exportMerge() {
   isExporting.value = true
   stop()
   errorText.value = ''
+  resultBlob.value = null
+  resultName.value = ''
   try {
     const merged = mergeAudioBuffers(
       items.value.map((item) => item.buffer),
@@ -270,13 +285,22 @@ async function exportMerge() {
     )
     const wav = encodeWav(merged)
     const blob = await convertAudio(wav, { format: format.value, bitrate: bitrate.value })
-    saveAs(blob, `合并音频.${AUDIO_FORMAT_META[format.value].extension}`)
+    const name = `合并音频.${AUDIO_FORMAT_META[format.value].extension}`
+    saveAs(blob, name)
+    resultBlob.value = blob
+    resultName.value = name
   } catch {
     errorText.value = t('audio.convertError')
   } finally {
     isExporting.value = false
   }
 }
+
+const handoffMeta: HandoffMeta = { kind: 'audio', count: 1 }
+
+const buildHandoff = createBlobHandoffBuilder('audio', () => resultBlob.value, {
+  name: () => resultName.value,
+})
 
 onBeforeUnmount(stop)
 </script>
@@ -492,6 +516,18 @@ onBeforeUnmount(stop)
           <Download v-else :size="14" />
           {{ isExporting ? t('audio.exporting') : t('audio.mergeExport') }}
         </button>
+      </div>
+    </section>
+
+    <section
+      v-if="resultBlob"
+      class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          {{ resultName }} · {{ formatBytes(resultBlob.size) }}
+        </p>
+        <HandoffMenu source="audio/merge" :meta="handoffMeta" :build="buildHandoff" />
       </div>
     </section>
 

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
-
+import { selectAllOnFocus } from '@/utils/office/common'
 const { t } = useI18n()
 
 const input = ref('')
@@ -54,6 +54,7 @@ const invalid = computed(() => input.value.trim().length > 0 && !parsed.value)
         spellcheck="false"
         placeholder="https://example.com/path?name=value"
         class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        @focus="selectAllOnFocus"
       />
     </label>
 

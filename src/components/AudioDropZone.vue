@@ -55,7 +55,9 @@ function onDrop(e: DragEvent) {
         t('dropzone.click')
       }}</span>
     </p>
-    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('audio.uploadHint') }}</p>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+      {{ t('audio.uploadHint') }}{{ multiple ? t('common.multipleSuffix') : '' }}
+    </p>
     <input
       ref="fileRef"
       type="file"

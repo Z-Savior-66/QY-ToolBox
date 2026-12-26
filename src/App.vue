@@ -46,11 +46,14 @@ import ExcelTool from '@/components/ExcelTool.vue'
 import PdfTool from '@/components/PdfTool.vue'
 import PdfOcrTool from '@/components/PdfOcrTool.vue'
 import PdfExtraTool from '@/components/PdfExtraTool.vue'
+import PdfSignatureTool from '@/components/PdfSignatureTool.vue'
 import PdfImagesTool from '@/components/PdfImagesTool.vue'
 import AiCutoutTool from '@/components/AiCutoutTool.vue'
 import AiUpscaleTool from '@/components/AiUpscaleTool.vue'
 import ImageCropTool from '@/components/ImageCropTool.vue'
 import ImagePrivacyTool from '@/components/ImagePrivacyTool.vue'
+import InpaintTool from '@/components/InpaintTool.vue'
+import LongImageSplitTool from '@/components/LongImageSplitTool.vue'
 import ImageSettings from '@/components/ImageSettings.vue'
 import ColorPreview from '@/components/ColorPreview.vue'
 import ColorSettings from '@/components/ColorSettings.vue'
@@ -70,13 +73,13 @@ import DigitalTool from '@/components/DigitalTool.vue'
 import SecurityTool from '@/components/SecurityTool.vue'
 import UnitsTool from '@/components/UnitsTool.vue'
 import DevTool from '@/components/DevTool.vue'
-import SidebarPlaceholderGroup from '@/components/SidebarPlaceholderGroup.vue'
 import SponsorDialog from '@/components/SponsorDialog.vue'
 import VideoTool from '@/components/VideoTool.vue'
 import VideoLosslessTool from '@/components/VideoLosslessTool.vue'
 import VideoFramesTool from '@/components/VideoFramesTool.vue'
 import GifToVideoTool from '@/components/GifToVideoTool.vue'
 import SubtitleTool from '@/components/SubtitleTool.vue'
+import SubtitleEditorTool from '@/components/SubtitleEditorTool.vue'
 import IdPhotoTool from '@/components/IdPhotoTool.vue'
 import VideoExtractTool from '@/components/VideoExtractTool.vue'
 import WatermarkPreview from '@/components/WatermarkPreview.vue'
@@ -87,6 +90,11 @@ import ImagePreview from '@/components/ImagePreview.vue'
 import SeasonBackground from '@/components/SeasonBackground.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
+import {
+  createBlobHandoffBuilder,
+  registerToolNavigator,
+  useHandoffTarget,
+} from '@/composables/useToolHandoff'
 import { IMAGE_FEATURES } from '@/utils/imageFeatures'
 import { DEV_FEATURES } from '@/utils/devFeatures'
 import {
@@ -110,11 +118,6 @@ import { OFFICE_FEATURES } from '@/utils/officeFeatures'
 import { DIGITAL_FEATURES } from '@/utils/digitalFeatures'
 import { SECURITY_FEATURES } from '@/utils/securityFeatures'
 import { UNIT_FEATURES } from '@/utils/unitFeatures'
-import {
-  PLACEHOLDER_GROUPS_AFTER_AUDIO,
-  PLACEHOLDER_GROUPS_BEFORE_VIDEO,
-  type PlaceholderFeature,
-} from '@/utils/placeholderGroups'
 import { useTheme } from '@/composables/useTheme'
 import { moveListboxFocus } from '@/utils/listboxKeyboard'
 import { useI18n } from '@/composables/useI18n'
@@ -220,6 +223,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('hashchange', onHashChange)
   desktopQuery.removeEventListener('change', onDesktopChange)
+  registerToolNavigator(null)
   document.body.style.overflow = ''
   if (expandTimer) clearTimeout(expandTimer)
 })
@@ -245,6 +249,8 @@ const activeTool = ref<
   | 'aiUpscale'
   | 'imageCrop'
   | 'imagePrivacy'
+  | 'inpaint'
+  | 'longSplit'
   | 'stitch'
   | 'gif'
   | 'restore'
@@ -288,6 +294,7 @@ const isPdfExtra = computed(() =>
   ].includes(selectedDoc.value),
 )
 const isPdfImages = computed(() => selectedDoc.value === 'pdfExtractImages')
+const isPdfSignature = computed(() => selectedDoc.value === 'pdfSignature')
 /** 文档转换下拉菜单与当前转换项 */
 const convertMenuOpen = ref(false)
 const selectedConvert = ref(CONVERT_FEATURES[0].key)
@@ -392,6 +399,12 @@ function onHashChange() {
   if (entry && entry.id !== currentToolEntry.value?.id) openToolEntry(entry)
 }
 
+/** 跨工具流转：由总线按工具 ID 切换到目标工具 */
+registerToolNavigator((toolId) => {
+  const entry = TOOL_ENTRY_MAP.get(toolId)
+  if (entry) openToolEntry(entry)
+})
+
 /** 主区域顶部的功能主标题；办公辅助与视频解析自带标题，不在此重复 */
 const activeModuleHeader = computed<{ icon: Component; title: string } | null>(() => {
   const nav = navItems.find((item) => item.key === selectedTool.value)
@@ -421,8 +434,6 @@ const activeModuleHeader = computed<{ icon: Component; title: string } | null>((
 })
 /** 视频解析通过 Worker 解析各平台公开内容；未配置 Worker 地址时保持占位 */
 const extractComingSoon = !isLocalExtractPage() && !hasRemoteExtractService()
-/** 占位工具分组：同一时间只展开一个 */
-const placeholderMenuOpen = ref<string | null>(null)
 /** 侧边栏是否已滚动，用于让吸顶标题底部贴合内容 */
 const sidebarScrolled = ref(false)
 
@@ -443,7 +454,6 @@ function toggleImageMenu() {
     securityMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     // 展开即切换到图片处理分组
     if (
       activeTool.value === 'audio' ||
@@ -476,7 +486,6 @@ function toggleAudioMenu() {
     securityMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     // 展开即切换到音频处理分组
     if (activeTool.value !== 'audio') {
       previewTask.value = null
@@ -498,7 +507,6 @@ function toggleVideoMenu() {
     securityMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     // 展开即切换到视频处理分组
     if (activeTool.value !== 'video') {
       previewTask.value = null
@@ -521,7 +529,6 @@ function toggleDocMenu() {
     securityMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     if (activeTool.value !== 'doc') {
       previewTask.value = null
       activeTool.value = 'doc'
@@ -550,7 +557,6 @@ function toggleConvertMenu() {
     securityMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     if (activeTool.value !== 'convert') {
       previewTask.value = null
       activeTool.value = 'convert'
@@ -580,7 +586,6 @@ function toggleExtractMenu() {
     securityMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     if (activeTool.value !== 'extract') {
       previewTask.value = null
       activeTool.value = 'extract'
@@ -610,7 +615,6 @@ function toggleOfficeMenu() {
     securityMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     if (activeTool.value !== 'office') {
       previewTask.value = null
       activeTool.value = 'office'
@@ -639,7 +643,6 @@ function toggleDigitalMenu() {
     securityMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     if (activeTool.value !== 'digital') {
       previewTask.value = null
       activeTool.value = 'digital'
@@ -668,7 +671,6 @@ function toggleSecurityMenu() {
     digitalMenuOpen.value = false
     unitMenuOpen.value = false
     devMenuOpen.value = false
-    placeholderMenuOpen.value = null
     if (activeTool.value !== 'security') {
       previewTask.value = null
       activeTool.value = 'security'
@@ -696,7 +698,6 @@ function toggleUnitMenu() {
     officeMenuOpen.value = false
     digitalMenuOpen.value = false
     securityMenuOpen.value = false
-    placeholderMenuOpen.value = null
     if (activeTool.value !== 'unit') {
       previewTask.value = null
       activeTool.value = 'unit'
@@ -725,7 +726,6 @@ function toggleDevMenu() {
     digitalMenuOpen.value = false
     securityMenuOpen.value = false
     unitMenuOpen.value = false
-    placeholderMenuOpen.value = null
     if (activeTool.value !== 'dev') {
       previewTask.value = null
       activeTool.value = 'dev'
@@ -738,28 +738,6 @@ function selectDev(key: string) {
   if (activeTool.value !== 'dev') previewTask.value = null
   activeTool.value = 'dev'
   closeMobileSidebar()
-}
-
-/** 占位分组展开时收起其它菜单，但不切换主内容 */
-function togglePlaceholderMenu(key: string) {
-  placeholderMenuOpen.value = placeholderMenuOpen.value === key ? null : key
-  if (placeholderMenuOpen.value) {
-    toolMenuOpen.value = false
-    audioMenuOpen.value = false
-    videoMenuOpen.value = false
-    docMenuOpen.value = false
-    convertMenuOpen.value = false
-    extractMenuOpen.value = false
-    officeMenuOpen.value = false
-    digitalMenuOpen.value = false
-    securityMenuOpen.value = false
-    unitMenuOpen.value = false
-    devMenuOpen.value = false
-  }
-}
-
-function onPlaceholderFeature(feature: PlaceholderFeature) {
-  showToast(`${t(feature.labelKey)} · ${t('nav.soon')}`)
 }
 
 /** 分组菜单展开/收起时同时动画高度，避免切换分组时布局突然跳动 */
@@ -1023,6 +1001,52 @@ const restorePreviewUrl = computed(() => restoreQueue.tasks.value[0]?.sourceUrl 
 /** 修复队列是否已有图片（自动修复需要图片） */
 const restoreHasImage = computed(() => restoreQueue.tasks.value.length > 0)
 
+/** 队列工具的流转来源标识；仅这些队列的产物提供「发送到…」 */
+const queueHandoffSource = computed<string | null>(() => {
+  if (activeTool.value === 'cutout') return 'image/cutout'
+  if (activeTool.value === 'color') return 'image/color'
+  return null
+})
+
+/** 已完成任务的结果文件，供批量流转使用 */
+function doneResultFiles() {
+  return tasks.value
+    .filter((task) => task.status === 'done' && task.resultBlob)
+    .map((task) => {
+      const blob = task.resultBlob as Blob
+      return { blob, name: `${task.baseName}.${blobToExt(blob)}` }
+    })
+}
+
+/** 队列批量产物 → image/stitch 或图片转 PDF 等多图工具 */
+const queueHandoff = computed(() => {
+  const source = queueHandoffSource.value
+  if (!source) return null
+  const files = doneResultFiles()
+  return {
+    source,
+    meta: files.length ? { kind: 'image' as const, count: files.length } : null,
+    build: createBlobHandoffBuilder('image', doneResultFiles),
+  }
+})
+
+function addFilesToQueue(queue: ReturnType<typeof useTaskQueue>, files: File[]) {
+  return queue.addFiles(files).then((skipped) => {
+    if (!skipped.length) return
+    showToast(
+      t('toast.skipped', {
+        n: skipped.length,
+        names: `${skipped.slice(0, 3).join('、')}${skipped.length > 3 ? '…' : ''}`,
+      }),
+      'error',
+    )
+  })
+}
+
+useHandoffTarget('image/image', (payload) => addFilesToQueue(imageQueue, payload.files))
+useHandoffTarget('image/watermark', (payload) => addFilesToQueue(watermarkQueue, payload.files))
+useHandoffTarget('image/color', (payload) => addFilesToQueue(colorQueue, payload.files))
+
 function removeTask(id: string) {
   activeQueue.value.removeTask(id)
 }
@@ -1098,24 +1122,28 @@ const videoLosslessRef = ref<InstanceType<typeof VideoLosslessTool> | null>(null
 const videoFramesRef = ref<InstanceType<typeof VideoFramesTool> | null>(null)
 const gifToVideoRef = ref<InstanceType<typeof GifToVideoTool> | null>(null)
 const subtitleRef = ref<InstanceType<typeof SubtitleTool> | null>(null)
+const subtitleEditorRef = ref<InstanceType<typeof SubtitleEditorTool> | null>(null)
 /** 无损剪切/合并由独立组件处理，避免 VideoTool 通用链路误判 */
 const isLosslessVideo = computed(
   () => selectedVideo.value === 'losslessTrim' || selectedVideo.value === 'losslessMerge',
 )
 const isStandaloneVideo = computed(() =>
-  ['frames', 'gifToVideo', 'subtitle'].includes(selectedVideo.value),
+  ['frames', 'gifToVideo', 'subtitle', 'subtitleEditor'].includes(selectedVideo.value),
 )
 const gifCropRef = ref<InstanceType<typeof GifCropTool> | null>(null)
 const svgToPngRef = ref<InstanceType<typeof SvgToPngTool> | null>(null)
 const pdfRef = ref<InstanceType<typeof PdfTool> | null>(null)
 const pdfOcrRef = ref<InstanceType<typeof PdfOcrTool> | null>(null)
 const pdfExtraRef = ref<InstanceType<typeof PdfExtraTool> | null>(null)
+const pdfSignatureRef = ref<InstanceType<typeof PdfSignatureTool> | null>(null)
 const pdfImagesRef = ref<InstanceType<typeof PdfImagesTool> | null>(null)
 const aiCutoutRef = ref<InstanceType<typeof AiCutoutTool> | null>(null)
 const idPhotoRef = ref<InstanceType<typeof IdPhotoTool> | null>(null)
 const aiUpscaleRef = ref<InstanceType<typeof AiUpscaleTool> | null>(null)
 const imageCropRef = ref<InstanceType<typeof ImageCropTool> | null>(null)
 const imagePrivacyRef = ref<InstanceType<typeof ImagePrivacyTool> | null>(null)
+const inpaintRef = ref<InstanceType<typeof InpaintTool> | null>(null)
+const longSplitRef = ref<InstanceType<typeof LongImageSplitTool> | null>(null)
 const excelRef = ref<InstanceType<typeof ExcelTool> | null>(null)
 const convertRef = ref<InstanceType<typeof DocConvertTool> | null>(null)
 const officeRef = ref<InstanceType<typeof OfficeTool> | null>(null)
@@ -1203,6 +1231,8 @@ async function onFiles(files: FileList) {
       await gifToVideoRef.value?.addFiles(Array.from(files))
     } else if (selectedVideo.value === 'subtitle') {
       await subtitleRef.value?.addFiles(Array.from(files))
+    } else if (selectedVideo.value === 'subtitleEditor') {
+      await subtitleEditorRef.value?.addFiles(Array.from(files))
     } else {
       await videoRef.value?.addFiles(Array.from(files))
     }
@@ -1236,10 +1266,20 @@ async function onFiles(files: FileList) {
     await imagePrivacyRef.value?.addFiles(Array.from(files))
     return
   }
+  if (activeTool.value === 'inpaint') {
+    await inpaintRef.value?.addFiles(Array.from(files))
+    return
+  }
+  if (activeTool.value === 'longSplit') {
+    await longSplitRef.value?.addFiles(Array.from(files))
+    return
+  }
   if (activeTool.value === 'doc') {
     const kind = DOC_FEATURES.find((item) => item.key === selectedDoc.value)?.kind
     if (selectedDoc.value === 'pdfOcr') {
       await pdfOcrRef.value?.addFiles(Array.from(files))
+    } else if (isPdfSignature.value) {
+      await pdfSignatureRef.value?.addFiles(Array.from(files))
     } else if (isPdfImages.value) {
       await pdfImagesRef.value?.addFiles(Array.from(files))
     } else if (isPdfExtra.value) {
@@ -1650,8 +1690,7 @@ onBeforeUnmount(() => {
                   officeMenuOpen ||
                   digitalMenuOpen ||
                   securityMenuOpen ||
-                  devMenuOpen ||
-                  placeholderMenuOpen
+                  devMenuOpen
                     ? 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                     : 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                 "
@@ -1739,7 +1778,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'doc' && !placeholderMenuOpen
+                  activeTool === 'doc'
                     ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                     : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                 "
@@ -1898,18 +1937,6 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
-            <!-- 常用工具占位分组（视频处理之前） -->
-            <SidebarPlaceholderGroup
-              v-for="group in PLACEHOLDER_GROUPS_BEFORE_VIDEO"
-              :key="group.key"
-              :group="group"
-              :open="placeholderMenuOpen === group.key"
-              :menu-transition="menuTransition"
-              :scrolled="sidebarScrolled"
-              @toggle="togglePlaceholderMenu"
-              @feature="onPlaceholderFeature"
-            />
-
             <!-- 视频处理下拉选择 -->
             <div>
               <div class="sticky top-0 z-10 rounded-md bg-white/80 dark:bg-gray-900/80">
@@ -1917,7 +1944,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'video' && !placeholderMenuOpen
+                  activeTool === 'video'
                     ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                     : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                 "
@@ -2005,7 +2032,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                 :class="
-                  activeTool === 'audio' && !videoMenuOpen && !placeholderMenuOpen
+                  activeTool === 'audio' && !videoMenuOpen
                     ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                     : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                 "
@@ -2094,7 +2121,7 @@ onBeforeUnmount(() => {
                   :disabled="extractComingSoon"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                   :class="
-                    activeTool === 'extract' && !placeholderMenuOpen
+                    activeTool === 'extract'
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                       : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
@@ -2190,7 +2217,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
-                    activeTool === 'office' && !placeholderMenuOpen
+                    activeTool === 'office'
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                       : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
@@ -2272,7 +2299,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
-                    activeTool === 'digital' && !placeholderMenuOpen
+                    activeTool === 'digital'
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                       : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
@@ -2354,7 +2381,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
-                    activeTool === 'security' && !placeholderMenuOpen
+                    activeTool === 'security'
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                       : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
@@ -2438,7 +2465,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
-                    activeTool === 'unit' && !placeholderMenuOpen
+                    activeTool === 'unit'
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                       : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
@@ -2520,7 +2547,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors"
                   :class="
-                    activeTool === 'dev' && !placeholderMenuOpen
+                    activeTool === 'dev'
                       ? 'bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70'
                       : 'bg-transparent text-gray-500 hover:bg-gray-200/70 dark:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700/90'
                   "
@@ -2594,18 +2621,6 @@ onBeforeUnmount(() => {
                 </div>
               </Transition>
             </div>
-
-            <!-- 常用工具占位分组（音频处理之后） -->
-            <SidebarPlaceholderGroup
-              v-for="group in PLACEHOLDER_GROUPS_AFTER_AUDIO"
-              :key="group.key"
-              :group="group"
-              :open="placeholderMenuOpen === group.key"
-              :menu-transition="menuTransition"
-              :scrolled="sidebarScrolled"
-              @toggle="togglePlaceholderMenu"
-              @feature="onPlaceholderFeature"
-            />
             </div>
             <button
               type="button"
@@ -2636,9 +2651,12 @@ onBeforeUnmount(() => {
           <AiUpscaleTool v-show="activeTool === 'aiUpscale'" ref="aiUpscaleRef" />
           <ImageCropTool v-show="activeTool === 'imageCrop'" ref="imageCropRef" />
           <ImagePrivacyTool v-show="activeTool === 'imagePrivacy'" ref="imagePrivacyRef" />
-          <PdfTool v-show="activeTool === 'doc' && isPdfDoc && selectedDoc !== 'pdfOcr' && !isPdfExtra && !isPdfImages" ref="pdfRef" :feature="selectedDoc" />
+          <InpaintTool v-show="activeTool === 'inpaint'" ref="inpaintRef" />
+          <LongImageSplitTool v-show="activeTool === 'longSplit'" ref="longSplitRef" />
+          <PdfTool v-show="activeTool === 'doc' && isPdfDoc && selectedDoc !== 'pdfOcr' && !isPdfExtra && !isPdfSignature && !isPdfImages" ref="pdfRef" :feature="selectedDoc" />
           <PdfOcrTool v-show="activeTool === 'doc' && selectedDoc === 'pdfOcr'" ref="pdfOcrRef" />
           <PdfExtraTool v-show="activeTool === 'doc' && isPdfExtra" ref="pdfExtraRef" :feature="selectedDoc" />
+          <PdfSignatureTool v-show="activeTool === 'doc' && isPdfSignature" ref="pdfSignatureRef" />
           <PdfImagesTool v-show="activeTool === 'doc' && isPdfImages" ref="pdfImagesRef" />
           <ExcelTool v-show="activeTool === 'doc' && isExcelDoc" ref="excelRef" :feature="selectedDoc" />
           <DocConvertTool
@@ -2667,6 +2685,10 @@ onBeforeUnmount(() => {
           <SubtitleTool
             v-show="activeTool === 'video' && selectedVideo === 'subtitle'"
             ref="subtitleRef"
+          />
+          <SubtitleEditorTool
+            v-show="activeTool === 'video' && selectedVideo === 'subtitleEditor'"
+            ref="subtitleEditorRef"
           />
           <AudioConvertTool v-show="activeTool === 'audio' && selectedAudio === 'format'" />
           <AudioTrimTool v-show="activeTool === 'audio' && selectedAudio === 'trim'" />
@@ -2711,6 +2733,8 @@ onBeforeUnmount(() => {
               activeTool !== 'aiUpscale' &&
               activeTool !== 'imageCrop' &&
               activeTool !== 'imagePrivacy' &&
+              activeTool !== 'inpaint' &&
+              activeTool !== 'longSplit' &&
               activeTool !== 'doc' &&
               activeTool !== 'convert' &&
               activeTool !== 'extract' &&
@@ -2802,6 +2826,7 @@ onBeforeUnmount(() => {
                 :stats="stats"
                 :is-running="isRunning"
                 :is-zipping="isZipping"
+                :handoff="queueHandoff"
                 @process-all="processAll"
                 @reprocess-all="reprocessAll"
                 @clear="clearAll"
@@ -2811,6 +2836,7 @@ onBeforeUnmount(() => {
               <TaskList
                 :tasks="tasks"
                 :disabled="isRunning"
+                :handoff-source="queueHandoffSource"
                 @remove="removeTask"
                 @retry="processTask"
                 @download="onDownload"

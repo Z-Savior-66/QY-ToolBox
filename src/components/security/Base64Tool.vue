@@ -5,8 +5,9 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import CopyButton from '@/components/digital/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useHandoffTarget } from '@/composables/useToolHandoff'
 import { useCopyFeedback } from '@/composables/useCopyFeedback'
-import { downloadBlob, getBaseName, readFileBuffer, readFileText } from '@/utils/office/common'
+import { downloadBlob, getBaseName, readFileBuffer, readFileText, selectAllOnFocus } from '@/utils/office/common'
 import { formatBytes } from '@/utils/format'
 import { base64ToBytes, bytesToBase64, decodeUtf8, encodeUtf8 } from '@/utils/security/encoding'
 
@@ -176,6 +177,26 @@ async function addFiles(files: File[]) {
 }
 
 defineExpose({ addFiles })
+
+useHandoffTarget(
+  () => `security/${props.feature}`,
+  (payload) => {
+    const content = payload.text ?? ''
+    if (!content) return
+    readError.value = ''
+    if (decodeMode.value) {
+      decodeFileToken += 1
+      decodeFile.value = null
+      decodeInput.value = content
+    } else {
+      fileToken += 1
+      file.value = null
+      fileBytes.value = null
+      mode.value = 'text'
+      text.value = content
+    }
+  },
+)
 </script>
 
 <template>
@@ -209,6 +230,7 @@ defineExpose({ addFiles })
             spellcheck="false"
             :placeholder="t('security.base64.textPlaceholder')"
             class="scrollbar-none mt-3 min-h-[200px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           ></textarea>
         </template>
 
@@ -274,6 +296,7 @@ defineExpose({ addFiles })
           spellcheck="false"
           :placeholder="t('security.base64.dataPlaceholder')"
           class="scrollbar-none mt-3 min-h-[240px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         ></textarea>
         <div class="mt-3">
           <button

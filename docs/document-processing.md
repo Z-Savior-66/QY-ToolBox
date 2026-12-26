@@ -24,6 +24,7 @@
 | PDF 文本对比 | pdfjs 逐页提取文字，CJK 用 `diffChars`、其余用 `diffWords`，按页展示增删差异 |
 | PDF 修复 | qpdf `check` 输出结构警告，`--object-streams=generate` 重写文件修复交叉引用与损坏对象 |
 | PDF 多页拼版 | `embedPages` 嵌入全部页面，按 2 / 4 / 6 / 9 宫格缩放绘制到 A4、Letter 或原页面尺寸的新页面 |
+| PDF 手写签名 | pdfjs 逐页渲染预览并支持翻页、缩放；Canvas 签名板基于 Pointer Events 书写、二次贝塞尔中点平滑，支持多色、线宽、撤销、清空、localStorage 常用签名与导入透明签名图；签名和日期戳按显示页坐标摆放，可拖拽、四角等比缩放、删除；pdf-lib 嵌入高清 PNG 并按页面旋转角写入新 PDF |
 | Excel 合并 | ExcelJS 读取多个工作簿，通过 `worksheet.model` 复制工作表，保留样式、合并单元格和图片 |
 | Excel 分割 | 按工作表拆分为多个文件，或按行数拆分并重复标题行；多文件打包为 ZIP |
 
@@ -37,9 +38,18 @@
 - 页码、裁剪与盖章作用于全部页面；裁剪边距之和超过页面尺寸时会拒绝处理；盖章仅接受 PNG / JPG，透明 PNG 可直接作为电子印章。
 - 提取图片只导出页面内嵌的位图，矢量图形与文字不会包含；可设置最小边长过滤图标与装饰，保留透明通道，多图按“页码-序号”命名后打包。
 
+## PDF 手写签名
+
+- 签名板使用 Pointer Events 同时支持鼠标、手指与触控笔，笔迹按相邻采样点中点做二次贝塞尔平滑；放置或保存前裁剪透明边缘，保留高清 PNG。
+- 签名与日期戳的位置记录在旋转后显示页面的坐标（左上角为原点，单位 pt），写入时结合页面 CropBox 与 `/Rotate` 换算为 PDF 用户坐标并反向旋转图片，使旋转页面上的签名保持正立、位置与预览一致。
+- 可开启「同时添加日期戳」在签名下方附带日期，也可单独选择日期添加到当前页；日期戳按约 3 倍显示字号渲染为透明 PNG 后嵌入。
+- 常用签名保存在浏览器 `localStorage`（`qingyan-toolbox:pdf-signatures:v1`），最多 12 个，仅保存在本机，清除浏览器数据后会丢失。
+- 预览中拖动、缩放即时更新叠加层，导出时一次性写入；预览缩放只影响显示，不影响写入尺寸。
+
 ## 依赖与限制
 
 - PDF 页面操作不处理加密文档；遇到加密 PDF 时请先使用「PDF 解锁」。
+- PDF 手写签名不处理加密文档；常用签名保存在本机浏览器，不会上传。
 - PDF 压缩是无损优化，不会降低图片分辨率；扫描件/图片型 PDF 的体积下降可能有限。
 - PDF 水印以图片形式嵌入，页面文字层不会被修改。
 - Excel 支持 `.xlsx` / `.xlsm`；不支持旧版 `.xls`。
@@ -50,6 +60,7 @@
 
 - `src/utils/pdf.ts`：PDF 页面操作、水印、压缩、加解密入口
 - `src/utils/pdfExtra.ts`：页码、裁剪、表单、盖章、对比、修复与拼版
+- `src/utils/pdfSignature.ts`：签名坐标换算、位置调整与 PDF 写入
 - `src/utils/pdfOcr.ts`：可搜索 PDF 生成
 - `src/utils/docConvert/pdfImages.ts`：PDF 内嵌图片提取
 - `src/utils/qpdf.ts`：qpdf Worker 封装（含结构检查）
@@ -57,8 +68,9 @@
 - `src/utils/excel.ts`：Excel 合并与拆分
 - `src/components/PdfTool.vue`：PDF 页面工具界面
 - `src/components/PdfExtraTool.vue`：PDF 增强工具界面
+- `src/components/PdfSignatureTool.vue`：PDF 手写签名界面
 - `src/components/PdfOcrTool.vue`：PDF OCR 界面
 - `src/components/PdfImagesTool.vue`：PDF 图片提取界面
 - `src/components/ExcelTool.vue`：Excel 工具界面
 - `src/components/DocDropZone.vue`：文档上传区
-- `src/utils/docFeatures.ts`：文档工具列表（20 项）
+- `src/utils/docFeatures.ts`：文档工具列表（21 项）

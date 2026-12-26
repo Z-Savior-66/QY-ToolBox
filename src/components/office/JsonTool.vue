@@ -13,6 +13,12 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
+import HandoffMenu from '@/components/HandoffMenu.vue'
+import {
+  useHandoffTarget,
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { copyText, downloadBlob, readFileText, selectAllOnFocus } from '@/utils/office/common'
 import {
   jsonValueType,
@@ -200,6 +206,25 @@ function valueClass(type: string): string {
 
 defineExpose({ addFiles })
 
+useHandoffTarget('office/jsonEditor', (payload) => {
+  if (payload.text !== null) {
+    source.value = payload.text
+    collapsed.value = new Set()
+    return
+  }
+  const first = payload.files[0]
+  if (first) return loadFile(first)
+})
+
+const handoffMeta = computed<HandoffMeta | null>(() =>
+  isValid.value ? { kind: 'json', count: 1 } : null,
+)
+
+function buildHandoff(): HandoffInit {
+  if (!source.value.trim()) throw new Error('没有可发送的内容')
+  return { kind: 'json', text: source.value, name: 'data.json' }
+}
+
 onBeforeUnmount(() => {
   if (copyTimer) clearTimeout(copyTimer)
 })
@@ -274,6 +299,12 @@ onBeforeUnmount(() => {
           <Copy v-else :size="13" />
           {{ copiedKey === 'json' ? t('office.common.copied') : t('office.json.copy') }}
         </button>
+        <HandoffMenu
+          source="office/jsonEditor"
+          :meta="handoffMeta"
+          :build="buildHandoff"
+          compact
+        />
         <button
           type="button"
           :disabled="!source"

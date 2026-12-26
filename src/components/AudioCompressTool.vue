@@ -5,6 +5,7 @@ import { Download, LoaderCircle, Minimize2 } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useHandoffTarget } from '@/composables/useToolHandoff'
 import { decodeAudioFile, formatAudioTime } from '@/utils/audio'
 import {
   AUDIO_FORMAT_META,
@@ -154,6 +155,11 @@ async function compress() {
 function download() {
   if (resultBlob.value) saveAs(resultBlob.value, resultName.value)
 }
+
+useHandoffTarget('audio/compress', (payload) => {
+  const first = payload.files[0]
+  if (first) return load(first)
+})
 </script>
 
 <template>

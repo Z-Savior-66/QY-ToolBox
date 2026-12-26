@@ -40,7 +40,7 @@ import {
   type ExtractResult,
   type MediaAsset,
 } from '@/utils/videoExtract'
-
+import { selectAllOnFocus } from '@/utils/office/common'
 const props = defineProps<{
   feature: string
 }>()
@@ -515,6 +515,7 @@ onBeforeUnmount(() => {
             @keydown.enter.ctrl.prevent="submit"
             @keydown.enter.meta.prevent="submit"
             @input="clearError"
+            @focus="selectAllOnFocus"
           ></textarea>
           <button
             type="button"

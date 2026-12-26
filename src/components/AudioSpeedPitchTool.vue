@@ -4,7 +4,12 @@ import { saveAs } from 'file-saver'
 import { Download, LoaderCircle, Pause, Play } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  createBlobHandoffBuilder,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { decodeAudioFile, encodeWav, formatAudioTime, getAudioContext } from '@/utils/audio'
 import { processSpeedPitch } from '@/utils/audioEffects'
 import {
@@ -13,7 +18,7 @@ import {
   isLossyFormat,
   type AudioOutputFormat,
 } from '@/utils/audioConvert'
-import { getBaseName } from '@/utils/format'
+import { formatBytes, getBaseName } from '@/utils/format'
 
 const { t } = useI18n()
 
@@ -30,6 +35,8 @@ const volume = ref(20)
 const format = ref<AudioOutputFormat>('mp3')
 const bitrate = ref(192)
 const playProgress = ref(0)
+const resultBlob = ref<Blob | null>(null)
+const resultName = ref('')
 
 let processedKey = ''
 let source: AudioBufferSourceNode | null = null
@@ -57,9 +64,15 @@ const bitrateOptions = computed(() => [
   { value: 320, label: '320 kbps' },
 ])
 
+function clearResult() {
+  resultBlob.value = null
+  resultName.value = ''
+}
+
 function clearFile() {
   if (isProcessing.value || isExporting.value) return
   stop()
+  clearResult()
   file.value = null
   buffer.value = null
   processed.value = null
@@ -70,6 +83,7 @@ function clearFile() {
 
 async function load(input: File) {
   stop()
+  clearResult()
   errorText.value = ''
   try {
     const decoded = await decodeAudioFile(input)
@@ -239,10 +253,12 @@ function onVolumeNumber(e: Event) {
 
 function onFormatChange(value: string | number) {
   format.value = value as AudioOutputFormat
+  clearResult()
 }
 
 function onBitrateChange(value: string | number) {
   bitrate.value = Number(value)
+  clearResult()
 }
 
 async function exportAudio() {
@@ -251,15 +267,16 @@ async function exportAudio() {
   isExporting.value = true
   stop()
   errorText.value = ''
+  clearResult()
   try {
     const result = await ensureProcessed()
     if (!result) return
     const wav = encodeWav(result)
     const blob = await convertAudio(wav, { format: format.value, bitrate: bitrate.value })
-    saveAs(
-      blob,
-      `${getBaseName(input.name)}-变速变调.${AUDIO_FORMAT_META[format.value].extension}`,
-    )
+    const name = `${getBaseName(input.name)}-变速变调.${AUDIO_FORMAT_META[format.value].extension}`
+    saveAs(blob, name)
+    resultBlob.value = blob
+    resultName.value = name
   } catch {
     errorText.value = t('audio.convertError')
   } finally {
@@ -267,11 +284,18 @@ async function exportAudio() {
   }
 }
 
+const handoffMeta: HandoffMeta = { kind: 'audio', count: 1 }
+
+const buildHandoff = createBlobHandoffBuilder('audio', () => resultBlob.value, {
+  name: () => resultName.value,
+})
+
 watch([speed, semitones], () => {
   stop()
   processed.value = null
   processedKey = ''
   playProgress.value = 0
+  clearResult()
 })
 
 watch(volume, (value) => {
@@ -477,6 +501,18 @@ onBeforeUnmount(stop)
           <Download v-else :size="14" />
           {{ isExporting ? t('audio.exporting') : t('audio.export') }}
         </button>
+      </div>
+    </section>
+
+    <section
+      v-if="resultBlob"
+      class="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          {{ resultName }} · {{ formatBytes(resultBlob.size) }}
+        </p>
+        <HandoffMenu source="audio/speed" :meta="handoffMeta" :build="buildHandoff" />
       </div>
     </section>
 

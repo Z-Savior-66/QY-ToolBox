@@ -3,7 +3,13 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { Check, Copy, Download } from 'lucide-vue-next'
 import SelectField from '@/components/SelectField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n, type MessageKey } from '@/composables/useI18n'
+import {
+  useHandoffTarget,
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { copyText, downloadBlob, readFileText, selectAllOnFocus } from '@/utils/office/common'
 import {
   convertCase,
@@ -145,6 +151,15 @@ function downloadDedupe() {
   downloadBlob(new Blob([dedupeOutput.value], { type: 'text/plain;charset=utf-8' }), 'deduplicated.txt')
 }
 
+const dedupeHandoffMeta = computed<HandoffMeta | null>(() =>
+  dedupeOutput.value ? { kind: 'text', count: 1 } : null,
+)
+
+function buildDedupeHandoff(): HandoffInit {
+  if (!dedupeOutput.value) throw new Error('没有可发送的结果')
+  return { kind: 'text', text: dedupeOutput.value, name: 'deduplicated.txt' }
+}
+
 async function addFiles(files: File[]) {
   const file = files[0]
   if (!file) return
@@ -162,6 +177,16 @@ async function addFiles(files: File[]) {
 }
 
 defineExpose({ addFiles })
+
+useHandoffTarget(
+  () => (props.feature === 'textDiff' ? 'office/textDiff' : null),
+  (payload) => {
+    const text = payload.text ?? ''
+    if (!text) return
+    if (!oldText.value) oldText.value = text
+    else newText.value = text
+  },
+)
 
 onBeforeUnmount(() => {
   if (copyTimer) clearTimeout(copyTimer)
@@ -454,7 +479,12 @@ onBeforeUnmount(() => {
       <p v-if="!dedupeInput" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
         {{ t('office.dedupe.empty') }}
       </p>
-      <div class="mt-3 flex justify-end">
+      <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
+        <HandoffMenu
+          source="office/textDedupe"
+          :meta="dedupeHandoffMeta"
+          :build="buildDedupeHandoff"
+        />
         <button
           type="button"
           :disabled="!dedupeOutput"

@@ -5,6 +5,7 @@ import { Download, LoaderCircle } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useHandoffTarget } from '@/composables/useToolHandoff'
 import { applyGain, decodeAudioFile, encodeWav, formatAudioTime } from '@/utils/audio'
 import { convertAudio, type AudioOutputFormat } from '@/utils/audioConvert'
 import { formatBytes, getBaseName } from '@/utils/format'
@@ -107,6 +108,8 @@ async function addFiles(files: File[] | FileList) {
 }
 
 defineExpose({ addFiles })
+
+useHandoffTarget('audio/loudness', (payload) => addFiles(payload.files))
 
 async function analyze(decoded: AudioBuffer) {
   const token = ++analyzeToken
@@ -289,7 +292,7 @@ onBeforeUnmount(() => {
         {{ resultName }} · {{ formatBytes(resultSize) }}
       </p>
       <audio :src="resultUrl" controls class="mt-3 w-full"></audio>
-      <div class="mt-3 flex justify-end">
+      <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

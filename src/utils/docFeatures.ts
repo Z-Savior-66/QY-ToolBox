@@ -16,6 +16,7 @@ import {
   Minimize2,
   Scissors,
   ScanText,
+  Signature,
   Split,
   Stamp,
   Wrench,
@@ -57,4 +58,5 @@ export const DOC_FEATURES: DocFeature[] = [
   { key: 'pdfWatermark', labelKey: 'doc.pdfWatermark', icon: Stamp, kind: 'pdf' },
   { key: 'pdfPages', labelKey: 'doc.pdfPages', icon: ListOrdered, kind: 'pdf' },
   { key: 'pdfExtractImages', labelKey: 'doc.pdfExtractImages', icon: Images, kind: 'pdf' },
+  { key: 'pdfSignature', labelKey: 'doc.pdfSignature', icon: Signature, kind: 'pdf' },
 ]

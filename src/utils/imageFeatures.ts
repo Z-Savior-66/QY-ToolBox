@@ -1,6 +1,7 @@
 import {
   Combine,
   Crop,
+  Eraser,
   FileImage,
   Film,
   Frame,
@@ -10,6 +11,7 @@ import {
   Palette,
   Ratio,
   ScanLine,
+  Scissors,
   ShieldAlert,
   Sparkles,
   Stamp,
@@ -43,4 +45,6 @@ export const IMAGE_FEATURES: ImageFeature[] = [
   { key: 'gifCrop', labelKey: 'nav.gifCrop', icon: Crop },
   { key: 'svgToPng', labelKey: 'nav.svgToPng', icon: FileImage },
   { key: 'grid', labelKey: 'nav.grid', icon: Grid3x3 },
+  { key: 'inpaint', labelKey: 'nav.inpaint', icon: Eraser },
+  { key: 'longSplit', labelKey: 'nav.longSplit', icon: Scissors },
 ]

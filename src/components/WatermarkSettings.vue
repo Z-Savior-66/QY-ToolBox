@@ -7,6 +7,7 @@ import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { ProcessSettings, WatermarkPosition, WatermarkType } from '@/types'
 
+import { selectAllOnFocus } from '@/utils/office/common'
 const props = defineProps<{
   settings: ProcessSettings
   watermarkImageUrl: string | null
@@ -168,6 +169,7 @@ function onRotationBlur(e: FocusEvent) {
             :placeholder="t('watermark.textPlaceholder')"
             class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             @input="emit('update', { text: ($event.target as HTMLInputElement).value })"
+            @focus="selectAllOnFocus"
           />
         </div>
         <div>

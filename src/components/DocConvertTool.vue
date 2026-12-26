@@ -5,7 +5,13 @@ import { ChevronDown, ChevronUp, Download, LoaderCircle, Play, Trash2 } from 'lu
 import ConvertDropZone from '@/components/ConvertDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  useHandoffTarget,
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import {
   CONVERT_ACCEPT,
   CONVERT_FEATURES,
@@ -14,15 +20,16 @@ import {
 } from '@/utils/convertFeatures'
 import { runConvert, type ConvertOptions } from '@/utils/docConvert'
 import {
+  buildBatchOutput,
+  dedupeConvertOutputs,
   ConvertError,
   safeBase,
-  zipOutputs,
   type ConvertErrorCode,
   type ConvertOutput,
 } from '@/utils/docConvert/common'
 import { probeConvertFileMeta, type ConvertFileMeta } from '@/utils/docConvert/meta'
-import { formatBytes } from '@/utils/format'
-
+import { formatBytes, getFileExt } from '@/utils/format'
+import { selectAllOnFocus } from '@/utils/office/common'
 const props = defineProps<{
   feature: string
 }>()
@@ -72,7 +79,7 @@ const probing = new Set<File>()
 const options = reactive<ConvertOptions>(defaultOptions())
 const running = ref(false)
 const progress = ref(0)
-const result = ref<{ blob: Blob; fileName: string } | null>(null)
+const result = ref<ConvertOutput | null>(null)
 const errorKey = ref('')
 let runId = 0
 
@@ -240,21 +247,6 @@ function clearFiles() {
   errorKey.value = ''
 }
 
-function dedupeOutputs(outputs: ConvertOutput[]): { name: string; blob: Blob }[] {
-  const used = new Map<string, number>()
-  return outputs.map((output) => {
-    const dot = output.fileName.lastIndexOf('.')
-    const base = dot > 0 ? output.fileName.slice(0, dot) : output.fileName
-    const extension = dot > 0 ? output.fileName.slice(dot) : ''
-    const seen = (used.get(output.fileName) ?? 0) + 1
-    used.set(output.fileName, seen)
-    return {
-      name: seen > 1 ? `${base} (${seen})${extension}` : output.fileName,
-      blob: output.blob,
-    }
-  })
-}
-
 /** 多文件逐个转换，结果打包为 ZIP；图片转 PDF 则合并为一个输出 */
 async function convertSelected(key: string, current: number): Promise<ConvertOutput> {
   const selected = files.value.slice()
@@ -274,7 +266,16 @@ async function convertSelected(key: string, current: number): Promise<ConvertOut
     if (current !== runId) throw new ConvertError('invalid-file')
     outputs.push(output)
   }
-  return zipOutputs(dedupeOutputs(outputs), `${safeBase(selected[0].name)}-批量转换.zip`)
+  const zipped = await buildBatchOutput(
+    outputs,
+    `${safeBase(selected[0].name)}-批量转换.zip`,
+    props.feature === 'pdfToImage',
+  )
+  if (zipped.parts) return zipped
+  // 文本类批量结果保留分片，发送时合并为一份文档交给下游编辑器
+  return textKindOf(outputs[0]?.fileName ?? '')
+    ? { ...zipped, parts: dedupeConvertOutputs(outputs) }
+    : zipped
 }
 
 async function process() {
@@ -309,6 +310,7 @@ function download() {
 
 const errorText = computed(() => (errorKey.value ? t(errorKey.value) : ''))
 const hintKey = computed(() => `convert.hint.${feature.value.key}`)
+const hintText = computed(() => `${t(hintKey.value)}${t('common.multipleSuffix')}`)
 
 watch(files, probeMetas, { deep: true })
 
@@ -326,6 +328,69 @@ watch(
 )
 
 defineExpose({ addFiles })
+
+/** 接收图片转 PDF 的图片流转；注册在 feature 监听之后，切换功能时先清空再载入 */
+useHandoffTarget(
+  () => (props.feature === 'imageToPdf' ? 'convert/imageToPdf' : null),
+  (payload) => {
+    if (payload.files.length) addFiles(payload.files)
+  },
+)
+
+const handoffSource = computed(() => `convert/${props.feature}`)
+
+function textKindOf(fileName: string): 'json' | 'markdown' | 'text' | null {
+  const ext = getFileExt(fileName).toLowerCase()
+  if (ext === 'json') return 'json'
+  if (ext === 'md' || ext === 'markdown') return 'markdown'
+  if (ext === 'txt' || ext === 'csv') return 'text'
+  return null
+}
+
+/** 单文件结果按扩展名判断类型；批量文本结果从分片名恢复类型 */
+function textKindOfOutput(output: ConvertOutput): 'json' | 'markdown' | 'text' | null {
+  for (const name of [output.parts?.[0]?.name, output.fileName]) {
+    if (!name) continue
+    const kind = textKindOf(name)
+    if (kind) return kind
+  }
+  return null
+}
+
+function handoffTextName(output: ConvertOutput, kind: 'json' | 'markdown' | 'text'): string {
+  if (!/\.zip$/i.test(output.fileName)) return output.fileName
+  const ext = kind === 'markdown' ? 'md' : kind === 'json' ? 'json' : 'txt'
+  return `批量转换.${ext}`
+}
+
+const handoffMeta = computed<HandoffMeta | null>(() => {
+  const current = result.value
+  if (!current) return null
+  if (props.feature === 'pdfToImage' && current.parts?.length) {
+    return { kind: 'image', count: current.parts.length }
+  }
+  const kind = textKindOfOutput(current)
+  return kind ? { kind, count: 1 } : null
+})
+
+async function buildHandoff(): Promise<HandoffInit> {
+  const current = result.value
+  if (!current) throw new Error('没有可发送的结果')
+  if (props.feature === 'pdfToImage' && current.parts?.length) {
+    return {
+      kind: 'image',
+      files: current.parts.map(
+        (part) => new File([part.blob], part.name, { type: part.blob.type || 'image/png' }),
+      ),
+    }
+  }
+  const kind = textKindOfOutput(current) ?? 'text'
+  // 批量文本按分片顺序合并，避免只把 ZIP 当作文本发送
+  const texts = current.parts?.length
+    ? await Promise.all(current.parts.map((part) => part.blob.text()))
+    : [await current.blob.text()]
+  return { kind, text: texts.join('\n\n'), name: handoffTextName(current, kind) }
+}
 </script>
 
 <template>
@@ -333,7 +398,7 @@ defineExpose({ addFiles })
     <ConvertDropZone
       :accept="accept"
       :disabled="running"
-      :hint="t(hintKey)"
+      :hint="hintText"
       @files="addFiles"
     />
 
@@ -451,6 +516,7 @@ defineExpose({ addFiles })
               :placeholder="t('convert.rangeHint')"
               :disabled="running"
               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              @focus="selectAllOnFocus"
             />
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
               {{ t('convert.rangeHint') }}
@@ -728,6 +794,7 @@ defineExpose({ addFiles })
           {{ result.fileName }} · {{ formatBytes(result.blob.size) }}
         </p>
         <div class="flex items-center gap-2">
+          <HandoffMenu :source="handoffSource" :meta="handoffMeta" :build="buildHandoff" />
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

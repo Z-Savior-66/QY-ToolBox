@@ -14,6 +14,7 @@ import {
   Scaling,
   Scissors,
   Stamp,
+  Subtitles,
   VolumeX,
   Zap,
 } from 'lucide-vue-next'
@@ -45,4 +46,5 @@ export const VIDEO_FEATURES: VideoFeature[] = [
   { key: 'toGif', labelKey: 'video.toGif', icon: Film },
   { key: 'gifToVideo', labelKey: 'video.gifToVideo', icon: Clapperboard },
   { key: 'subtitle', labelKey: 'video.subtitle', icon: Captions },
+  { key: 'subtitleEditor', labelKey: 'video.subtitleEditor', icon: Subtitles },
 ]

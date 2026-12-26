@@ -7,13 +7,16 @@ import {
   FileCode2,
   FileJson,
   Fingerprint,
+  GitCompareArrows,
   Image,
   KeyRound,
   Link2,
   LockKeyhole,
   Pipette,
   Regex,
+  SearchCode,
   Terminal,
+  Workflow,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
@@ -41,4 +44,7 @@ export const DEV_FEATURES: DevFeature[] = [
   { key: 'curl', labelKey: 'dev.curl', icon: Terminal },
   { key: 'httpRef', labelKey: 'dev.httpRef', icon: BookOpen },
   { key: 'imageBase64', labelKey: 'dev.imageBase64', icon: Image },
+  { key: 'jsonDiff', labelKey: 'dev.jsonDiff', icon: GitCompareArrows },
+  { key: 'jsonPath', labelKey: 'dev.jsonPath', icon: SearchCode },
+  { key: 'mermaid', labelKey: 'dev.mermaid', icon: Workflow },
 ]

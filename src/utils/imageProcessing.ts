@@ -18,6 +18,11 @@ export function getImageOutputFormat(file: File | null): ImageOutputFormat {
   return { mime: 'image/png', ext: 'png' }
 }
 
+/** 按 MIME 或扩展名判断是否为可处理的图片 */
+export function isImageFile(file: File): boolean {
+  return /^image\//.test(file.type) || /\.(jpe?g|png|webp|bmp|gif|avif)$/i.test(file.name)
+}
+
 export function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()

@@ -7,6 +7,7 @@ import { useI18n } from '@/composables/useI18n'
 import { useCopyFeedback } from '@/composables/useCopyFeedback'
 import { decryptText, encryptText } from '@/utils/security/aes'
 
+import { selectAllOnFocus } from '@/utils/office/common'
 const { t } = useI18n()
 const { copiedKey, copy } = useCopyFeedback()
 
@@ -147,6 +148,7 @@ watch(mode, () => {
             spellcheck="false"
             :placeholder="t('security.aes.passwordPlaceholder')"
             class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 pr-10 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
           />
           <button
             type="button"
@@ -179,6 +181,7 @@ watch(mode, () => {
         "
         class="scrollbar-none min-h-[200px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
         :class="{ 'font-mono': mode === 'decrypt' }"
+        @focus="selectAllOnFocus"
       ></textarea>
 
       <button

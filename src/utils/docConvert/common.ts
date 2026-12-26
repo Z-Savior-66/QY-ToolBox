@@ -41,9 +41,17 @@ export function normalizeConvertError(error: unknown): ConvertError {
   return new ConvertError('invalid-file', String(error))
 }
 
+/** 多文件产物中的单个文件，用于打包下载与跨工具流转 */
+export interface ConvertPart {
+  name: string
+  blob: Blob
+}
+
 export interface ConvertOutput {
   blob: Blob
   fileName: string
+  /** 多文件产物（如 PDF 转图、提取图片）的原始分片 */
+  parts?: ConvertPart[]
 }
 
 export type ProgressFn = (progress: number) => void
@@ -140,6 +148,58 @@ export class CanvasPdfBuilder {
     const pdf = await this.ensure()
     return pdf.save()
   }
+}
+
+/** 产物重名时追加序号；已存在同名序号时继续递增，避免生成新的冲突名 */
+function uniqueName(name: string, used: Set<string>): string {
+  if (!used.has(name)) {
+    used.add(name)
+    return name
+  }
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0, dot) : name
+  const extension = dot > 0 ? name.slice(dot) : ''
+  let index = 2
+  let candidate = `${base} (${index})${extension}`
+  while (used.has(candidate)) {
+    index += 1
+    candidate = `${base} (${index})${extension}`
+  }
+  used.add(candidate)
+  return candidate
+}
+
+/** 多文件产物按文件名去重命名，保持原始顺序 */
+export function dedupeConvertOutputs(outputs: readonly ConvertOutput[]): ConvertPart[] {
+  const used = new Set<string>()
+  return outputs.map((output) => ({
+    name: uniqueName(output.fileName, used),
+    blob: output.blob,
+  }))
+}
+
+/** 汇总多个转换结果的图片分片并去重命名，保持原始顺序 */
+export function mergeConvertParts(outputs: readonly ConvertOutput[]): ConvertPart[] {
+  const used = new Set<string>()
+  return outputs.flatMap((output) => output.parts ?? []).map((part) => ({
+    name: uniqueName(part.name, used),
+    blob: part.blob,
+  }))
+}
+
+/**
+ * 打包逐文件转换结果。keepParts 时保留原始分片，
+ * 供跨工具流转一次发送多张图片。
+ */
+export async function buildBatchOutput(
+  outputs: readonly ConvertOutput[],
+  zipName: string,
+  keepParts = false,
+): Promise<ConvertOutput> {
+  const zipped = await zipOutputs(dedupeConvertOutputs(outputs), zipName)
+  if (!keepParts) return zipped
+  const parts = mergeConvertParts(outputs)
+  return parts.length ? { ...zipped, parts } : zipped
 }
 
 export async function zipOutputs(

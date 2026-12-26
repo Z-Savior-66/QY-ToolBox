@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarClock } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
 import { analyzeCron } from '@/utils/devTools'
-
+import { selectAllOnFocus } from '@/utils/office/common'
 const { t, locale } = useI18n()
 
 const expression = ref('0 9 * * 1-5')
@@ -65,6 +65,7 @@ onBeforeUnmount(() => {
         type="text"
         spellcheck="false"
         class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        @focus="selectAllOnFocus"
       />
       <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">
         {{ t('dev.cronHint') }}

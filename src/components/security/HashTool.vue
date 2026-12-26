@@ -7,7 +7,7 @@ import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import CopyButton from '@/components/digital/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useCopyFeedback } from '@/composables/useCopyFeedback'
-import { readFileBuffer } from '@/utils/office/common'
+import { readFileBuffer, selectAllOnFocus } from '@/utils/office/common'
 import { formatBytes } from '@/utils/format'
 import { encodeUtf8 } from '@/utils/security/encoding'
 import {
@@ -207,6 +207,7 @@ defineExpose({ addFiles })
           spellcheck="false"
           :placeholder="t('security.hash.placeholder')"
           class="scrollbar-none mt-3 min-h-[200px] w-full flex-1 resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         ></textarea>
       </template>
 

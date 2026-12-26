@@ -6,6 +6,7 @@ import ColorPickerField from '@/components/ColorPickerField.vue'
 import SelectField from '@/components/SelectField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useHandoffTarget } from '@/composables/useToolHandoff'
 import { formatAudioTime } from '@/utils/audio'
 import { formatBytes, getBaseName, getFileExt } from '@/utils/format'
 import {
@@ -154,6 +155,25 @@ async function addFiles(files: File[] | FileList) {
 
 defineExpose({ addFiles })
 
+/** 接收跨工具流转的字幕：先载入字幕，之后再添加视频即可直接烧录 */
+useHandoffTarget('video/subtitle', async (payload) => {
+  if (busy.value) return
+  const file = payload.files.find(isSubtitleFile)
+  if (file) {
+    await loadSubtitle(file)
+    return
+  }
+  const text = payload.text ?? ''
+  if (!text.trim()) return
+  const suggested = payload.name || 'subtitle.srt'
+  const ext = getFileExt(suggested).toLowerCase()
+  const fileName =
+    ext === 'srt' || ext === 'vtt'
+      ? suggested
+      : `${suggested.replace(/\.[^.]+$/, '') || 'subtitle'}.srt`
+  await loadSubtitle(new File([text], fileName, { type: 'text/plain;charset=utf-8' }))
+})
+
 function onPickVideo(event: Event) {
   const input = event.target as HTMLInputElement
   if (input.files?.[0]) void addFiles(input.files)
@@ -295,6 +315,10 @@ onBeforeUnmount(() => {
         @change="onPickVideo"
       />
     </div>
+
+    <p v-if="!videoFile && subtitleFile" class="text-sm text-gray-600 dark:text-gray-300">
+      {{ t('subtitle.loadedHint', { name: subtitleFile.name, n: cues.length }) }}
+    </p>
 
     <p v-if="errorText && !videoFile" class="text-sm text-red-700 dark:text-red-400">
       {{ errorText }}

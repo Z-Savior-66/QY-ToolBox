@@ -4,6 +4,7 @@ import { saveAs } from 'file-saver'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useHandoffTarget } from '@/composables/useToolHandoff'
 import { decodeAudioFile, formatAudioTime } from '@/utils/audio'
 import {
   AUDIO_FORMAT_META,
@@ -60,6 +61,11 @@ async function load(input: File) {
     errorText.value = t('audio.decodeError')
   }
 }
+
+useHandoffTarget('audio/format', (payload) => {
+  const first = payload.files[0]
+  if (first) return load(first)
+})
 
 function onFormatChange(value: string | number) {
   outputFormat.value = value as AudioOutputFormat

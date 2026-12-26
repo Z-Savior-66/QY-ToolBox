@@ -23,6 +23,7 @@
 | 视频转 GIF | `CanvasSink` 按目标帧率抽帧，gifenc 量化并编码，最多 600 帧 |
 | GIF 转视频 | gifuct-js 逐帧解码并按 disposal 合成画面，`VideoSampleSource` 按原始帧延时编码为 MP4 / WebM |
 | 视频字幕烧录 | 解析 SRT / WebVTT，逐帧用 Canvas 绘制字幕后重编码；支持字号、颜色、描边、背景与位置 |
+| 字幕时间轴编辑 | 解析 SRT / WebVTT / ASS，逐条编辑起止时间与正文，支持增删、拆分、合并、整体偏移、倍速缩放、样式与空白清理、查找替换，并导出为 SRT / VTT / ASS |
 
 ## 格式与编码
 
@@ -44,6 +45,7 @@
 - 视频转 GIF 默认截取前 10 秒，避免生成过大的文件；可手动调整起止时间、帧率和宽度
 - GIF 转视频最多处理 600 帧、输出时长上限 3 分钟；透明像素使用白 / 黑背景填充，输出尺寸取偶数以适配视频编码
 - 字幕烧录会完整重编码视频并保留原声，字幕按原始时间轴逐帧绘制；实时预览与导出使用同一套 Canvas 排版。字幕文本优先按 UTF-8 解码，自动兼容带 BOM 的 UTF-16 与常见 GBK 编码
+- 字幕时间轴编辑为纯本地文本处理，不上传文件；导入时自动识别 SRT / WebVTT / ASS，扩展名与内容不符时也会回退识别。解析只读取 ASS 的 Dialogue 事件，不保留原样式表，ASS 导出使用默认样式；整体提前越过 0 秒时条目保持原时长，倍速缩放按倍速压缩时间轴（2× 时长减半），导出前按开始时间排序
 - 合并视频以第一个视频的宽高比为基准，其他视频按完整显示方式补黑边
 - 无损剪切输出的容器跟随源文件（MP4 / MOV / WebM / MKV），编码无法装入时提示改用 MKV 或重编码
 - 所有文件均在本机内存/Canvas 中处理，不上传服务器
@@ -55,10 +57,12 @@
 - `src/utils/videoEffects.ts`：视频区域模糊、马赛克与颜色填充
 - `src/utils/gifToVideo.ts`：GIF 解码、disposal 合成与视频编码
 - `src/utils/subtitle.ts`：SRT / WebVTT 解析、字幕排版绘制与烧录
+- `src/utils/subtitleEditor.ts`：SRT / WebVTT / ASS 解析、时间轴与文本编辑、格式化导出
 - `src/components/VideoTool.vue`：格式转换、压缩、裁剪、合并、尺寸、水印、静音、变速等功能的统一界面
 - `src/components/VideoLosslessTool.vue`：无损剪切与无损合并界面
 - `src/components/VideoFramesTool.vue`：视频抽帧界面
 - `src/components/GifToVideoTool.vue`：GIF 转视频界面
 - `src/components/SubtitleTool.vue`：字幕烧录界面
+- `src/components/SubtitleEditorTool.vue`：字幕时间轴编辑与格式互转界面
 - `src/components/VideoDropZone.vue`：视频上传区
-- `src/utils/videoFeatures.ts`：侧边栏视频工具列表（17 项）
+- `src/utils/videoFeatures.ts`：侧边栏视频工具列表（18 项）

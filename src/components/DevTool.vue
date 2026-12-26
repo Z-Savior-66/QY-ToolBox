@@ -14,6 +14,9 @@ import UrlTool from '@/components/dev/UrlTool.vue'
 import CurlTool from '@/components/dev/CurlTool.vue'
 import HttpRefTool from '@/components/dev/HttpRefTool.vue'
 import ImageBase64Tool from '@/components/dev/ImageBase64Tool.vue'
+import JsonDiffTool from '@/components/dev/JsonDiffTool.vue'
+import JsonPathTool from '@/components/dev/JsonPathTool.vue'
+import MermaidTool from '@/components/dev/MermaidTool.vue'
 import type { StructuredFeature } from '@/utils/devTools'
 
 const props = defineProps<{ feature: string }>()
@@ -47,5 +50,8 @@ defineExpose({ addFiles })
     <CurlTool v-else-if="feature === 'curl'" />
     <HttpRefTool v-else-if="feature === 'httpRef'" />
     <ImageBase64Tool v-else-if="feature === 'imageBase64'" ref="imageBase64Ref" />
+    <JsonDiffTool v-else-if="feature === 'jsonDiff'" />
+    <JsonPathTool v-else-if="feature === 'jsonPath'" />
+    <MermaidTool v-else-if="feature === 'mermaid'" />
   </div>
 </template>

@@ -13,6 +13,8 @@ const props = defineProps<{
   disabled?: boolean
   id?: string
   ariaLabel?: string
+  /** 紧凑尺寸，用于与相邻的小按钮对齐 */
+  size?: 'sm' | 'md'
 }>()
 
 const emit = defineEmits<{
@@ -107,7 +109,8 @@ onBeforeUnmount(() => {
       ref="triggerRef"
       type="button"
       :disabled="disabled"
-      class="flex w-full items-center justify-between gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-left text-sm shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+      class="flex w-full items-center justify-between gap-2 rounded-md border border-gray-300 bg-white text-left shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+      :class="size === 'sm' ? 'px-2 py-1 text-sm' : 'px-3 py-2 text-sm'"
       :aria-label="ariaLabel"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"

@@ -3,13 +3,18 @@ import { computed, ref, watch } from 'vue'
 import { ArrowRightLeft, LoaderCircle } from 'lucide-vue-next'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import {
   convertStructured,
   type StructuredDirection,
   type StructuredFeature,
 } from '@/utils/devTools'
-
+import { selectAllOnFocus } from '@/utils/office/common'
 const props = defineProps<{ feature: StructuredFeature }>()
 const { t } = useI18n()
 
@@ -51,6 +56,20 @@ async function convert() {
     busy.value = false
   }
 }
+
+const handoffMeta = computed<HandoffMeta | null>(() =>
+  output.value
+    ? { kind: direction.value === 'toJson' ? 'json' : 'text', count: 1 }
+    : null,
+)
+
+function buildHandoff(): HandoffInit {
+  if (!output.value) throw new Error('没有可发送的内容')
+  const kind = direction.value === 'toJson' ? 'json' : 'text'
+  if (kind === 'json') return { kind, text: output.value, name: 'converted.json' }
+  const ext = props.feature === 'yamlJson' ? 'yaml' : props.feature === 'xmlJson' ? 'xml' : 'toml'
+  return { kind, text: output.value, name: `converted.${ext}` }
+}
 </script>
 
 <template>
@@ -84,6 +103,7 @@ async function convert() {
           rows="14"
           spellcheck="false"
           class="scrollbar-thin w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         ></textarea>
       </label>
 
@@ -92,7 +112,15 @@ async function convert() {
           <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
             {{ direction === 'toJson' ? 'JSON' : formatName }}
           </span>
-          <CopyButton v-if="output" :value="output" />
+          <div v-if="output" class="flex items-center gap-1.5">
+            <HandoffMenu
+              :source="`dev/${props.feature}`"
+              :meta="handoffMeta"
+              :build="buildHandoff"
+              compact
+            />
+            <CopyButton :value="output" />
+          </div>
         </div>
         <textarea
           :value="output"

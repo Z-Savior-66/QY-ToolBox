@@ -183,8 +183,8 @@ export async function extractPdfImages(
 
   if (!results.length) throw new ConvertError('no-text')
   if (results.length === 1) {
-    return { blob: results[0].blob, fileName: results[0].name, count: 1 }
+    return { blob: results[0].blob, fileName: results[0].name, count: 1, parts: results }
   }
   const output = await zipOutputs(results, `${base}-内嵌图片.zip`)
-  return { ...output, count: results.length }
+  return { ...output, count: results.length, parts: results }
 }

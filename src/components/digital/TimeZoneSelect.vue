@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check, ChevronDown, Search } from 'lucide-vue-next'
 import { useI18n } from '@/composables/useI18n'
+import { selectAllOnFocus } from '@/utils/office/common'
 
 const props = defineProps<{
   modelValue: string
@@ -157,6 +158,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
             spellcheck="false"
             :placeholder="t('digital.timezone.search')"
             class="w-full rounded border border-gray-200 bg-gray-50 py-1.5 pr-2 pl-7 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            @focus="selectAllOnFocus"
             @keydown.down.prevent="move(1)"
             @keydown.up.prevent="move(-1)"
             @keydown.enter.prevent="filtered[activeIndex] && choose(filtered[activeIndex])"

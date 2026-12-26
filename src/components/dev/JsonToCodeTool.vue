@@ -4,7 +4,12 @@ import { Braces, FileCode2 } from 'lucide-vue-next'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { generateJsonCode, type CodeTarget } from '@/utils/dev/jsonCode'
 import { selectAllOnFocus } from '@/utils/office/common'
 
@@ -58,6 +63,19 @@ function schedule() {
 }
 
 watch([source, target, rootName, omitempty, pointer], schedule)
+
+const handoffMeta = computed<HandoffMeta | null>(() =>
+  result.value ? { kind: 'text', count: 1 } : null,
+)
+
+function buildHandoff(): HandoffInit {
+  if (!result.value) throw new Error('没有可发送的结果')
+  return {
+    kind: 'text',
+    text: result.value,
+    name: target.value === 'go' ? 'types.go' : 'types.ts',
+  }
+}
 
 onBeforeUnmount(() => {
   if (timer) window.clearTimeout(timer)
@@ -135,7 +153,15 @@ onBeforeUnmount(() => {
           <FileCode2 :size="17" />
           {{ t('dev.jsonCode.output') }}
         </h3>
-        <CopyButton v-if="result" :value="result" :label="t('dev.jsonCode.copy')" />
+        <div v-if="result" class="flex items-center gap-1.5">
+          <HandoffMenu
+            source="dev/jsonToCode"
+            :meta="handoffMeta"
+            :build="buildHandoff"
+            compact
+          />
+          <CopyButton :value="result" :label="t('dev.jsonCode.copy')" />
+        </div>
       </div>
 
       <pre

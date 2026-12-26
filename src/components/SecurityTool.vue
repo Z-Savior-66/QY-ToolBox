@@ -10,6 +10,8 @@ import Utf8CodecTool from '@/components/security/Utf8CodecTool.vue'
 import AesTool from '@/components/security/AesTool.vue'
 import TextEncodingTool from '@/components/security/TextEncodingTool.vue'
 import RsaTool from '@/components/security/RsaTool.vue'
+import UnicodeEscapeTool from '@/components/security/UnicodeEscapeTool.vue'
+import HtmlEntityTool from '@/components/security/HtmlEntityTool.vue'
 
 const props = defineProps<{ feature: string }>()
 const { t } = useI18n()
@@ -48,5 +50,7 @@ defineExpose({ addFiles })
     <AesTool v-else-if="feature === 'aes'" />
     <TextEncodingTool v-else-if="feature === 'textEncoding'" />
     <RsaTool v-else-if="feature === 'rsa'" />
+    <UnicodeEscapeTool v-else-if="feature === 'unicode'" />
+    <HtmlEntityTool v-else-if="feature === 'htmlEntity'" />
   </div>
 </template>

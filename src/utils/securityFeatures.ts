@@ -1,5 +1,7 @@
 import {
+  Binary,
   Boxes,
+  CodeXml,
   FileCode,
   FileCode2,
   FileDigit,
@@ -38,4 +40,6 @@ export const SECURITY_FEATURES: SecurityFeature[] = [
   { key: 'md2', labelKey: 'security.md2', icon: Hash },
   { key: 'textEncoding', labelKey: 'security.textEncoding', icon: FileDigit },
   { key: 'rsa', labelKey: 'security.rsa', icon: KeyRound },
+  { key: 'unicode', labelKey: 'security.unicode', icon: Binary },
+  { key: 'htmlEntity', labelKey: 'security.htmlEntity', icon: CodeXml },
 ]

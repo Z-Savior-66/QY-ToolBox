@@ -4,7 +4,12 @@ import { saveAs } from 'file-saver'
 import { Download, LoaderCircle, Play, ScanLine } from 'lucide-vue-next'
 import ColorPickerField from '@/components/ColorPickerField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  createBlobHandoffBuilder,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { formatBytes, getBaseName } from '@/utils/format'
 import { aiCutoutState, cutoutImage, ensureCutoutReady } from '@/utils/aiCutout'
 
@@ -126,6 +131,12 @@ async function process() {
 function download() {
   if (resultBlob.value) saveAs(resultBlob.value, resultName.value)
 }
+
+const handoffMeta: HandoffMeta = { kind: 'image', count: 1 }
+
+const buildHandoff = createBlobHandoffBuilder('image', () => resultBlob.value, {
+  name: () => resultName.value,
+})
 
 onBeforeUnmount(() => {
   if (sourceUrl.value) URL.revokeObjectURL(sourceUrl.value)
@@ -276,6 +287,7 @@ onBeforeUnmount(() => {
           {{ resultName }} · {{ formatBytes(resultSize) }}
         </p>
         <div class="flex items-center gap-2">
+          <HandoffMenu source="image/aiCutout" :meta="handoffMeta" :build="buildHandoff" />
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"

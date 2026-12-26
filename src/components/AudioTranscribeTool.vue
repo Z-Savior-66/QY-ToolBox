@@ -5,10 +5,17 @@ import { Check, Copy, Download, LoaderCircle, Play } from 'lucide-vue-next'
 import AudioDropZone from '@/components/AudioDropZone.vue'
 import SelectField from '@/components/SelectField.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import HandoffMenu from '@/components/HandoffMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  useHandoffTarget,
+  type HandoffInit,
+  type HandoffMeta,
+} from '@/composables/useToolHandoff'
 import { decodeAudioFile, formatAudioTime } from '@/utils/audio'
 import { copyText } from '@/utils/devTools'
 import { formatBytes, getBaseName } from '@/utils/format'
+import { formatSubtitleTime } from '@/utils/subtitleEditor'
 import { transcribeAudio, transcribeState, type TranscribeResult } from '@/utils/transcribe'
 
 const { t } = useI18n()
@@ -70,6 +77,10 @@ async function addFiles(files: File[] | FileList) {
 
 defineExpose({ addFiles })
 
+useHandoffTarget('audio/transcribe', (payload) => {
+  if (payload.files.length) return addFiles(payload.files)
+})
+
 async function run() {
   const input = file.value
   if (!input || busy.value) return
@@ -102,25 +113,39 @@ function downloadTxt() {
   saveAs(new Blob([result.value.text], { type: 'text/plain;charset=utf-8' }), `${base}-转写.txt`)
 }
 
-function srtTime(seconds: number): string {
-  const total = Math.max(0, seconds)
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const secs = Math.floor(total % 60)
-  const millis = Math.round((total - Math.floor(total)) * 1000)
-  const pad = (value: number, length = 2) => String(value).padStart(length, '0')
-  return `${pad(hours)}:${pad(minutes)}:${pad(secs)},${pad(millis, 3)}`
-}
-
 function downloadSrt() {
   const current = result.value
   if (!current || !current.chunks.length) return
-  const lines = current.chunks.map((chunk, index) => {
-    const end = chunk.end ?? current.chunks[index + 1]?.start ?? current.duration
-    return `${index + 1}\n${srtTime(chunk.start)} --> ${srtTime(end)}\n${chunk.text.trim()}\n`
-  })
-  const base = getBaseName(file.value?.name ?? '音频')
-  saveAs(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), `${base}-转写.srt`)
+  saveAs(new Blob([srtText.value], { type: 'text/plain;charset=utf-8' }), srtFileName.value)
+}
+
+const srtText = computed(() => {
+  const current = result.value
+  if (!current || !current.chunks.length) return ''
+  return current.chunks
+    .map((chunk, index) => {
+      const end = chunk.end ?? current.chunks[index + 1]?.start ?? current.duration
+      const startTime = formatSubtitleTime(chunk.start * 1000, 'srt')
+      const endTime = formatSubtitleTime(end * 1000, 'srt')
+      return `${index + 1}\n${startTime} --> ${endTime}\n${chunk.text.trim()}\n`
+    })
+    .join('\n')
+})
+
+const srtFileName = computed(() => `${getBaseName(file.value?.name ?? '音频')}-转写.srt`)
+
+const handoffMeta = computed<HandoffMeta | null>(() =>
+  timestamps.value && result.value?.chunks.length ? { kind: 'subtitle', count: 1 } : null,
+)
+
+function buildHandoff(): HandoffInit {
+  if (!srtText.value) throw new Error('字幕内容为空')
+  return {
+    kind: 'subtitle',
+    text: srtText.value,
+    name: srtFileName.value,
+    mime: 'text/plain;charset=utf-8',
+  }
 }
 
 onBeforeUnmount(() => {
@@ -253,6 +278,7 @@ onBeforeUnmount(() => {
             <Download :size="14" />
             {{ t('audio.transcribeDownloadSrt') }}
           </button>
+          <HandoffMenu source="audio/transcribe" :meta="handoffMeta" :build="buildHandoff" />
           <button type="button" class="clear-btn" @click="clearResult">
             {{ t('common.clearResult') }}
           </button>

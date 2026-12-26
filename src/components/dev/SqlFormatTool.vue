@@ -5,7 +5,7 @@ import SelectField from '@/components/SelectField.vue'
 import CopyButton from '@/components/dev/CopyButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { formatSqlText, type SqlDialect } from '@/utils/devTools'
-
+import { selectAllOnFocus } from '@/utils/office/common'
 const { t } = useI18n()
 
 const input = ref('')
@@ -73,6 +73,7 @@ async function format() {
           spellcheck="false"
           placeholder="select id, name from users where active = 1 order by created_at desc"
           class="scrollbar-thin w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          @focus="selectAllOnFocus"
         ></textarea>
       </label>
 

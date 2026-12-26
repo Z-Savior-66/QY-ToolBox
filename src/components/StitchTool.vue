@@ -6,6 +6,7 @@ import DropZone from '@/components/DropZone.vue'
 import StitchSettingsPanel from '@/components/StitchSettings.vue'
 import StitchPreview from '@/components/StitchPreview.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useHandoffTarget } from '@/composables/useToolHandoff'
 import { convertHeicToJpeg, decodeImage, stitchImages } from '@/utils/image'
 import { genId, getFileExt, isSupportedImage } from '@/utils/format'
 import type { StitchSettings } from '@/types'
@@ -142,6 +143,8 @@ async function exportStitch() {
 onBeforeUnmount(clearAll)
 
 defineExpose({ addFiles })
+
+useHandoffTarget('image/stitch', (payload) => addFiles(payload.files))
 </script>
 
 <template>
