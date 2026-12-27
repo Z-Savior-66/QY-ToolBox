@@ -21,9 +21,9 @@ import docShot from '@/assets/site/doc.jpg'
 import videoShot from '@/assets/site/video.jpg'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import LocaleToggle from '@/components/LocaleToggle.vue'
+import { useTheme } from '@/composables/useTheme'
 import { useReveal } from './useReveal'
 
-const THEME_KEY = 'qingyan-toolbox:theme'
 const LOCALE_KEY = 'qingyan-toolbox:locale'
 const REPO_URL = 'https://github.com/Z-Savior-66/QY-ToolBox'
 const APP_URL = 'app/'
@@ -31,7 +31,10 @@ const APP_URL = 'app/'
 type Locale = 'zh' | 'en'
 
 const locale = ref<Locale>('zh')
-const dark = ref(false)
+const { theme, toggleTheme } = useTheme({
+  themeColors: { light: '#f7f6f2', dark: '#0d1014' },
+})
+const dark = computed(() => theme.value === 'dark')
 const openFaq = ref(0)
 
 const toolIcons: Component[] = [ImageIcon, FileText, Film, Wrench]
@@ -376,16 +379,6 @@ function toggleFaq(index: number) {
   openFaq.value = openFaq.value === index ? -1 : index
 }
 
-function toggleTheme() {
-  dark.value = !dark.value
-  document.documentElement.classList.toggle('dark', dark.value)
-  try {
-    localStorage.setItem(THEME_KEY, dark.value ? 'dark' : 'light')
-  } catch {
-    // 隐私模式下忽略
-  }
-}
-
 function toggleLocale() {
   locale.value = locale.value === 'zh' ? 'en' : 'zh'
   document.documentElement.lang = locale.value === 'zh' ? 'zh-CN' : 'en'
@@ -399,7 +392,6 @@ function toggleLocale() {
 useReveal()
 
 onMounted(() => {
-  dark.value = document.documentElement.classList.contains('dark')
   try {
     if (localStorage.getItem(LOCALE_KEY) === 'en') locale.value = 'en'
   } catch {
@@ -851,6 +843,14 @@ onBeforeUnmount(() => cancelAnimationFrame(parallaxFrame))
 </template>
 
 <style scoped>
+:global(html) {
+  background-color: #f7f6f2;
+}
+
+:global(html.dark) {
+  background-color: #0d1014;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   :global(html) {
     scroll-behavior: smooth;

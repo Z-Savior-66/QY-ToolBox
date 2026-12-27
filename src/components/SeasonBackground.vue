@@ -259,6 +259,8 @@ function getEngine(): Promise<typeof import('@tsparticles/engine')> {
 }
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const lightSceneRef = ref<HTMLImageElement | null>(null)
+const darkSceneRef = ref<HTMLImageElement | null>(null)
 const reduceMotionQuery =
   typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
 const reducedMotion = ref(reduceMotionQuery?.matches ?? false)
@@ -272,15 +274,83 @@ const sceneLayout = ref<SceneLayout>(portraitQuery?.matches ? 'mobile' : 'deskto
 const season = ref<Season>(getSeasonFromMonth(new Date().getMonth() + 1))
 
 let container: Container | null = null
+let loadedEngine: typeof import('@tsparticles/engine') | null = null
 let loadToken = 0
+let recolorToken = 0
 let seasonTimer: number | null = null
 
-const sceneStyle = computed(() => ({
-  backgroundImage: `url("${buildSeasonScene(season.value, props.theme, sceneLayout.value)}")`,
-  backgroundPosition: 'center',
-  backgroundSize: 'cover',
-  backgroundRepeat: 'no-repeat',
-}))
+/** 浅/深双层场景图常驻，切换主题仅改 opacity，避免更换 SVG data URI 时异步解码产生空帧闪烁 */
+const lightSceneUrl = computed(() => buildSeasonScene(season.value, 'light', sceneLayout.value))
+const darkSceneUrl = computed(() => buildSeasonScene(season.value, 'dark', sceneLayout.value))
+
+function predecodeSceneImages() {
+  void lightSceneRef.value?.decode().catch(() => {})
+  void darkSceneRef.value?.decode().catch(() => {})
+}
+
+/** 已预解码的粒子贴图缓存（键为 `${season}:${tone}:${index}`） */
+const spriteCache = new Map<string, HTMLImageElement>()
+const spritePromises = new Map<string, Promise<HTMLImageElement | null>>()
+
+function loadDecodedSprite(key: string, src: string): Promise<HTMLImageElement | null> {
+  const cached = spriteCache.get(key)
+  if (cached) return Promise.resolve(cached)
+  let pending = spritePromises.get(key)
+  if (!pending) {
+    pending = new Promise<HTMLImageElement | null>((resolve) => {
+      const img = new Image()
+      img.width = SVG_SIZE
+      img.height = SVG_SIZE
+      const done = () => {
+        spriteCache.set(key, img)
+        resolve(img)
+      }
+      const fail = () => resolve(null)
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().then(done, done)
+        } else {
+          done()
+        }
+      }
+      img.onerror = fail
+      img.src = src
+    }).finally(() => {
+      spritePromises.delete(key)
+    })
+    spritePromises.set(key, pending)
+  }
+  return pending
+}
+
+function getCachedSprites(targetSeason: Season, targetTheme: Theme): HTMLImageElement[] | null {
+  const style = SEASON_STYLES[targetSeason]
+  const tone = targetTheme === 'dark' ? 'dark' : 'light'
+  const colors = style.colors[tone]
+  const list: HTMLImageElement[] = []
+  for (let index = 0; index < colors.length; index++) {
+    const cached = spriteCache.get(`${targetSeason}:${tone}:${index}`)
+    if (!cached) return null
+    list.push(cached)
+  }
+  return list
+}
+
+function ensureSprites(targetSeason: Season, targetTheme: Theme): Promise<HTMLImageElement[] | null> {
+  const style = SEASON_STYLES[targetSeason]
+  const tone = targetTheme === 'dark' ? 'dark' : 'light'
+  const colors = style.colors[tone]
+  return Promise.all(
+    colors.map((color, index) =>
+      loadDecodedSprite(`${targetSeason}:${tone}:${index}`, toDataUri(style.shape(color))),
+    ),
+  ).then((list) => (list.every((item): item is HTMLImageElement => item !== null) ? list : null))
+}
+
+function preloadSeasonSprites(targetSeason: Season) {
+  void ensureSprites(targetSeason, 'light')
+  void ensureSprites(targetSeason, 'dark')
+}
 
 async function rebuild() {
   const token = ++loadToken
@@ -295,6 +365,7 @@ async function rebuild() {
   try {
     const [engine, fpsLimit] = await Promise.all([getEngine(), getRefreshRate()])
     if (token !== loadToken) return
+    loadedEngine = engine
     const instance = await engine.tsParticles.load({
       id: CONTAINER_ID,
       element: canvas,
@@ -305,6 +376,7 @@ async function rebuild() {
       return
     }
     container = instance ?? null
+    preloadSeasonSprites(season.value)
   } catch (error) {
     console.warn('季节背景初始化失败', error)
   }
@@ -315,35 +387,80 @@ interface CachedParticleImage {
   element?: HTMLImageElement
 }
 
-/** 主题切换时原地替换粒子贴图，保留粒子当前位置，避免整层重新随机分布 */
-async function recolorParticles() {
-  if (!container || reducedMotion.value) return
-  const current = container
-  const engine = await getEngine()
-  if (container !== current) return
-  const style = SEASON_STYLES[season.value]
-  const tone = props.theme === 'dark' ? 'dark' : 'light'
-  const colors = style.colors[tone]
+interface ParticleWithImage {
+  image?: {
+    data?: CachedParticleImage
+    element?: HTMLImageElement
+  }
+  shapeData?: {
+    name?: string
+  }
+}
+
+/** 原子替换引擎缓存与各粒子的贴图引用，避免直接修改绘制中元素的 src 导致闪灭 */
+function applySpritesToContainer(
+  engine: typeof import('@tsparticles/engine'),
+  target: Container,
+  targetSeason: Season,
+  sprites: HTMLImageElement[],
+): boolean {
   const getImages = (
     engine.tsParticles as unknown as {
-      getImages?: (target: Container) => CachedParticleImage[]
+      getImages?: (c: Container) => CachedParticleImage[]
     }
   ).getImages
-  const images = getImages?.(current)
-  if (!images) {
-    void rebuild()
-    return
-  }
+  const images = getImages?.(target)
+  if (!images) return false
+
+  const byName = new Map<string, HTMLImageElement>()
   let updated = 0
-  colors.forEach((color, index) => {
-    const image = images.find((entry) => entry.name === `${season.value}-${index}`)
-    if (image?.element) {
-      image.element.src = toDataUri(style.shape(color))
+  sprites.forEach((sprite, index) => {
+    const name = `${targetSeason}-${index}`
+    byName.set(name, sprite)
+    const image = images.find((entry) => entry.name === name)
+    if (image) {
+      image.element = sprite
       updated++
     }
   })
-  // 缓存结构与预期不符时退化为重建，保证颜色仍然生效
-  if (updated !== colors.length) void rebuild()
+  if (updated !== sprites.length) return false
+
+  const total = target.particles.count
+  for (let i = 0; i < total; i++) {
+    const particle = target.particles.get(i) as unknown as ParticleWithImage | undefined
+    const name = particle?.image?.data?.name ?? particle?.shapeData?.name
+    if (!name || !particle?.image) continue
+    const nextSprite = byName.get(name)
+    if (nextSprite) particle.image.element = nextSprite
+  }
+  return true
+}
+
+/** 主题切换时原地替换粒子贴图，保留粒子当前位置，避免整层重新随机分布或闪灭 */
+function recolorParticles() {
+  if (!container || reducedMotion.value) return
+  const current = container
+  const targetSeason = season.value
+  const targetTheme = props.theme
+  const token = ++recolorToken
+
+  const cached = getCachedSprites(targetSeason, targetTheme)
+  if (cached && loadedEngine) {
+    if (!applySpritesToContainer(loadedEngine, current, targetSeason, cached)) {
+      void rebuild()
+    }
+    return
+  }
+
+  void Promise.all([getEngine(), ensureSprites(targetSeason, targetTheme)]).then(
+    ([engine, sprites]) => {
+      if (token !== recolorToken || container !== current || reducedMotion.value) return
+      loadedEngine = engine
+      if (!sprites || !applySpritesToContainer(engine, current, targetSeason, sprites)) {
+        void rebuild()
+      }
+    },
+  )
 }
 
 function syncSeason() {
@@ -361,22 +478,21 @@ function syncSceneLayout() {
 }
 
 watch(season, rebuild, { flush: 'post' })
-watch(
-  () => props.theme,
-  () => void recolorParticles(),
-  { flush: 'post' },
-)
+watch([lightSceneUrl, darkSceneUrl], predecodeSceneImages, { flush: 'post' })
+watch(() => props.theme, recolorParticles, { flush: 'sync' })
 
 onMounted(() => {
   reduceMotionQuery?.addEventListener('change', onReduceMotionChange)
   portraitQuery?.addEventListener('change', syncSceneLayout)
   document.addEventListener('visibilitychange', syncSeason)
   seasonTimer = window.setInterval(syncSeason, 30 * 60 * 1000)
+  predecodeSceneImages()
   void rebuild()
 })
 
 onBeforeUnmount(() => {
   loadToken++
+  recolorToken++
   reduceMotionQuery?.removeEventListener('change', onReduceMotionChange)
   portraitQuery?.removeEventListener('change', syncSceneLayout)
   document.removeEventListener('visibilitychange', syncSeason)
@@ -390,8 +506,24 @@ onBeforeUnmount(() => {
   <div
     aria-hidden="true"
     class="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[100lvh] transform-gpu overflow-hidden"
-    :style="sceneStyle"
-  ></div>
+  >
+    <img
+      ref="lightSceneRef"
+      :src="lightSceneUrl"
+      alt=""
+      decoding="sync"
+      draggable="false"
+      class="h-full w-full select-none object-cover"
+    />
+    <img
+      ref="darkSceneRef"
+      :src="darkSceneUrl"
+      alt=""
+      decoding="sync"
+      draggable="false"
+      class="season-dark-layer absolute inset-0 h-full w-full select-none object-cover opacity-0 dark:opacity-100"
+    />
+  </div>
   <!-- 粒子层置于内容与侧边栏之上，让雪花等飘过整个界面；仍低于弹窗、提示层 -->
   <div
     aria-hidden="true"

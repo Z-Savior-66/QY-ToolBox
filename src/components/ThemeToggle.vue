@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useId } from 'vue'
+
 defineProps<{
   /** 当前是否为深色模式 */
   dark: boolean
@@ -7,6 +9,8 @@ defineProps<{
 }>()
 
 defineEmits<{ toggle: [event: MouseEvent] }>()
+
+const maskId = `dn-moon-mask-${useId()}`
 </script>
 
 <template>
@@ -20,14 +24,22 @@ defineEmits<{ toggle: [event: MouseEvent] }>()
     @click="$emit('toggle', $event)"
   >
     <span class="dn" :class="{ night: dark }">
-      <span class="st" style="left: 1.6em; top: 1.2em"></span>
-      <span class="st" style="left: 3em; top: 2.7em; animation-delay: 0.5s"></span>
-      <span class="st" style="left: 2em; top: 3.3em; animation-delay: 1s"></span>
-      <span class="dn-k">
-        <svg class="dn-rays" viewBox="0 0 52 52" aria-hidden="true">
+      <span class="st dn-motion" style="left: 1.6em; top: 1.2em"></span>
+      <span class="st dn-motion" style="left: 3em; top: 2.7em; animation-delay: 0.5s"></span>
+      <span class="st dn-motion" style="left: 2em; top: 3.3em; animation-delay: 1s"></span>
+      <span class="dn-k dn-motion">
+        <svg class="dn-rays dn-motion" viewBox="0 0 52 52" aria-hidden="true">
           <path v-for="i in 8" :key="i" d="M26 4v5" :transform="`rotate(${(i - 1) * 45} 26 26)`" />
         </svg>
-        <span class="dn-mask"></span>
+        <svg class="dn-orb" viewBox="0 0 36 36" aria-hidden="true">
+          <defs>
+            <mask :id="maskId">
+              <rect width="36" height="36" fill="#fff" />
+              <circle class="dn-cutout dn-motion" cx="31.5" cy="14.5" r="14" fill="#000" />
+            </mask>
+          </defs>
+          <circle cx="18" cy="18" r="18" fill="#fff" :mask="`url(#${maskId})`" />
+        </svg>
       </span>
     </span>
   </button>
@@ -54,7 +66,10 @@ defineEmits<{ toggle: [event: MouseEvent] }>()
   box-shadow:
     inset 0 0 0 0.1em rgb(15 23 42 / 0.08),
     inset 0 0.15em 0.35em rgb(15 23 42 / 0.06);
-  transition: background 0.5s;
+  /* 降级模式（无 View Transitions）下与语言开关 LocaleToggle 保持一致；View Transitions 期间由 html.theme-switching 同步随页面切色 */
+  transition:
+    background 0.5s ease,
+    box-shadow 0.5s ease;
 }
 
 .dn.night {
@@ -68,6 +83,7 @@ defineEmits<{ toggle: [event: MouseEvent] }>()
   top: 0.5em;
   width: 3.6em;
   height: 3.6em;
+  /* 滑块曲线与时长和语言开关 LocaleToggle 完全一致 */
   transition: transform 0.6s cubic-bezier(0.5, 1.4, 0.5, 1);
 }
 
@@ -75,15 +91,28 @@ defineEmits<{ toggle: [event: MouseEvent] }>()
   transform: translateX(5.4em) rotate(-30deg);
 }
 
-.dn-k::before {
-  content: '';
+.dn-orb {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 0 0 0.1em rgb(15 23 42 / 0.05),
-    0 0.2em 0.5em rgb(15 23 42 / 0.2);
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 0.14em rgb(15 23 42 / 0.16));
+}
+
+.dn.night .dn-orb {
+  filter: none;
+}
+
+/* 使用真透明 SVG 遮罩挖出月牙，避免实心黑圆在浅色轨道上显露或合成层切换导致闪白 */
+.dn-cutout {
+  transform: translate(18px, -6px);
+  transition: transform 0.5s ease-out;
+}
+
+.dn.night .dn-cutout {
+  transform: translate(0, 0);
+  transition: transform 0.48s 0.1s ease-out;
 }
 
 .dn-rays {
@@ -95,28 +124,14 @@ defineEmits<{ toggle: [event: MouseEvent] }>()
   stroke: #d97706;
   stroke-width: 0.25em;
   stroke-linecap: round;
-  transition: opacity 0.3s;
+  opacity: 1;
+  transition: opacity 0.45s 0.12s ease-out;
   animation: spin 8s linear infinite;
 }
 
 .dn.night .dn-rays {
   opacity: 0;
-}
-
-.dn-mask {
-  position: absolute;
-  left: 1.3em;
-  top: -0.8em;
-  width: 2.8em;
-  height: 2.8em;
-  border-radius: 50%;
-  background: #1a1a1a;
-  transform: scale(0);
-  transition: transform 0.5s 0.12s;
-}
-
-.dn.night .dn-mask {
-  transform: scale(1);
+  transition: opacity 0.3s ease-out;
 }
 
 .st {
@@ -126,11 +141,12 @@ defineEmits<{ toggle: [event: MouseEvent] }>()
   border-radius: 50%;
   background: #fff;
   opacity: 0;
-  transition: opacity 0.4s;
+  transition: opacity 0.3s ease-out;
 }
 
 .dn.night .st {
   opacity: 1;
+  transition: opacity 0.4s 0.15s ease-out;
   animation: twinkle 1.6s infinite;
 }
 

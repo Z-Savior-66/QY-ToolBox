@@ -16,15 +16,41 @@
 
 html,
 body,
-#app {
+#app,
+#site {
   height: 100%;
 }
 
-/* 主题切换：圆形扩散（View Transitions），禁用默认交叉淡化 */
+html {
+  background-color: #f9fafb;
+}
+
+html.dark {
+  background-color: #030712;
+}
+
+/* 主题切换：圆形扩散（View Transitions），禁用默认交叉淡化并固定图层顺序 */
+::view-transition-group(root) {
+  animation: none;
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* View Transitions 期间暂停局部过渡，避免按钮等滞后于圆形扩散产生闪烁；保留日夜开关自身滑动动效 */
+html.theme-switching :not(.dn-motion),
+html.theme-switching :not(.dn-motion)::before,
+html.theme-switching :not(.dn-motion)::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
 }
 
 /* 不支持 View Transitions 时的降级：一次性全局颜色过渡 */
@@ -36,6 +62,9 @@ html.theme-transition *::after {
     background-color 300ms ease,
     border-color 300ms ease,
     color 300ms ease !important;
+}
+html.theme-transition .season-dark-layer {
+  transition: opacity 300ms ease !important;
 }
 
 /* 键盘焦点：按钮统一可见轮廓。

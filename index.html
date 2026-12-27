@@ -13,12 +13,24 @@
     <meta property="og:title" content="清砚工具箱" />
     <meta property="og:description" content="文件处理，留在本机。图片、文档、音视频工具集，全部本地运行。" />
     <meta property="og:type" content="website" />
+    <style>
+      html {
+        background-color: #f7f6f2;
+      }
+      html.dark {
+        background-color: #0d1014;
+      }
+    </style>
     <script>
       // 尽早应用主题，避免首屏闪烁
       try {
         var t = localStorage.getItem('qingyan-toolbox:theme')
-        if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        var isDark =
+          t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (isDark) {
           document.documentElement.classList.add('dark')
+          var m = document.querySelector('meta[name="theme-color"]')
+          if (m) m.setAttribute('content', '#0d1014')
         }
       } catch (e) {}
     </script>

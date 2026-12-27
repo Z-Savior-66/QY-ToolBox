@@ -10,12 +10,24 @@
       name="description"
       content="清砚工具箱：纯前端、本地离线、隐私安全的图片、音频与视频处理工具箱"
     />
+    <style>
+      html {
+        background-color: #f9fafb;
+      }
+      html.dark {
+        background-color: #030712;
+      }
+    </style>
     <script>
       // 尽早应用主题，避免首屏闪烁
       try {
         var t = localStorage.getItem('qingyan-toolbox:theme')
-        if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        var isDark =
+          t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (isDark) {
           document.documentElement.classList.add('dark')
+          var m = document.querySelector('meta[name="theme-color"]')
+          if (m) m.setAttribute('content', '#111827')
         }
       } catch (e) {}
     </script>
