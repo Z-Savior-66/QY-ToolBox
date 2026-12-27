@@ -519,6 +519,7 @@ const zh = {
   'theme.dark': '切换到深色模式',
   'theme.light': '切换到浅色模式',
   'lang.switch': '切换语言',
+  'github.star': '在 GitHub 上为项目加星',
 
   'drag.hint': '松开鼠标，导入文件',
   backToTop: '返回顶部',
@@ -1758,6 +1759,7 @@ const en: Record<MessageKey, string> = {
   'theme.dark': 'Switch to dark mode',
   'theme.light': 'Switch to light mode',
   'lang.switch': 'Switch language',
+  'github.star': 'Star this project on GitHub',
 
   'drag.hint': 'Release to import files',
   backToTop: 'Back to top',

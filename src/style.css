@@ -196,11 +196,6 @@ input[type='password']::-ms-clear {
   display: none;
 }
 
-/* 按钮按压反馈（translate/scale 属性独立，不影响定位类）；大块色板等豁免用 no-press-scale */
-button:not(:disabled):not(.no-press-scale):active {
-  transform: scale(0.97);
-}
-
 /* 隐藏页面滚动条，保留滚动功能 */
 html {
   scrollbar-width: none; /* Firefox */

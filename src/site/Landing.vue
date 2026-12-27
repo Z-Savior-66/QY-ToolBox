@@ -9,10 +9,8 @@ import {
   Github,
   Image as ImageIcon,
   Layers,
-  Moon,
   ShieldCheck,
   Sparkles,
-  Sun,
   WifiOff,
   Wrench,
   X,
@@ -21,6 +19,8 @@ import heroShot from '@/assets/site/hero.jpg'
 import imageShot from '@/assets/site/image.jpg'
 import docShot from '@/assets/site/doc.jpg'
 import videoShot from '@/assets/site/video.jpg'
+import ThemeToggle from '@/components/ThemeToggle.vue'
+import LocaleToggle from '@/components/LocaleToggle.vue'
 import { useReveal } from './useReveal'
 
 const THEME_KEY = 'qingyan-toolbox:theme'
@@ -457,28 +457,18 @@ onBeforeUnmount(() => cancelAnimationFrame(parallaxFrame))
             :href="REPO_URL"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition hover:bg-black/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
+            class="hidden h-9 w-9 items-center justify-center rounded-full text-gray-500 transition hover:bg-black/5 hover:text-gray-900 sm:inline-flex dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
             aria-label="GitHub"
           >
             <Github :size="18" />
           </a>
-          <button
-            type="button"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition hover:bg-black/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
-            :aria-label="t.themeLabel"
-            @click="toggleTheme"
-          >
-            <Sun v-if="dark" :size="18" />
-            <Moon v-else :size="18" />
-          </button>
-          <button
-            type="button"
-            class="inline-flex h-9 items-center justify-center rounded-full px-2.5 text-xs font-semibold text-gray-500 transition hover:bg-black/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
-            :aria-label="t.langLabel"
-            @click="toggleLocale"
-          >
-            {{ locale === 'zh' ? 'EN' : '中' }}
-          </button>
+          <ThemeToggle :dark="dark" :label="t.themeLabel" @toggle="toggleTheme" />
+          <LocaleToggle
+            :locale="locale"
+            :dark="dark"
+            :label="t.langLabel"
+            @toggle="toggleLocale"
+          />
         </nav>
       </div>
     </header>
@@ -774,7 +764,7 @@ onBeforeUnmount(() => cancelAnimationFrame(parallaxFrame))
               <button
                 :id="`faq-question-${i}`"
                 type="button"
-                class="no-press-scale flex w-full items-center justify-between gap-6 py-5 text-left"
+                class="flex w-full items-center justify-between gap-6 py-5 text-left"
                 :aria-expanded="openFaq === i"
                 :aria-controls="`faq-panel-${i}`"
                 @click="toggleFaq(i)"

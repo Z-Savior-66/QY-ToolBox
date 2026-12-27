@@ -868,7 +868,7 @@ onBeforeUnmount(() => {
             <template v-if="row.node.dir">
               <button
                 type="button"
-                class="no-press-scale flex min-w-0 flex-1 items-center gap-2 text-left"
+                class="flex min-w-0 flex-1 items-center gap-2 text-left"
                 :aria-expanded="!collapsedDirs.has(row.node.path)"
                 @click="toggleDir(row.node.path)"
               >

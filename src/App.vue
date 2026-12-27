@@ -3,8 +3,6 @@ import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch, type Compon
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 import {
-  Moon,
-  Sun,
   Images,
   FileText,
   AudioLines,
@@ -88,6 +86,10 @@ import Toolbar from '@/components/Toolbar.vue'
 import TaskList from '@/components/TaskList.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import SeasonBackground from '@/components/SeasonBackground.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
+import LocaleToggle from '@/components/LocaleToggle.vue'
+import GitHubStarButton from '@/components/GitHubStarButton.vue'
+import PillButton from '@/components/PillButton.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import { useTaskQueue } from '@/composables/useTaskQueue'
 import {
@@ -1511,7 +1513,7 @@ onBeforeUnmount(() => {
     <!-- 顶部标题栏（独立于滚动内容，保持在背景之上） -->
     <header class="relative z-30 select-none">
       <div
-        class="flex items-center justify-end gap-2 px-4 pt-4 lg:absolute lg:right-4 lg:top-4 lg:px-0 lg:pt-0"
+        class="flex flex-wrap items-center justify-end gap-2 px-4 pt-4 lg:absolute lg:right-4 lg:top-4 lg:px-0 lg:pt-0"
       >
         <Transition
           enter-active-class="transition duration-300 ease-out"
@@ -1534,43 +1536,28 @@ onBeforeUnmount(() => {
             <Menu :size="18" />
           </button>
         </Transition>
-        <button
-          type="button"
-          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
-          :title="t('search.open')"
-          :aria-label="t('search.open')"
-          @click="paletteOpen = true"
-        >
+        <PillButton :dark="theme === 'dark'" :label="t('search.open')" @click="paletteOpen = true">
           <Search :size="18" />
-        </button>
-        <button
-          type="button"
-          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
-          :title="theme === 'dark' ? t('theme.light') : t('theme.dark')"
-          :aria-label="theme === 'dark' ? t('theme.light') : t('theme.dark')"
-          @click="toggleTheme"
-        >
-          <Sun v-if="theme === 'dark'" :size="18" />
-          <Moon v-else :size="18" />
-        </button>
-        <button
-          type="button"
-          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-xs font-semibold text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
-          :title="t('lang.switch')"
-          :aria-label="t('lang.switch')"
-          @click="toggleLocale"
-        >
-          {{ locale === 'zh' ? 'EN' : '中' }}
-        </button>
-        <button
-          type="button"
-          class="tap-target relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/40 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-400 dark:hover:bg-gray-700/90 dark:hover:text-gray-200"
-          :title="t('feedback.button')"
-          :aria-label="t('feedback.button')"
+        </PillButton>
+        <ThemeToggle
+          :dark="theme === 'dark'"
+          :label="theme === 'dark' ? t('theme.light') : t('theme.dark')"
+          @toggle="toggleTheme"
+        />
+        <LocaleToggle
+          :locale="locale"
+          :dark="theme === 'dark'"
+          :label="t('lang.switch')"
+          @toggle="toggleLocale"
+        />
+        <GitHubStarButton :dark="theme === 'dark'" :label="t('github.star')" />
+        <PillButton
+          :dark="theme === 'dark'"
+          :label="t('feedback.button')"
           @click="feedbackOpen = true"
         >
           <Lightbulb :size="18" />
-        </button>
+        </PillButton>
       </div>
       <div class="mx-auto max-w-5xl px-4 pt-[10px] pb-[5px] text-center sm:px-6 lg:px-8">
         <h1

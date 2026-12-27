@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
     <button
       type="button"
       :disabled="disabled"
-      class="no-press-scale h-[38px] w-full cursor-pointer rounded-md border border-gray-300 bg-white p-1 shadow-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800"
+      class="h-[38px] w-full cursor-pointer rounded-md border border-gray-300 bg-white p-1 shadow-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800"
       :aria-label="t('watermark.color')"
       aria-haspopup="dialog"
       :aria-expanded="isOpen"
